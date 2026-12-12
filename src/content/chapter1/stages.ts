@@ -15,14 +15,31 @@ const TERRAINS: TerrainId[] = [
 
 const GOLD = [60, 80, 100, 120, 140, 160, 180, 200, 225, 250];
 
-function poolFor(index: number): string[] {
-  const pool = ["an_giao", "an_cung"];
-  if (index >= 3) pool.push("an_khien");
-  if (index >= 4) pool.push("an_chienxa");
-  if (index >= 5) pool.push("an_phuthuy");
-  if (index >= 7) pool.push("an_thuchien");
-  return pool;
-}
+const P5 = ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"];
+const P6 = [...P5, "an_thuchien"];
+
+/**
+ * Enemy pool per stage. The AI picks uniformly from the list, so a repeated id is a
+ * weight. Tuned with `pnpm sim` (docs/specs/chapter-1/balance-sim.md): giao + cung is the
+ * deadliest mix for the cheap-spear army a normal player fields, so early stages dilute
+ * it with an_khien, plain stages (hero terrain buff) get extra giao + cung weight, and the
+ * boss stage extra an_khien so the boss, not the escort, is the wall.
+ */
+const POOLS: string[][] = [
+  ["an_giao", "an_giao", "an_khien", "an_cung"],
+  ["an_giao", "an_cung", "an_khien"],
+  ["an_giao", "an_cung", "an_khien", "an_chienxa"],
+  [...P5, "an_giao", "an_cung"],
+  P5,
+  P6,
+  P6,
+  P5,
+  [...P6, "an_giao", "an_cung"],
+  [...P6, "an_khien", "an_khien"],
+];
+
+/** The boss stage runs longer rounds so the army is built up before the boss walks out. */
+const BOSS_QUOTA_PER_ROUND = 360;
 
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 4];
@@ -49,9 +66,9 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     terrain,
     length: 2400 + Math.round(((index - 1) * 800) / 9),
     rounds: roundsFor(index),
-    quotaPerRound: 120 + (index - 1) * 20,
+    quotaPerRound: isBoss ? BOSS_QUOTA_PER_ROUND : 120 + (index - 1) * 20,
     boss: isBoss,
-    enemyPool: poolFor(index),
+    enemyPool: [...(POOLS[i] as string[])],
     eliteId: "an_tinhnhue",
     ...(isBoss ? { bossId: "an_tuong" } : {}),
     goldReward: GOLD[i] as number,

@@ -46,7 +46,7 @@ export const ENERGY = {
   skillMax: 100,
   skillRegenPerSec: 5,
   enemyMax: 100,
-  enemyRegenPerSec: 7,
+  enemyRegenPerSec: 10,
 };
 
 /** attacker class -> class it deals COUNTER_DAMAGE_MUL damage to */

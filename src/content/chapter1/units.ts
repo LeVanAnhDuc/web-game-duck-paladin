@@ -53,7 +53,8 @@ export const playerUnits: UnitDef[] = [
     unlockPrice: 600,
     levelPriceBase: 45,
     ability: { kind: "heal", amount: 6, radius: 120 },
-    stats: { hp: 130, atk: 13, atkIntervalMs: 1000, range: 80, speed: 45, size: 1 },
+    // a healer never attacks, so atk only sits on the price yardstick; its body is 90 hp
+    stats: { hp: 90, atk: 17, atkIntervalMs: 1000, range: 80, speed: 45, size: 1 },
   },
   {
     id: "trongdong",
@@ -64,7 +65,7 @@ export const playerUnits: UnitDef[] = [
     unlockPrice: 900,
     levelPriceBase: 55,
     ability: { kind: "aura", stat: "atk", pct: 0.15, radius: 140 },
-    stats: { hp: 130, atk: 13, atkIntervalMs: 1000, range: 60, speed: 45, size: 1 },
+    stats: { hp: 95, atk: 16, atkIntervalMs: 1000, range: 60, speed: 45, size: 1 },
   },
   // hero star units
   {

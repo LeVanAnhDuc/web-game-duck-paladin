@@ -18,14 +18,17 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-Thiết kế chương 1 (`docs/specs/chapter-1/design.md`) trên nhánh `docs/chapter-1-design`, worktree `.worktrees/chapter-1-design`. Đã qua builder check; **chờ người dùng duyệt** trước khi commit và viết plan (superpowers:writing-plans).
+**Kế hoạch 1/4 (lõi luật chơi, `docs/specs/chapter-1/plan.md`) đã xong** trên nhánh `feat/chapter-1-core`, worktree `.worktrees/chapter-1-design`: lõi trận đánh, profile, lò rèn, lưu trữ, nội dung chương 1 và mô phỏng cân bằng (`pnpm sim`, kết quả ở `docs/specs/chapter-1/balance-sim.md`).
+
+**Tiếp theo:** chạy `design-bootstrap` để có `docs/design-system/duck-paladin/MASTER.md`, rồi viết và làm kế hoạch 2 (màn hình trận đánh, dùng lại `buildBattleConfig`).
 
 ## Việc tiếp theo
 
 | Việc | Liên quan | Ưu tiên | Vì sao ưu tiên đó |
 | --- | --- | --- | --- |
-| Viết plan chương 1 sau khi design được duyệt | FR-01…FR-17, FR-19 | cao | chặn mọi việc code |
 | Chạy design-bootstrap → MASTER.md | FR-15 | cao | phải có trước mọi UI |
+| Viết và làm kế hoạch 2 (màn hình trận đánh) | FR-01…FR-17 | cao | lõi đã xong, chưa chơi được |
+| Đối chiếu kinh tế với profile kỳ vọng của mô phỏng (level 14 ở màn 10 tốn nhiều vàng hơn cả chương trả) | spec §2 · `balance-sim.md` | trung bình | mục tiêu "không cày quá nhiều" chưa được kiểm |
 | Giai đoạn 2 hình: bộ hướng dẫn vẽ cho AI/họa sĩ | FR-15 · ADR-0002 | trung bình | sau khi chương 1 chơi được |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
@@ -33,4 +36,4 @@ Thiết kế chương 1 (`docs/specs/chapter-1/design.md`) trên nhánh `docs/ch
 
 | Chỗ nào | Đã đánh đổi gì | Vì sao chấp nhận | Khi nào buộc phải trả |
 | --- | --- | --- | --- |
-| <!-- TODO: file:dòng --> | | | |
+| `src/sim/bot.ts` | Cân bằng chương 1 chỉnh theo một bot đơn giản (luôn triệu lính đắt nhất đủ năng lượng, nên thực tế là spam lính rẻ) | Đủ để có bảng tỷ lệ thắng tất định; chưa có màn hình để chơi thử | Khi kế hoạch 2 chơi thử được: so tỷ lệ thắng thật với `balance-sim.md`, chỉnh lại dữ liệu |
