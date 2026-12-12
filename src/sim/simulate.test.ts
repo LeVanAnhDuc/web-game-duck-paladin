@@ -2,34 +2,88 @@ import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { buildBattleConfig } from "../core/battle/config";
 import { cardOwnership, meetsCardRequires } from "../core/cards";
+import { levelHero, levelUnit, newProfile, unlockUnit, type Profile } from "../core/profile";
 import type { CardDef, StageDef } from "../core/types";
-import { expectedProfileAt, SIM_HERO_ID } from "./expectedProfile";
+import {
+  expectedProfileAt,
+  expectedSpendAt,
+  goldBudgetAt,
+  REPLAY_FACTOR,
+  SIM_HERO_ID,
+} from "./expectedProfile";
 import { simulateStage } from "./simulate";
 
 const stage1 = content.stages[0] as StageDef;
 
 describe("expectedProfileAt", () => {
-  it("levels hero and units to 1 + floor(1.5 * (stage - 1))", () => {
-    for (const [stage, level] of [[1, 1], [2, 2], [3, 4], [10, 14]] as const) {
-      const p = expectedProfileAt(content, stage);
-      expect(p.heroes[SIM_HERO_ID]?.level, `stage ${stage}`).toBe(level);
-      for (const u of Object.values(p.units)) expect(u.level, `stage ${stage}`).toBe(level);
+  const stageCount = content.stages.length;
+
+  it("budgets REPLAY_FACTOR times the Normal win rewards of the earlier stages", () => {
+    expect(REPLAY_FACTOR).toBe(2);
+    for (let i = 1; i <= stageCount; i++) {
+      const earlier = content.stages.filter((s) => s.index < i);
+      const expected = earlier.reduce((sum, s) => sum + REPLAY_FACTOR * s.goldReward, 0);
+      expect(goldBudgetAt(content, i), `stage ${i}`).toBe(expected);
     }
   });
 
-  it("unlocks the commons whose price fits the gold earned before the stage", () => {
-    expect(Object.keys(expectedProfileAt(content, 1).units).sort()).toEqual(
-      ["danbinh", "doi_tre", "ngua_sat"].sort(),
-    );
-    const gold = (i: number): number =>
-      content.stages.slice(0, i - 1).reduce((s, st) => s + st.goldReward, 0);
-    for (let i = 1; i <= content.stages.length; i++) {
+  it("never spends more than its gold budget", () => {
+    for (let i = 1; i <= stageCount; i++) {
+      const r = expectedSpendAt(content, i);
+      expect(r.budget, `stage ${i}`).toBe(goldBudgetAt(content, i));
+      expect(r.spent, `stage ${i}`).toBe(r.purchases.reduce((sum, b) => sum + b.price, 0));
+      expect(r.spent, `stage ${i}`).toBeLessThanOrEqual(r.budget);
+    }
+  });
+
+  it("buys only at shop prices: replaying its purchases through the shop rules succeeds", () => {
+    for (let i = 1; i <= stageCount; i++) {
+      const r = expectedSpendAt(content, i);
+      let p: Profile = { ...newProfile(content), gold: r.budget };
+      for (const b of r.purchases) {
+        const res =
+          b.kind === "unlockUnit"
+            ? unlockUnit(p, content, b.id)
+            : b.kind === "levelHero"
+              ? levelHero(p, content, b.id)
+              : levelUnit(p, content, b.id);
+        expect(res.ok, `stage ${i}: ${b.kind} ${b.id}`).toBe(true);
+        if (!res.ok) break;
+        expect(p.gold - res.profile.gold, `stage ${i}: price of ${b.kind} ${b.id}`).toBe(b.price);
+        p = res.profile;
+      }
+      expect(p.gold, `stage ${i}`).toBe(r.budget - r.spent);
+      expect(p.heroes, `stage ${i}`).toEqual(r.profile.heroes);
+      expect(p.units, `stage ${i}`).toEqual(r.profile.units);
+    }
+  });
+
+  it("starts with the gifted hero and starters, and only adds levels and units stage by stage", () => {
+    const first = expectedProfileAt(content, 1);
+    expect(Object.keys(first.units).sort()).toEqual(["danbinh", "doi_tre", "ngua_sat"].sort());
+    expect(first.heroes[SIM_HERO_ID]?.level).toBe(1);
+    for (let i = 2; i <= stageCount; i++) {
+      const prev = expectedProfileAt(content, i - 1);
       const p = expectedProfileAt(content, i);
-      for (const u of Object.values(content.units)) {
-        if (u.side !== "player" || u.heroId || u.unlockPrice === undefined) continue;
-        expect(u.id in p.units, `${u.id} at stage ${i}`).toBe(u.unlockPrice <= gold(i));
+      expect(p.heroes[SIM_HERO_ID]?.level ?? 0, `hero at stage ${i}`).toBeGreaterThanOrEqual(
+        prev.heroes[SIM_HERO_ID]?.level ?? 0,
+      );
+      for (const [id, u] of Object.entries(prev.units)) {
+        expect(p.units[id]?.level ?? 0, `${id} at stage ${i}`).toBeGreaterThanOrEqual(u.level);
       }
     }
+  });
+
+  it("unlocks common units in price order", () => {
+    const commons = Object.values(content.units)
+      .filter((u) => u.side === "player" && u.heroId === undefined && u.unlockPrice !== undefined)
+      .sort((a, b) => (a.unlockPrice as number) - (b.unlockPrice as number));
+    for (let i = 1; i <= stageCount; i++) {
+      const owned = commons.map((u) => u.id in expectedProfileAt(content, i).units);
+      expect(owned, `stage ${i}`).toEqual([...owned].sort((a, b) => Number(b) - Number(a)));
+    }
+    // by the boss stage a normal player has every common unit
+    for (const u of commons) expect(u.id in expectedProfileAt(content, stageCount).units, u.id).toBe(true);
   });
 
   it("spends 2 * (stage - 1) card levels evenly, only on cards the profile may be offered", () => {
