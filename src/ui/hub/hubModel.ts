@@ -1,13 +1,21 @@
 import { ITEM_SLOTS, SKILL_SLOTS } from "../../core/balance";
 import { equip, type Fail, type GearInstance, type Profile } from "../../core/profile";
 import type { ContentIndex, Difficulty, StageDef, TerrainId } from "../../core/types";
+import {
+  campaignStages,
+  chapterList,
+  chapterUnlocked,
+  stageAt,
+  stageUnlocked as coreStageUnlocked,
+} from "../../core/campaign";
 import { expectedProfileAt } from "../../sim/expectedProfile";
 
 export type Preset = "save" | "expected";
 
 /** What the Hub hands to BattleScene. */
 export interface BattleStartData {
-  stageIndex: number;
+  /** Campaign position of the stage (src/core/campaign): 1-10 chapter 1, 11-20 chapter 2. */
+  stageOrder: number;
   heroId: string;
   difficulty: Difficulty;
   preset: Preset;
@@ -19,43 +27,45 @@ export const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
  * The profile a Hub view and a battle use: the save, or under the dev `expected` preset
  * the in-memory profile the sim expects at that stage (it never touches the save).
  */
-export function presetProfile(preset: Preset, saved: Profile, c: ContentIndex, stageIndex: number): Profile {
-  return preset === "expected" ? expectedProfileAt(c, stageIndex) : saved;
+export function presetProfile(preset: Preset, saved: Profile, c: ContentIndex, stageOrder: number): Profile {
+  return preset === "expected" ? expectedProfileAt(c, stageOrder) : saved;
 }
 
 /** Map lock state under a preset: the dev expected preset opens every stage. */
-export function presetStageNodes(preset: Preset, saved: Profile, c: ContentIndex): StageNode[] {
-  const nodes = stageNodes(saved, c);
+export function presetStageNodes(preset: Preset, saved: Profile, c: ContentIndex, chapter = 1): StageNode[] {
+  const nodes = stageNodes(saved, c, chapter);
   return preset === "expected" ? nodes.map((n) => ({ ...n, unlocked: true })) : nodes;
+}
+
+/** Chapter tabs under a preset: the dev expected preset opens every chapter. */
+export function presetChapterTabs(preset: Preset, saved: Profile, c: ContentIndex): ChapterTab[] {
+  const tabs = chapterTabs(saved, c);
+  return preset === "expected" ? tabs.map((tab) => ({ ...tab, unlocked: true })) : tabs;
 }
 
 /** The Hub's views. `prep` has no tab button: picking a stage on the map opens it. */
 export const hubTabs = ["map", "shop", "barracks", "forge", "settings", "prep"] as const;
 export type HubTab = (typeof hubTabs)[number];
 
-const chapterStage = (c: ContentIndex, chapter: number, index: number): StageDef | undefined =>
-  c.stages.find((s) => s.chapter === chapter && s.index === index);
-
 /**
- * Spec 5.7: the first stage is always open; stage n opens once stage n-1 has been won at
- * any difficulty (`profile.stages` holds the best difficulty won per stage id).
+ * Spec 5.7 across chapters: see core `stageUnlocked`. `order` is the stage's campaign
+ * position (src/core/campaign), so the stage after 1-10 is 2-1.
  */
-export function stageUnlocked(profile: Profile, c: ContentIndex, stageIndex: number): boolean {
-  const stage = c.stages.find((s) => s.index === stageIndex);
-  if (!stage) return false;
-  const prev = chapterStage(c, stage.chapter, stage.index - 1);
-  if (!prev) return true;
-  return profile.stages[prev.id] !== undefined;
+export function stageUnlocked(profile: Profile, c: ContentIndex, order: number): boolean {
+  return coreStageUnlocked(profile, c, order);
 }
 
-/** The stage after `stageIndex` if the profile has it unlocked, else null. */
-export function nextUnlockedStage(profile: Profile, c: ContentIndex, stageIndex: number): number | null {
-  const stage = c.stages.find((s) => s.index === stageIndex);
-  const next = stage ? chapterStage(c, stage.chapter, stage.index + 1) : undefined;
-  return next && stageUnlocked(profile, c, next.index) ? next.index : null;
+/** The campaign position after `order` if the profile has it unlocked, else null. */
+export function nextUnlockedStage(profile: Profile, c: ContentIndex, order: number): number | null {
+  const next = order + 1;
+  return stageAt(c, next) && stageUnlocked(profile, c, next) ? next : null;
 }
 
 export interface StageNode {
+  /** Campaign position, what `openStage` and the battle take. */
+  order: number;
+  chapter: number;
+  /** Position inside the chapter, the "2-" in "1-2". */
   index: number;
   id: string;
   terrain: TerrainId;
@@ -65,18 +75,56 @@ export interface StageNode {
   best: Difficulty | null;
 }
 
-/** The chapter map's nodes in stage order. */
-export function stageNodes(profile: Profile, c: ContentIndex): StageNode[] {
-  return [...c.stages]
-    .sort((a, b) => a.index - b.index)
-    .map((s) => ({
+/** One chapter's map nodes in stage order (chapter 1 by default). */
+export function stageNodes(profile: Profile, c: ContentIndex, chapter = 1): StageNode[] {
+  return campaignStages(c)
+    .map((s, i) => ({ s, order: i + 1 }))
+    .filter(({ s }) => s.chapter === chapter)
+    .map(({ s, order }) => ({
+      order,
+      chapter: s.chapter,
       index: s.index,
       id: s.id,
       terrain: s.terrain,
       boss: s.boss,
-      unlocked: stageUnlocked(profile, c, s.index),
+      unlocked: stageUnlocked(profile, c, order),
       best: profile.stages[s.id] ?? null,
     }));
+}
+
+export interface ChapterTab {
+  id: number;
+  unlocked: boolean;
+  /** Every stage of the chapter won at some difficulty. */
+  cleared: boolean;
+}
+
+/** The map's chapter tabs, in order. */
+export function chapterTabs(profile: Profile, c: ContentIndex): ChapterTab[] {
+  return chapterList(c).map((ch) => {
+    const stages = c.stages.filter((s) => s.chapter === ch.id);
+    return {
+      id: ch.id,
+      unlocked: chapterUnlocked(profile, c, ch.id),
+      cleared: stages.length > 0 && stages.every((s) => profile.stages[s.id] !== undefined),
+    };
+  });
+}
+
+/**
+ * The chapter the map opens on: the requested one if open, else the latest open chapter,
+ * so a player who just beat a chapter boss lands on the new chapter.
+ */
+export function mapChapter(profile: Profile, c: ContentIndex, requested: number | null): number {
+  const tabs = chapterTabs(profile, c);
+  const open = tabs.filter((tab) => tab.unlocked);
+  if (requested !== null && open.some((tab) => tab.id === requested)) return requested;
+  return open[open.length - 1]?.id ?? 1;
+}
+
+/** The stage at a campaign position (the battle's and the prep panel's lookup). */
+export function stageByOrder(c: ContentIndex, order: number): StageDef | undefined {
+  return stageAt(c, order);
 }
 
 export interface PrepSlot {

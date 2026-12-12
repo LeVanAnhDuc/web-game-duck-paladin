@@ -69,10 +69,10 @@ export function heroTerrainBuffLabel(hero: HeroDef, terrain: TerrainId): string 
 
 /**
  * The chapter map's node line: the hero(es) buffed on `terrain` with the stat and amount,
- * e.g. "★ Thánh Gióng +15% máu, công"; null when no hero favours the terrain.
+ * e.g. "★ Thánh Gióng +15% máu, công"; null when no hero (of `among`, if given) favours it.
  */
-export function mapTerrainBuff(c: ContentIndex, terrain: TerrainId): string | null {
-  const heroIds = terrainHeroIds(c, terrain);
+export function mapTerrainBuff(c: ContentIndex, terrain: TerrainId, among?: readonly string[]): string | null {
+  const heroIds = terrainHeroIds(c, terrain).filter((id) => among === undefined || among.includes(id));
   if (heroIds.length === 0) return null;
   return tf("ui.terrain.mapHero", { hero: heroIds.map((id) => t(id)).join(", "), pct: TERRAIN_PCT });
 }

@@ -25,6 +25,8 @@ export interface BattleOutcome {
   /** Everything this battle paid: stage gold plus card fallback gold (also any paid after the end). Show this one. */
   readonly totalGold: number;
   drop: GearInstance | null;
+  /** Heroes this win gifted by opening their chapter (core grantChapterGifts). */
+  gifts: string[];
 }
 
 export interface BattleSession {
@@ -103,6 +105,7 @@ export function createSession(opts: SessionOptions): BattleSession {
         return stageGold + fallbackGold;
       },
       drop: r.drop,
+      gifts: r.gifts,
     };
     save(profile);
   };

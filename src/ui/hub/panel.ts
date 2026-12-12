@@ -29,7 +29,7 @@ export interface HubContext {
   /** Re-renders after a panel changed Hub state. */
   refresh(): void;
   goTab(tab: HubTab): void;
-  openStage(stageIndex: number): void;
+  openStage(stageOrder: number): void;
   startBattle(data: BattleStartData): void;
 }
 

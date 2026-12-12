@@ -9,6 +9,7 @@ import {
   type Profile,
   type Result,
 } from "../../core/profile";
+import { heroAvailable, heroChapter } from "../../core/campaign";
 import { levelPrice, resolveStats } from "../../core/stats";
 import type { CombatStats, ContentIndex } from "../../core/types";
 import { t, tf } from "../../i18n";
@@ -32,6 +33,8 @@ export interface ShopEntry {
   bestPlus?: number;
   /** Hero: the ★ units buying him also grants. */
   grants?: string[];
+  /** Hero locked behind a chapter: the chapter that opens it. */
+  chapter?: number;
 }
 
 export interface ShopModel {
@@ -54,13 +57,13 @@ function priced(gold: number, price: number): Pick<ShopEntry, "state" | "shortBy
  */
 export function shopModel(profile: Profile, c: ContentIndex): ShopModel {
   const gold = profile.gold;
-  const heroes: ShopEntry[] = Object.values(c.heroes).map((h) => ({
-    kind: "hero",
-    id: h.id,
-    price: h.price,
-    grants: [...h.uniqueUnitIds],
-    ...(profile.heroes[h.id] ? { state: "owned" as const } : priced(gold, h.price)),
-  }));
+  const heroes: ShopEntry[] = Object.values(c.heroes).map((h) => {
+    const base = { kind: "hero" as const, id: h.id, price: h.price, grants: [...h.uniqueUnitIds] };
+    if (profile.heroes[h.id]) return { ...base, state: "owned" as const };
+    // a later chapter's hero shows, but stays locked until its chapter opens
+    if (!heroAvailable(profile, c, h.id)) return { ...base, state: "locked" as const, chapter: heroChapter(c, h.id) };
+    return { ...base, ...priced(gold, h.price) };
+  });
   const units: ShopEntry[] = Object.values(c.units)
     .filter((u) => u.side === "player" && u.heroId === undefined)
     .map((u) => {

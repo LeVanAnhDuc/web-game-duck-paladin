@@ -11,7 +11,7 @@ import { drawButton } from "../launcher";
 import { describeGear } from "../gearInfo";
 import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
 import { gearTier, unitTier } from "../tiers";
-import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
+import { DIFFICULTIES, equipInPrep, prepModel, stageByOrder, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
 import { DIFFICULTY_COLOR } from "./stageMap";
 import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
@@ -23,7 +23,7 @@ export type SlotRef = { kind: "skill" | "item"; index: number };
 
 /** Prep choices that outlive a re-render; owned by the Hub scene. */
 export interface PrepState {
-  stageIndex: number;
+  stageOrder: number;
   heroId: string;
   difficulty: Difficulty;
   /** The loadout slot the gear list fills. */
@@ -50,7 +50,7 @@ const GEAR_GRID = {
  */
 export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profile, readonly: boolean): void {
   const { scene: s, layer, area, mt } = ctx;
-  const stage = content.stages.find((st) => st.index === state.stageIndex);
+  const stage = stageByOrder(content, state.stageOrder);
   if (!stage) return;
   const model = prepModel(profile, content, state.heroId);
   state.heroId = model.heroId;
@@ -339,6 +339,6 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     selected: true,
     fontSize: 36,
     onClick: () =>
-      ctx.startBattle({ stageIndex: state.stageIndex, heroId: model.heroId, difficulty: state.difficulty, preset: ctx.preset }),
+      ctx.startBattle({ stageOrder: state.stageOrder, heroId: model.heroId, difficulty: state.difficulty, preset: ctx.preset }),
   });
 }
