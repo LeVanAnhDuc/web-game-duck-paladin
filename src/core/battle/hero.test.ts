@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { RESPAWN_MS, TERRAIN_BUFF_PCT, TICK_MS } from "../balance";
 import { makeConfig, testContent } from "../testFixtures";
 import type { HeroDef, UnitDef } from "../types";
@@ -7,6 +7,12 @@ import { addCombatant, barrierX, createBattle, type BattleEvent, type BattleStat
 
 const bandit = testContent.units.bandit as UnitDef;
 const sonTinh = testContent.heroes.sonTinh as HeroDef;
+/** createBattle with the enemy AI off, so only the units a test adds exist. */
+function mk(cfg: ReturnType<typeof makeConfig>): BattleState {
+  const s = createBattle(cfg);
+  s.ai.enabled = false;
+  return s;
+}
 const ticks = (ms: number): number => Math.ceil(ms / TICK_MS);
 
 function run(s: BattleState, n: number, cmds: Parameters<typeof step>[1] = []): BattleEvent[] {
@@ -29,7 +35,7 @@ function killHero(s: BattleState): BattleEvent[] {
 
 describe("hero", () => {
   it("is created at x = 0 as an isHero combatant with resolved stats", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     const h = heroUnit(s);
     expect(h).toBeDefined();
     expect(h?.x).toBe(0);
@@ -38,7 +44,7 @@ describe("hero", () => {
   });
 
   it("moving right for 1 s advances x by speed", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     const speed = heroUnit(s)!.stats.speed;
     run(s, ticks(1000), [{ type: "move", dir: 1 }]);
     expect(s.hero.x).toBeCloseTo(speed, 5);
@@ -46,13 +52,13 @@ describe("hero", () => {
   });
 
   it("does not walk without a move command", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     run(s, ticks(1000));
     expect(s.hero.x).toBe(0);
   });
 
   it("stops at 0 going left and at the barrier going right", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     run(s, ticks(500), [{ type: "move", dir: -1 }]);
     expect(s.hero.x).toBe(0);
     run(s, ticks(30_000), [{ type: "move", dir: 1 }]);
@@ -60,14 +66,14 @@ describe("hero", () => {
   });
 
   it("may pass the barrier position once the barrier is down, up to length", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     s.barrierUp = false;
     run(s, ticks(30_000), [{ type: "move", dir: 1 }]);
     expect(s.hero.x).toBe(s.bases.enemy.x);
   });
 
   it("only the last move command of a step counts", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     run(s, 1, [
       { type: "move", dir: 1 },
       { type: "move", dir: -1 },
@@ -82,7 +88,7 @@ describe("hero", () => {
   });
 
   it("coalesces held-direction moves queued by a zero-step advance", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     advance(s, 1, [{ type: "move", dir: -1 }]);
     advance(s, 1, [{ type: "move", dir: 1 }]);
     advance(s, TICK_MS, []);
@@ -90,7 +96,7 @@ describe("hero", () => {
   });
 
   it("auto-attacks a foe in range without walking", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     const foe = addCombatant(s, "enemy", bandit, { ...bandit.stats, hp: 1000 }, 20);
     run(s, 1);
     expect(foe.hp).toBeCloseTo(1000 - heroUnit(s)!.stats.atk);
@@ -98,7 +104,7 @@ describe("hero", () => {
   });
 
   it("dies with heroDied, respawns at x = 0 with full hp after RESPAWN_MS", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     run(s, ticks(500), [{ type: "move", dir: 1 }]);
     expect(s.hero.x).toBeGreaterThan(0);
     run(s, 1, [{ type: "move", dir: 0 }]);
@@ -119,14 +125,14 @@ describe("hero", () => {
   });
 
   it("shortens respawn with a respawnMs modifier and floors at 0", () => {
-    const fast = createBattle(
+    const fast = mk(
       makeConfig({ mods: [{ target: "hero", stat: "respawnMs", pct: -0.5 }] }),
     );
     killHero(fast);
     const ev = run(fast, ticks(RESPAWN_MS / 2) + 1);
     expect(ev.some((e) => e.type === "heroRespawned")).toBe(true);
 
-    const instant = createBattle(
+    const instant = mk(
       makeConfig({ mods: [{ target: "hero", stat: "respawnMs", pct: -2 }] }),
     );
     killHero(instant);
@@ -134,23 +140,23 @@ describe("hero", () => {
   });
 
   it("hero death does not end the battle", () => {
-    const s = createBattle(makeConfig());
+    const s = mk(makeConfig());
     killHero(s);
     run(s, 10);
     expect(s.phase).toBe("fighting");
   });
 
   it("terrain buff raises atk by 15% only on the matching terrain", () => {
-    const on = heroUnit(createBattle(makeConfig()))!;
+    const on = heroUnit(mk(makeConfig()))!;
     const off = heroUnit(
-      createBattle(makeConfig({ hero: { def: sonTinh, level: 1 } })),
+      mk(makeConfig({ hero: { def: sonTinh, level: 1 } })),
     )!;
     expect(on.stats.atk).toBeCloseTo(30 * (1 + TERRAIN_BUFF_PCT));
     expect(off.stats.atk).toBeCloseTo(25);
   });
 
   it("applies level and hero-matched modifiers to hero stats", () => {
-    const s = createBattle(
+    const s = mk(
       makeConfig({
         hero: { def: testContent.heroes.giong as HeroDef, level: 1 },
         mods: [{ target: "hero", stat: "hp", pct: 0.1 }],

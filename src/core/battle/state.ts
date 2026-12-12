@@ -1,6 +1,7 @@
 import { BARRIER_OFFSET, BASE_HP, DIFFICULTY, ENERGY } from "../balance";
 import { createPool, type EnergyPool } from "../energy";
 import { createRng, type Rng } from "../rng";
+import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
 import { stageMultiplier, sumPct } from "../stats";
 import type {
@@ -87,6 +88,7 @@ export interface BattleState {
   round: number;
   roundsTotal: number;
   barrierUp: boolean;
+  ai: AiState;
   nextId: number;
   units: Combatant[];
   hero: HeroState;
@@ -172,6 +174,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     round: 1,
     roundsTotal: rng.int(stage.rounds[0], stage.rounds[1]),
     barrierUp: true,
+    ai: createAi(stage.quotaPerRound),
     nextId: 1,
     units: [],
     hero: initialHero(),

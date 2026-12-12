@@ -27,6 +27,7 @@ function bare(cfg: ReturnType<typeof makeConfig>): BattleState {
   s.units = [];
   s.hero.combatantId = null;
   s.hero.respawnMs = Infinity;
+  s.ai.enabled = false;
   return s;
 }
 const def = (id: string): UnitDef => testContent.units[id] as UnitDef;

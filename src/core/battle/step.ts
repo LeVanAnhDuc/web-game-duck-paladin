@@ -2,6 +2,7 @@ import { MAX_ELAPSED_MS, TICK_MS } from "../balance";
 import { tickPool, trySpend } from "../energy";
 import { resolveStats } from "../stats";
 import { countdown, updateField } from "./combat";
+import { tickAi } from "./enemyAi";
 import { moveHero, tickHero } from "./hero";
 import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
 
@@ -68,6 +69,7 @@ export function step(s: BattleState, commands: readonly Command[]): void {
     if (c.type !== "move" || i === lastMove) applyCommand(s, c);
   });
 
+  tickAi(s, TICK_MS);
   moveHero(s, TICK_MS);
   updateField(s, TICK_MS);
   tickHero(s, TICK_MS);
