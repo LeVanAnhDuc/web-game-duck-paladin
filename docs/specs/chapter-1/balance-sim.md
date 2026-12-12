@@ -24,10 +24,11 @@ Cột Level là level của Gióng; lính có level riêng (bảng profile bên 
 
 Mục tiêu (spec §2 và buổi duyệt của product owner), ở **mọi** màn: **Dễ 85–97%**, **Thường
 60–80%**, **Khó 25–50%**. Dễ không còn là thắng chắc, Khó thắng được. Test giữ mục tiêu đó:
-`src/sim/balance/stage-NN.test.ts`, seed 1…100 cho từng độ khó, tức đúng
-bảng trên (từ lần 4; trước đó 50 seed, nhưng khi offer thẻ đi theo seed trận thì 50 seed đầu lệch
-tới 10 điểm so với 100). Mỗi màn một file để vitest chạy song song; cả `pnpm test` khoảng 4–5
-phút. `pnpm sim` (mặc định 100) cho đúng seed của test.
+`src/sim/balance/stage-NN.test.ts` chạy bằng **`pnpm test:balance`**: seed 1…100 cho từng độ
+khó, tức đúng bảng trên (từ lần 4; trước đó 50 seed, nhưng khi offer thẻ đi theo seed trận thì 50
+seed đầu lệch tới 10 điểm so với 100). Mỗi màn một file để vitest chạy song song, khoảng 3–4. `pnpm test` chạy cùng các file đó ở dạng khói: 40 seed (20 seed quá nhiễu: Thường màn 4
+ra 40% ở seed 1–20), dải nới ±12 điểm, không hết giờ,
+chỉ bắt hỏng nặng. `pnpm sim` (mặc định 100) cho đúng seed của cổng.
 
 Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thường 68–78%, Khó 0–8%.
 
@@ -94,8 +95,8 @@ thẻ trong kho (gộp hai thẻ năng lượng) đã đổi chuỗi offer và k
 
 Phần lớn bước nhảy **vẫn còn khi bỏ thẻ mới**: nó đến từ việc người chơi dồn thẻ vào thứ có lợi
 cho lối chơi của mình, không từ bản thân thẻ mới. Vì vậy giữ một hiệu chỉnh nhỏ cho quái
-(0.05 → 0.053) thay vì làm yếu thẻ mới. Người chọn thẻ ngẫu nhiên vẫn thắng Thường 54–72% (hai màn
-54%, sát mục tiêu ~55%), nên dải không đòi hỏi chọn thẻ khéo.
+(0.05 → 0.053) thay vì làm yếu thẻ mới. Người chọn thẻ ngẫu nhiên thắng **Dễ 77–91%** (4 màn dưới 85%),
+**Thường 54–72%** (hai màn 54%, sát mục tiêu ~55%), Khó 19–38%: dải không đòi hỏi chọn thẻ khéo.
 
 | Chỗ | Trước | Sau | Vì sao |
 | --- | --- | --- | --- |
@@ -108,6 +109,28 @@ cho lối chơi của mình, không từ bản thân thẻ mới. Vì vậy gi�
 
 Màn 1-6 đổi sang Sông ở đợt settings-drops-river (đã gộp); mọi số trên chạy sau khi gộp. Bảng 100
 seed nằm trọn trong dải; Khó màn 6 25% đứng sát mép dưới.
+
+**Seed giữ riêng 101–200** (chạy một lần sau khi chỉnh xong, không chỉnh theo nó; bot giá trị, offer
+theo seed, dữ liệu cuối):
+
+| Màn | Dễ | Thường | Khó |
+| --- | --- | --- | --- |
+| c1s1 | 81% | 61% | 25% |
+| c1s2 | 96% | 87% | 45% |
+| c1s3 | 90% | 71% | 33% |
+| c1s4 | 87% | 70% | 31% |
+| c1s5 | 87% | 70% | 35% |
+| c1s6 | 83% | 70% | 22% |
+| c1s7 | 93% | 83% | 46% |
+| c1s8 | 93% | 81% | 47% |
+| c1s9 | 88% | 65% | 22% |
+| c1s10 | 92% | 73% | 32% |
+
+Dễ 81–96%, Thường 61–87%, Khó 22–47%. **8 ô ra ngoài dải** (Dễ màn 1, 6; Thường màn 2, 7, 8; Khó
+màn 6, 9 — dưới hoặc trên mép 1–7 điểm). Màn 1 không có thẻ và không có số nào đổi từ lần 3, vậy mà
+lệch 5 điểm Dễ so với seed 1–100: sai số giữa hai bộ 100 seed cỡ ±5–7 điểm mỗi ô, nên dải 12–20 điểm
+được chỉnh trên một bộ seed sẽ thường xuyên chạm mép ở bộ khác. Chỉnh thêm trên seed 1–100 là đuổi
+theo nhiễu; số thật phải đến từ chơi thử.
 
 ### Lần 3 · nhanh hơn (product owner)
 

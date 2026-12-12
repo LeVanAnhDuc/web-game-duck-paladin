@@ -2,7 +2,7 @@
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
 > **Trạng thái:** 🟢 đủ cho lõi luật chương 1
-> **Cập nhật:** 2026-12-12 · thêm #9 (cards-wave)
+> **Cập nhật:** 2026-12-12 · thêm #9, #10 (cards-wave)
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN
@@ -31,3 +31,4 @@ KHÔNG chứa: quy ước format/naming (-> lint config), kiến trúc (-> archi
 | 7 | Thẻ chọn giữa trận đưa vào `applyCardMidBattle` phải là **`cardLevelDelta`**, không phải `cardModifiers` của cấp mới | Các cấp cũ bị cộng hai lần; chỉ số vẫn "hợp lý" nên không ai thấy |
 | 8 | Tọa độ khói bếp và mặt trời trên ảnh nền AI (`src/scenes/ambient/spec.ts` `smoke.art`, `artSun`) **đo tay theo pixel của đúng ảnh hiện có** | Thay hoặc vẽ lại ảnh nền ở `public/art/backgrounds/` thì khói bốc giữa trời, quầng sáng lệch khỏi mặt trời; không test nào báo |
 | 9 | Giá trị một thẻ ở một cấp lấy từ **`cardLevelPct`**, không tự nhân `perLevel.pct × cấp`; hồi chiêu lấy từ **`summonCooldownMs` / `skillCooldownMs`**, không đọc thẳng `def.cooldownMs` (ADR-0008) | Thẻ cấp 20 mạnh gấp đôi sau cấp 10, mô tả thẻ lệch số thật, vòng hồi chiêu trên HUD bắt đầu ở giữa |
+| 10 | Sửa `src/content/`, `src/core/balance.ts` hay `src/sim/` thì phải chạy **`pnpm test:balance`** (100 seed, dải thật). `pnpm test` chỉ chạy bản khói 40 seed với dải nới ±12 điểm | `pnpm test` vẫn xanh trong khi tỷ lệ thắng đã trôi ra khỏi dải (`balance-sim.md`) |

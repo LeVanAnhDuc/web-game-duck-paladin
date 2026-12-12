@@ -6,12 +6,19 @@ import { expectedProfileAt, SIM_HERO_ID } from "./expectedProfile";
 import { simulateStage, type SimResult } from "./simulate";
 
 /**
- * Seeds (1..SEEDS) per difficulty: the same 100 seeds as the table in
- * docs/specs/chapter-1/balance-sim.md. Since the card offers follow the battle seed (lần 4),
- * the first 50 seeds alone strayed up to 10 points from the 100-seed rate, so a band test on
- * 50 seeds disagreed with the table it is meant to guard.
+ * True under `pnpm test:balance` (vitest `--mode balance`, see vite.config.ts): the full band
+ * gate. Plain `pnpm test` runs a smoke of the same files instead.
  */
-export const SEEDS = 100;
+export const BALANCE_GATE = process.env.BALANCE_GATE === "1";
+/**
+ * Seeds (1..SEEDS) per difficulty. The gate uses the same 100 seeds as the table in
+ * docs/specs/chapter-1/balance-sim.md: since the card offers follow the battle seed (lần 4),
+ * the first 50 seeds alone strayed up to 10 points from the 100-seed rate. The smoke uses 40:
+ * at 20 seeds c1s4 Normal read 40% against 67% over 100, outside even a ±12 band.
+ */
+export const SEEDS = BALANCE_GATE ? 100 : 40;
+/** How far the smoke widens each band: it only catches gross breakage, not drift. */
+export const SMOKE_SLACK = 0.12;
 /**
  * Win-rate band per difficulty for the expected profile, every stage. Normal: a normal
  * player usually clears a stage, but not every time (spec section 2). Easy is not an
@@ -23,6 +30,11 @@ export const BANDS: Record<Difficulty, [number, number]> = {
   hard: [0.25, 0.5],
 };
 const TIMEOUT_MS = 180_000;
+
+const bandFor = (d: Difficulty): [number, number] => {
+  const [lo, hi] = BANDS[d];
+  return BALANCE_GATE ? [lo, hi] : [Math.max(0, lo - SMOKE_SLACK), Math.min(1, hi + SMOKE_SLACK)];
+};
 
 /**
  * Balance tests for one stage. Each stage lives in its own test file so vitest runs the
@@ -41,22 +53,22 @@ export function describeStageBalance(stageIndex: number): void {
     const rs = results(d, seeds);
     expect(rs.filter((r) => r === "timeout"), `${stage.id} ${d} timeouts`).toEqual([]);
     const rate = rs.filter((r) => r === "won").length / seeds;
-    const [lo, hi] = BANDS[d];
+    const [lo, hi] = bandFor(d);
     expect(rate, `${stage.id} ${d} win rate`).toBeGreaterThanOrEqual(lo);
     expect(rate, `${stage.id} ${d} win rate`).toBeLessThanOrEqual(hi);
   };
 
-  const pct = ([lo, hi]: [number, number]): string => `${lo * 100}-${hi * 100}%`;
+  const pct = ([lo, hi]: [number, number]): string => `${Math.round(lo * 100)}-${Math.round(hi * 100)}%`;
   describe(`balance of ${stage.id} (${stage.terrain})`, () => {
-    it(`wins ${pct(BANDS.normal)} at normal over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
+    it(`wins ${pct(bandFor("normal"))} at normal over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
       expectBand("normal", SEEDS);
     });
 
-    it(`wins ${pct(BANDS.easy)} at easy over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
+    it(`wins ${pct(bandFor("easy"))} at easy over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
       expectBand("easy", SEEDS);
     });
 
-    it(`wins ${pct(BANDS.hard)} at hard over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
+    it(`wins ${pct(bandFor("hard"))} at hard over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
       expectBand("hard", SEEDS);
     });
   });

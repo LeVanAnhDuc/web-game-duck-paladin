@@ -102,7 +102,8 @@ Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo 
 ## Kiểm thử
 
 ```bash
-pnpm test        # Vitest: luật chơi, nội dung, UI model
+pnpm test        # Vitest: luật chơi, nội dung, UI model (+ khói cân bằng 40 seed)
+pnpm test:balance # cổng cân bằng 100 seed: bắt buộc khi sửa src/content, src/core/balance.ts, src/sim
 pnpm typecheck   # tsc --noEmit
 pnpm e2e         # Playwright smoke test
 ```
