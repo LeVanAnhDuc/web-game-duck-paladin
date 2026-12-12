@@ -18,7 +18,7 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Kế hoạch 1/4 (lõi luật chơi, `docs/specs/chapter-1/plan.md`) đã xong** trên nhánh `feat/chapter-1-core`, worktree `.worktrees/chapter-1-design`: lõi trận đánh, profile, lò rèn, lưu trữ, nội dung chương 1 và mô phỏng cân bằng (`pnpm sim`, kết quả ở `docs/specs/chapter-1/balance-sim.md`).
+**Kế hoạch 1/4 (lõi luật chơi, `docs/specs/chapter-1/plan.md`) đã xong** trên nhánh `feat/chapter-1-core`, worktree `.worktrees/chapter-1-design`: lõi trận đánh, profile, lò rèn, lưu trữ, nội dung chương 1 và mô phỏng cân bằng (`pnpm sim`, kết quả ở `docs/specs/chapter-1/balance-sim.md`). Cân bằng đã chỉnh lại sau buổi duyệt của product owner: profile kỳ vọng tiêu vàng thật với `REPLAY_FACTOR = 2`, vàng cả chương 4 125 ở Thường, mọi màn Dễ 85–97% · Thường 60–80% · Khó 25–50%.
 
 Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 2 cần gọi đúng API lõi: bốc thẻ bằng `rollCardOffer(rng, c, cardOwnership(p, c))`, offer rỗng thì trả `CARD_FALLBACK_GOLD × stage.index` vàng; thẻ chọn giữa trận đưa `cardLevelDelta` vào `applyCardMidBattle`; `parseSave` trả `corrupt`/`tooNew` thì sao lưu chuỗi gốc trước khi ghi (với `tooNew` thì không ghi đè).
 
@@ -30,7 +30,6 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | --- | --- | --- | --- |
 | Chạy design-bootstrap → MASTER.md | FR-15 | cao | phải có trước mọi UI |
 | Viết và làm kế hoạch 2 (màn hình trận đánh) | FR-01…FR-17 | cao | lõi đã xong, chưa chơi được |
-| Đối chiếu kinh tế với profile kỳ vọng của mô phỏng (level 14 ở màn 10 tốn nhiều vàng hơn cả chương trả) | spec §2 · `balance-sim.md` | trung bình | mục tiêu "không cày quá nhiều" chưa được kiểm |
 | Giai đoạn 2 hình: bộ hướng dẫn vẽ cho AI/họa sĩ | FR-15 · ADR-0002 | trung bình | sau khi chương 1 chơi được |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
@@ -38,4 +37,4 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 
 | Chỗ nào | Đã đánh đổi gì | Vì sao chấp nhận | Khi nào buộc phải trả |
 | --- | --- | --- | --- |
-| `src/sim/bot.ts` | Cân bằng chương 1 chỉnh theo một bot đơn giản (luôn triệu lính đắt nhất đủ năng lượng, nên thực tế là spam lính rẻ) | Đủ để có bảng tỷ lệ thắng tất định; chưa có màn hình để chơi thử | Khi kế hoạch 2 chơi thử được: so tỷ lệ thắng thật với `balance-sim.md`, chỉnh lại dữ liệu |
+| `src/sim/bot.ts` | Cân bằng chương 1 chỉnh theo một bot đơn giản (luôn triệu lính đắt nhất đủ năng lượng, nên thực tế là spam lính rẻ) | Đủ để có bảng tỷ lệ thắng tất định; chưa có màn hình để chơi thử | Khi kế hoạch 2 chơi thử được: so tỷ lệ thắng thật với `balance-sim.md`, chỉnh lại dữ liệu (bộ quái từng màn được dò theo bot này, xem `balance-sim.md` §Điều bảng này chưa nói) |
