@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "sim": "tsx scripts/sim.ts",
     "art:import": "tsx scripts/import-art.ts",
+    "art:preview": "tsx scripts/preview-art.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

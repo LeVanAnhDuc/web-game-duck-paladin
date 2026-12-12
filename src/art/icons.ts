@@ -1,0 +1,123 @@
+import { TOKENS } from "./tokens";
+
+const { css, stroke } = TOKENS;
+const S = `stroke="${css.ink}" stroke-width="${stroke.main}" stroke-linecap="round" stroke-linejoin="round"`;
+const S2 = `stroke="${css.ink}" stroke-width="${stroke.small}" stroke-linecap="round" stroke-linejoin="round"`;
+
+const PICTOGRAMS: Record<string, string> = {
+  // bamboo stalk sweeping in an arc
+  nho_tre:
+    `<path d="M26 92 Q34 38 96 34" fill="none" stroke="${css.ink}" stroke-width="15" stroke-linecap="round"/>` +
+    `<path d="M26 92 Q34 38 96 34" fill="none" stroke="${css.luc}" stroke-width="9" stroke-linecap="round"/>` +
+    `<path d="M29 74 Q34 66 42 64 M44 50 Q52 46 58 48 M66 40 Q74 36 80 38" fill="none" ${S2}/>` +
+    `<path d="M96 34 Q108 26 112 38 Q104 44 96 34 Z" fill="${css.lucHi}" ${S2}/>` +
+    `<path d="M92 50 Q104 52 108 62" fill="none" stroke="${css.nghe}" stroke-width="3" stroke-linecap="round"/>`,
+  // rising rock wall
+  doi_non:
+    `<path d="M22 98 L22 74 L38 74 L38 56 L58 56 L58 40 L84 40 L84 62 L104 62 L104 98 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M58 40 L84 40 L84 62 L58 62 Z" fill="${css.ngheHi}" ${S2}/>` +
+    `<path d="M22 98 L104 98 L104 86 L22 86 Z" fill="${css.ngheLo}" ${S2}/>` +
+    `<path d="M38 74 L38 98 M58 56 L58 98 M84 62 L84 98" fill="none" ${S2}/>` +
+    `<path d="M14 98 L112 98" fill="none" ${S}/>`,
+  // green healing herb leaf
+  hoi_mau:
+    `<path d="M64 100 Q64 60 64 28" fill="none" ${S}/>` +
+    `<path d="M64 98 Q18 92 20 50 Q62 48 64 98 Z" fill="${css.luc}" ${S}/>` +
+    `<path d="M64 98 Q110 92 108 50 Q66 48 64 98 Z" fill="${css.lucHi}" ${S}/>` +
+    `<path d="M64 50 Q40 22 66 20 Q88 22 64 50 Z" fill="${css.lucLo}" ${S2}/>` +
+    `<path d="M64 98 L34 66 M64 98 L94 66" fill="none" ${S2}/>` +
+    `<path d="M92 24 l0 14 M85 31 l14 0" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>`,
+  // rain of arrows
+  mua_ten:
+    [30, 62, 94]
+      .map(
+        (x, i) =>
+          `<path d="M${x + 12} ${24 + i * 6} L${x - 8} ${86 + i * 4}" fill="none" ${S}/>` +
+          `<path d="M${x - 8} ${86 + i * 4} l-3 -13 l13 6 Z" fill="${css.thep}" ${S2}/>` +
+          `<path d="M${x + 12} ${24 + i * 6} l9 2 M${x + 11} ${31 + i * 6} l9 2" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
+      )
+      .join("") +
+    `<path d="M22 104 Q64 92 106 104" fill="none" stroke="${css.cham}" stroke-width="4" stroke-linecap="round"/>`,
+  // round woven shield, glowing
+  khien:
+    `<circle cx="64" cy="64" r="44" fill="${css.ngheHi}" opacity="0.55"/>` +
+    `<circle cx="64" cy="64" r="34" fill="${css.nghe}" ${S}/>` +
+    `<circle cx="64" cy="64" r="22" fill="${css.ngheLo}" ${S2}/>` +
+    `<circle cx="64" cy="64" r="8" fill="${css.son}" ${S2}/>` +
+    `<path d="M64 30 L64 98 M30 64 L98 64 M40 40 L88 88 M88 40 L40 88" fill="none" ${S2}/>`,
+  // rice ball wrapped in leaf
+  com_nam:
+    `<path d="M24 82 Q22 36 64 32 Q106 36 104 82 Q64 98 24 82 Z" fill="${css.da}" ${S}/>` +
+    `<path d="M24 82 Q64 98 104 82 Q96 104 64 104 Q32 104 24 82 Z" fill="${css.luc}" ${S}/>` +
+    `<path d="M32 90 Q64 104 96 90" fill="none" stroke="${css.lucHi}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M44 56 l6 0 M64 48 l6 0 M80 60 l6 0 M54 70 l6 0" stroke="${css.daLo}" stroke-width="4" stroke-linecap="round"/>`,
+  // lightning bolt
+  sam_set:
+    `<path d="M72 14 L34 70 L58 70 L48 114 L96 52 L70 52 Z" fill="${css.nghe}" ${S}/>` +
+    `<path d="M72 14 L58 70 L70 52 Z" fill="${css.ngheHi}" ${S2}/>` +
+    `<path d="M20 36 l10 6 M108 82 l-10 -6" stroke="${css.cham}" stroke-width="4" stroke-linecap="round"/>`,
+  // war drum with motion lines
+  trong_tran:
+    `<path d="M32 46 L32 90 Q64 104 96 90 L96 46 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M32 46 L32 56 Q64 70 96 56 L96 46 Q64 60 32 46 Z" fill="${css.sonLo}" ${S2}/>` +
+    `<ellipse cx="64" cy="46" rx="32" ry="12" fill="${css.da}" ${S}/>` +
+    `<path d="M42 62 L48 94 M64 66 L64 100 M86 62 L80 94" fill="none" stroke="${css.nghe}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M18 18 L36 30 M110 18 L92 30 M64 8 L64 26" stroke="${css.ink}" stroke-width="4" stroke-linecap="round"/>`,
+  // iron armor
+  giap_sat:
+    `<path d="M34 28 L48 22 Q64 36 80 22 L94 28 L108 46 L92 58 L92 104 L36 104 L36 58 L20 46 Z" fill="${css.cham}" ${S}/>` +
+    `<path d="M64 36 L64 104 M36 70 L92 70 M36 86 L92 86" fill="none" ${S2}/>` +
+    `<path d="M20 46 L36 58 L36 70 L26 58 Z" fill="${css.chamHi}" ${S2}/>` +
+    `<circle cx="64" cy="54" r="6" fill="${css.thep}" ${S2}/>`,
+  // bronze sword
+  kiem_dong:
+    `<path d="M64 12 L74 22 L74 80 L54 80 L54 22 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M64 12 L74 22 L74 80 L64 80 Z" fill="${css.ngheLo}" ${S2}/>` +
+    `<rect x="36" y="80" width="56" height="10" rx="4" fill="${css.go}" ${S}/>` +
+    `<rect x="58" y="90" width="12" height="22" fill="${css.son}" ${S}/>` +
+    `<circle cx="64" cy="116" r="5" fill="${css.nghe}" ${S2}/>`,
+  // pearl
+  ngoc_trai:
+    `<path d="M20 90 Q64 70 108 90 Q96 112 64 112 Q32 112 20 90 Z" fill="${css.cham}" ${S}/>` +
+    `<path d="M20 90 Q64 70 108 90" fill="none" stroke="${css.chamHi}" stroke-width="4" stroke-linecap="round"/>` +
+    `<circle cx="64" cy="60" r="30" fill="${css.da}" ${S}/>` +
+    `<path d="M64 60 m-30 0 a30 30 0 0 0 60 0 Q64 74 34 60 Z" fill="${css.daLo}" opacity="0.8"/>` +
+    `<path d="M48 48 Q54 38 64 36" fill="none" stroke="${css.paper}" stroke-width="6" stroke-linecap="round"/>`,
+  // rice sack
+  bao_gao:
+    `<path d="M44 26 L84 26 L92 40 Q106 62 100 98 Q64 112 28 98 Q22 62 36 40 Z" fill="${css.paperDot}" ${S}/>` +
+    `<path d="M92 40 Q106 62 100 98 Q86 104 76 105 Q90 66 76 40 Z" fill="${css.daLo}" ${S2}/>` +
+    `<path d="M36 40 L92 40" fill="none" ${S}/>` +
+    `<path d="M56 36 L72 36 L78 26 L50 26 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M48 62 l8 8 M70 66 l8 8 M52 84 l8 4" stroke="${css.nghe}" stroke-width="4" stroke-linecap="round"/>`,
+  // red talisman paper
+  bua_ho_menh:
+    `<path d="M40 16 L88 16 L88 106 L64 98 L40 106 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M88 16 L88 106 L64 98 L76 98 L76 16 Z" fill="${css.sonLo}" opacity="0.7"/>` +
+    `<circle cx="64" cy="42" r="12" fill="${css.nghe}" ${S2}/>` +
+    `<path d="M64 62 L64 86 M54 70 L74 70 M56 80 L72 80" fill="none" stroke="${css.nghe}" stroke-width="4" stroke-linecap="round"/>`,
+  // longbow
+  cung_dai:
+    `<path d="M40 16 Q104 64 40 112" fill="none" stroke="${css.ink}" stroke-width="12" stroke-linecap="round"/>` +
+    `<path d="M40 16 Q104 64 40 112" fill="none" stroke="${css.go}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M40 16 L40 112" fill="none" ${S2}/>` +
+    `<path d="M40 64 L112 64" fill="none" ${S}/>` +
+    `<path d="M112 64 l-12 -8 l0 16 Z" fill="${css.thep}" ${S2}/>` +
+    `<path d="M48 64 l-8 -8 M48 64 l-8 8" fill="none" stroke="${css.son}" stroke-width="3" stroke-linecap="round"/>`,
+};
+
+const FALLBACK =
+  `<path d="M64 24 L76 52 L104 64 L76 76 L64 104 L52 76 L24 64 L52 52 Z" fill="${css.nghe}" ${S}/>`;
+
+/** 128x128 skill/item icon: ink circle frame on paper with one pictogram. */
+export function iconSvg(id: string): string {
+  const picto = PICTOGRAMS[id] ?? FALLBACK;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">` +
+    `<circle cx="64" cy="64" r="61" fill="${css.paper}" ${S}/>` +
+    `<circle cx="64" cy="64" r="55" fill="none" stroke="${css.paperDot}" stroke-width="2"/>` +
+    `<g clip-path="url(#c)">${picto}</g>` +
+    `<defs><clipPath id="c"><circle cx="64" cy="64" r="56"/></clipPath></defs>` +
+    `</svg>`
+  );
+}
