@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-12 · đóng đợt cards-wave
+> **Cập nhật:** 2026-12-12 · đóng đợt chương 2
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -31,6 +31,8 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 
 **Đợt 3a (`docs/specs/animated-backgrounds/`) đã xong** trên nhánh `feat/animated-backgrounds`: nền có hoạt ảnh theo địa hình, trời động ở tiêu đề và Hub (FR-30). Chưa push; chạy song song với nhánh thẻ, không chạm file thẻ.
 
+**Chương 2 (`docs/specs/chapter-2/`) đã xong** trên nhánh `feat/chapter-2`, dựng lại trên `origin/main` sau đợt thẻ: nhiều chương, quà chương, ×1,25 mỗi chương (ADR-0009), nội dung Hai Bà Trưng / Bà Triệu / quân Hán, cân bằng chương 2 (`balance-sim.md` §Chương 2). Chưa push.
+
 **Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 
 ## Việc tiếp theo
@@ -40,6 +42,8 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Chơi thử kế hoạch 2 và ghi phản hồi | FR-01…FR-17 | cao | trận đánh đã chơi được; cần số liệu thật trước khi chỉnh cân bằng |
 | Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
 | Vẽ bảng bộ phận bằng AI cho các id chương 2+ (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | 20 id chương 1 đã có bảng và rig; id chương mới chưa có bảng vẫn dùng hình toàn thân + rig-lite |
+| Mẫu rig `rider` (thú cưỡi + người nửa thân) cho `haibatrung`, `batrieu`, `han_ky`, rồi vẽ bảng bộ phận và `pnpm art:import`; sửa `voi_me_linh_rig.json` (bảng quadruped bị cắt hỏng trong rig lab, đang giữ lại) | FR-15 · ADR-0006 | trung bình | 4 id chương 2 còn chạy rig-lite; 10 id khác đã có rig |
+| Chơi thử Hai Bà Trưng: bot thắng 93/55/90% ở 2-1/2-5/2-10 sau khi chỉnh Nữ binh và tiếng hô của Hịch Mê Linh (sàn 45% trong `test:balance`) | FR-34 | trung bình | 2-1 có thể quá dễ với bà, 2-5 sát sàn (`docs/specs/chapter-2/design.md` §3) |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
 ## Nợ kỹ thuật — cố ý làm tạm
@@ -55,7 +59,10 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Tải atlas rig ở Hub (`src/scenes/HubScene.ts`, `src/art/loadArt.ts`) | Hub nạp sẵn atlas rig của mọi anh hùng và lính (khoảng 4–5 MB) dù Hub không vẽ rig | Lần vào trận sau đó dùng lại bộ nhớ đệm; tách tùy chọn "không rig" là thay đổi nhỏ nhưng chạm luồng nạp hình | Khi đo thấy lần vào Hub đầu tiên trên điện thoại chậm |
 | Cân bằng lần 3 | Một số mức thắng nằm sát mép dải mục tiêu (Dễ 85–97% · Thường 60–80% · Khó 25–50%) | Dữ liệu bot đơn giản vẫn dao động quanh mép; chỉnh thêm là đuổi theo nhiễu | Khi chơi thử cho số thật, chỉnh theo số thật thay vì bot (xem `balance-sim.md` "Lần 3") |
 | `settings.volume` (`src/core/settings.ts`) | Save vẫn giữ trường âm lượng dù game chưa có âm thanh và Cài đặt không hiện nó | Khi có âm thanh thì không phải nâng phiên bản save lần nữa | Khi thêm âm thanh: hiện thanh âm lượng, hoặc bỏ trường bằng một migration nếu quyết không làm âm thanh |
-| Địa hình Sông (`src/content/chapter1/stages.ts`) | Chỉ một màn (1-6) ở Sông, và chưa anh hùng nào hợp Sông nên Sông chưa có buff | Giữ nguyên cân bằng chương 1 (đổi từ Làng, cũng không ai hợp); anh hùng hợp Sông thuộc chương 2+ | Khi làm chương có anh hùng thủy chiến: gán `affinity: "river"` và thêm màn Sông |
+| Địa hình Sông (`src/content/chapter1/stages.ts`) | Chỉ một màn (1-6) ở Sông, và chưa anh hùng nào hợp Sông nên Sông chưa có buff | Giữ nguyên cân bằng chương 1 (đổi từ Làng, cũng không ai hợp); anh hùng hợp Sông thuộc chương 2+ | Khi làm chương có anh hùng thủy chiến: gán `affinity: "river"` và thêm màn Sông (chương 2 đã thêm 2 màn Sông, vẫn chưa ai hợp) |
 | Bè tre (`src/art/terrain.ts`) | Trên màn hình chỉ thấy khoảng 36 px trên cùng của dải đất (phần dưới bị thanh điều khiển che), nên bè tre mỏng, nước dưới bè ít thấy | Đổi chiều cao dải đất là đụng bố cục trận của mọi địa hình | Khi có ảnh nền AI cho sông hoặc khi chỉnh lại bố cục HUD |
 | Vị trí khói bếp và mặt trời trên ảnh nền AI (`src/scenes/ambient/spec.ts` `smoke.art`, `artSun`) | Tọa độ mái nhà ở Làng và mặt trời ở Đồng bằng được đo bằng mắt trên ảnh chụp màn hình, ghi cứng theo pixel của ảnh 1536 × 768 | Ảnh nền không có siêu dữ liệu về vị trí; đo tay đủ cho 2 ảnh hiện có | Khi vẽ lại hoặc thêm ảnh nền AI: đo lại, hoặc thêm điểm neo vào manifest lúc `pnpm art:import` |
 | Save v3 (`src/core/save.ts`) | Thẻ năng lượng lính cấp 5 cũ gộp vào `card_unit_regen` cấp 10 mất thưởng `killEnergy` (nay ở cấp 20) | Game chưa phát hành; review chấp nhận (cards-wave design.md §5 ruling b) | Không cần trả trừ khi có save người chơi thật trước bản phát hành |
+| Mặt trống của `han_quansai` (`src/art/stripPaperPng.ts`) | Mặt trống vẽ đúng màu giấy nên bị xóa như khe hở, nhìn thành vành trống rỗng | Mọi khe giấy kín khác (giữa cán kích và tay) cần xóa; phân biệt mặt trống với khe hở cần mặt nạ tay | Khi vẽ lại hình quan sai (mặt trống khác màu giấy) hoặc thêm danh sách id giữ vùng giấy kín khi nhập |
+| `pnpm art:import` trên Windows | Checkout với core.autocrlf đổi SVG/JSON trong `assets/incoming` sang CRLF, nên chạy import sinh lại toàn bộ `public/art` khác dòng | Chỉ là nhiễu khác dòng, ảnh không đổi | Trước lần import tiếp theo: thêm `.gitattributes` (`*.svg`/`*.json` eol=lf) và chuẩn hoá một lần |
+| Bảng bộ phận `voi_me_linh` | Bảng vẽ ra cắt hỏng, đã cất vào `assets/incoming/parts/_hold/` để import bỏ qua; voi dùng rig-lite | Vẽ lại tốn lượt Gemini | Khi vẽ lại bảng đúng mẫu quadruped |

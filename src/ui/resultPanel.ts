@@ -77,6 +77,8 @@ export interface ResultPanelOptions {
   drop: GearInstance | null;
   /** The player owned no other copy of the drop before this battle (core/drops isNewDrop). */
   dropNew: boolean;
+  /** A hero this win gifted by opening its chapter (core grantChapterGifts), else null. */
+  gift?: { heroId: string; chapter: number } | null;
   /** Reduced motion: the drop plate shows without its pop. */
   reduced: boolean;
   /** Cards picked this battle with the level each reached. */
@@ -94,6 +96,8 @@ const PANEL_W = 640;
 const ROW_ICON = 44;
 /** Height of the boss-drop plate. */
 const DROP_H = 96;
+/** Height of the "X joins, chapter N opens" line. */
+const GIFT_H = 44;
 
 /**
  * The battle result: Thắng / Thua, the gold earned, the boss drop with its icon, the cards
@@ -112,7 +116,7 @@ export class ResultPanel {
 
     const btnH = Math.max(64, opts.mt);
     const cardRows = Math.max(1, Math.min(opts.cards.length, 3));
-    const h = 150 + 56 + (opts.drop ? DROP_H + 8 : 0) + 40 + cardRows * 50 + (opts.testProfile ? 30 : 0) + 24 + btnH + 28;
+    const h = 150 + 56 + (opts.gift ? GIFT_H : 0) + (opts.drop ? DROP_H + 8 : 0) + 40 + cardRows * 50 + (opts.testProfile ? 30 : 0) + 24 + btnH + 28;
     const x = (GAME_W - PANEL_W) / 2;
     const y = Math.max(12, (GAME_H - h) / 2);
     const plate = s.add.graphics();
@@ -140,6 +144,18 @@ export class ResultPanel {
     this.root.add(s.add.text(left + ROW_ICON + 14, cy + 28, t("ui.result.gold"), textStyleFor(s, "body", 22, css.ink, "700")).setOrigin(0, 0.5));
     this.root.add(s.add.text(right, cy + 28, `+${opts.gold}`, textStyleFor(s, "display", 32, css.ngheLo)).setOrigin(1, 0.5));
     cy += 56;
+
+    if (opts.gift) {
+      const line = s.add
+        .text(GAME_W / 2, cy + GIFT_H / 2, tf("ui.result.gift", { hero: t(opts.gift.heroId), n: opts.gift.chapter }), {
+          ...textStyleFor(s, "display", 24, css.paper),
+          backgroundColor: css.son,
+          padding: { x: 12, y: 2 },
+        })
+        .setOrigin(0.5);
+      this.root.add(clampText(line, right - left, 1));
+      cy += GIFT_H;
+    }
 
     if (opts.drop) {
       this.drawDrop(s, opts.drop, opts.dropNew, left - 16, cy + 4, right - left + 32, opts.reduced);

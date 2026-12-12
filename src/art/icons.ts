@@ -104,6 +104,47 @@ const PICTOGRAMS: Record<string, string> = {
     `<path d="M40 64 L112 64" fill="none" ${S}/>` +
     `<path d="M112 64 l-12 -8 l0 16 Z" fill="${css.thep}" ${S2}/>` +
     `<path d="M48 64 l-8 -8 M48 64 l-8 8" fill="none" stroke="${css.son}" stroke-width="3" stroke-linecap="round"/>`,
+  // chapter 2 — a red war banner on a pole, streaming
+  hich_me_linh:
+    `<path d="M30 112 L30 18" fill="none" stroke="${css.ink}" stroke-width="10" stroke-linecap="round"/>` +
+    `<path d="M30 112 L30 18" fill="none" stroke="${css.go}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M32 22 Q62 12 82 26 Q96 34 110 26 Q100 50 108 66 Q90 74 72 62 Q52 52 32 62 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M36 34 Q58 28 76 38 M36 48 Q56 42 74 52" fill="none" stroke="${css.nghe}" stroke-width="4" stroke-linecap="round"/>` +
+    `<circle cx="30" cy="16" r="6" fill="${css.nghe}" ${S2}/>`,
+  // an elephant head charging, trunk raised, speed lines behind
+  voi_xung_tran:
+    `<path d="M14 54 L34 54 M10 70 L32 70 M16 86 L34 86" stroke="${css.ink}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M40 40 Q48 22 72 22 Q100 22 104 48 Q108 62 100 72 Q112 84 112 100 Q104 104 98 96 Q94 86 86 84 Q80 100 64 100 Q44 100 40 80 Z" fill="${css.paperDot}" ${S}/>` +
+    `<path d="M44 44 Q30 52 34 74 Q44 82 54 70 Q58 54 44 44 Z" fill="${css.daLo}" ${S2}/>` +
+    `<path d="M74 84 Q70 98 82 106" fill="none" stroke="${css.paper}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M74 84 Q70 98 82 106" fill="none" ${S2}/>` +
+    `<path d="M48 26 Q72 14 96 30 L90 38 Q72 28 52 36 Z" fill="${css.son}" ${S2}/>` +
+    `<circle cx="84" cy="52" r="5" fill="${css.ink}"/>`,
+  // flames licking up from a burning plank
+  hoa_cong:
+    `<path d="M64 108 Q26 104 30 70 Q34 50 48 40 Q46 58 58 62 Q52 36 70 16 Q72 40 88 50 Q100 60 98 78 Q96 104 64 108 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M64 104 Q44 100 46 80 Q50 66 58 62 Q60 76 70 78 Q66 62 76 52 Q86 66 84 82 Q82 102 64 104 Z" fill="${css.nghe}" ${S2}/>` +
+    `<path d="M64 100 Q56 96 58 86 Q62 80 66 84 Q70 78 72 88 Q72 98 64 100 Z" fill="${css.ngheHi}"/>` +
+    `<path d="M20 110 L108 110" fill="none" stroke="${css.go}" stroke-width="8" stroke-linecap="round"/>`,
+  // a war horn raised, sound rings in front
+  khi_the:
+    `<path d="M22 92 Q40 40 86 38 L92 62 Q52 64 34 100 Z" fill="${css.paperDot}" ${S}/>` +
+    `<path d="M86 38 Q100 50 92 62" fill="${css.ngheLo}" ${S}/>` +
+    `<path d="M36 74 L58 64 M46 88 L64 72" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M100 30 Q114 50 100 70 M108 20 Q128 50 108 80" fill="none" stroke="${css.cham}" stroke-width="5" stroke-linecap="round"/>`,
+  // a tall ironwood shield, plank lines and an iron boss
+  khien_lim:
+    `<path d="M34 22 L94 22 Q104 64 94 100 Q64 116 34 100 Q24 64 34 22 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M54 24 Q50 64 54 106 M74 24 Q78 64 74 106" fill="none" stroke="${css.goLo}" stroke-width="3"/>` +
+    `<path d="M30 46 L98 46 M30 82 L98 82" fill="none" stroke="${css.thep}" stroke-width="6"/>` +
+    `<circle cx="64" cy="64" r="12" fill="${css.thep}" ${S2}/>`,
+  // a jade bangle with a knotted red cord
+  vong_ngoc:
+    `<circle cx="64" cy="60" r="36" fill="none" stroke="${css.ink}" stroke-width="22"/>` +
+    `<circle cx="64" cy="60" r="36" fill="none" stroke="${css.luc}" stroke-width="15"/>` +
+    `<path d="M40 40 Q50 30 62 28" fill="none" stroke="${css.lucHi}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M64 96 L56 116 M64 96 L72 116" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>` +
+    `<circle cx="64" cy="96" r="6" fill="${css.son}" ${S2}/>`,
 };
 
 const FALLBACK =

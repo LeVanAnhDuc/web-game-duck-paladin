@@ -4,10 +4,12 @@ import { terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
-import { t } from "../../i18n";
+import { t, tf } from "../../i18n";
 import { clampText, compactLayout, fontPx, textStyleFor } from "../hud/draw";
 import { mapTerrainBuff } from "../terrainBuff";
-import type { StageNode } from "./hubModel";
+import { heroChapter } from "../../core/campaign";
+import { drawButton } from "../launcher";
+import type { ChapterTab, StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -104,7 +106,13 @@ function dashed(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: numb
  * number. A won stage carries a check badge and its best difficulty; the stage to play
  * next has a son ring; a locked stage is veiled, padlocked and not tappable.
  */
-export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void {
+export function drawStageMap(
+  ctx: HubContext,
+  nodes: readonly StageNode[],
+  chapters: readonly ChapterTab[] = [],
+  chapter = 1,
+  onChapter: (id: number) => void = () => {},
+): void {
   const { scene: s, layer, area, mt } = ctx;
   const plate = s.add.graphics();
   // a see-through plate, so the Hub's drifting sky (scenes/ambient/backdrop) shows behind the
@@ -116,13 +124,16 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
   plate.lineStyle(stroke.main, color.ink, 1);
   plate.strokeRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
   layer.add(plate);
-  layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.hub.chapter"), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
+  layer.add(s.add.text(area.x + 28, area.y + 30, t(`ui.chapter.${chapter}`), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
+  drawChapterTabs(ctx, chapters, chapter, onChapter);
 
   const midY = area.y + area.h / 2 + 4;
   const left = area.x + (area.w - (nodes.length - 1) * SPACING) / 2;
   const pos = nodes.map((_, i) => ({ x: left + i * SPACING, y: midY + (i % 2 === 0 ? ZIG / 2 : -ZIG / 2) }));
   const nextUp = nodes.find((n) => n.unlocked && n.best === null);
   const compact = compactLayout(s);
+  // only the heroes a player can have by this chapter: chapter 1's map never names a later hero
+  const mapHeroes = Object.keys(content.heroes).filter((id) => heroChapter(content, id) <= chapter);
 
   const path = s.add.graphics();
   for (let i = 1; i < pos.length; i++) {
@@ -179,12 +190,12 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
       aboveY = bossTag.y - bossTag.height - 2;
     }
     const labelY = by + NODE_H + 20;
-    layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyleFor(s, "display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
+    layer.add(s.add.text(x, labelY, `${n.chapter}-${n.index}`, textStyleFor(s, "display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
     // the hero buffed on this terrain with the stat and amount, if any (see ui/terrainBuff).
     // At the phone font floor one node column is too narrow, so the line takes the free
     // space a zig-zag leaves: above a raised node, below a lowered one, two columns wide.
     let pillY = labelY + 14 + fontPx(s, 14) / 2 + 4;
-    const buffLine = mapTerrainBuff(content, n.terrain);
+    const buffLine = mapTerrainBuff(content, n.terrain, mapHeroes);
     if (buffLine !== null) {
       const style = { ...textStyleFor(s, "body", 13, css.ngheLo, "700"), align: "center" };
       if (compact && i % 2 === 1) {
@@ -211,7 +222,7 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
       const hw = Math.max(NODE_W + 12, mt);
       const hh = Math.max(NODE_H + 48, mt);
       const zone = s.add.zone(x, by + hh / 2 - 6, hw, hh).setInteractive({ useHandCursor: true });
-      zone.on("pointerup", () => ctx.openStage(n.index));
+      zone.on("pointerup", () => ctx.openStage(n.order));
       layer.add(zone);
     }
   });
@@ -219,4 +230,40 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
   const hint = nodes.some((n) => !n.unlocked) ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}` : t("ui.hub.mapHint");
   const hintText = s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyleFor(s, "body", 16, css.goLo, "500")).setOrigin(0.5);
   layer.add(clampText(hintText, area.w - 48, 1));
+}
+
+/**
+ * One tab per chapter on the map plate's top-right. A locked chapter's tab is veiled and
+ * names what opens it; the shown chapter's tab is selected.
+ */
+function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown: number, onChapter: (id: number) => void): void {
+  if (chapters.length < 2) return;
+  const { scene: s, layer, area, mt } = ctx;
+  const w = 150;
+  const h = Math.max(48, mt);
+  const gap = 10;
+  const right = area.x + area.w - 24;
+  chapters.forEach((ch, i) => {
+    const x = right - (chapters.length - 1 - i) * (w + gap) - w / 2;
+    drawButton(s, layer, {
+      x,
+      y: area.y + 12 + h / 2,
+      w,
+      h,
+      minTouch: mt,
+      label: tf("ui.chapter.tab", { n: ch.id }),
+      fontSize: 22,
+      selected: ch.id === shown,
+      enabled: ch.unlocked,
+      onClick: () => {
+        if (ch.id !== shown) onChapter(ch.id);
+      },
+    });
+    if (!ch.unlocked) {
+      const why = s.add
+        .text(x, area.y + 12 + h + 14, tf("ui.chapter.locked", { n: ch.id - 1 }), textStyleFor(s, "body", 12, css.goLo, "700"))
+        .setOrigin(0.5, 0);
+      layer.add(clampText(why, w + gap * 2, 2));
+    }
+  });
 }

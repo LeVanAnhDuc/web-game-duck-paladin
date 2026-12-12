@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { buildBattleConfig } from "../core/battle/config";
+import { campaignStages, grantChapterGifts } from "../core/campaign";
 import { cardOwnership, meetsCardRequires } from "../core/cards";
 import { levelHero, levelUnit, newProfile, unlockUnit, type Profile } from "../core/profile";
 import type { CardDef, StageDef } from "../core/types";
@@ -22,7 +23,7 @@ describe("expectedProfileAt", () => {
   it("budgets REPLAY_FACTOR times the Normal win rewards of the earlier stages", () => {
     expect(REPLAY_FACTOR).toBe(2);
     for (let i = 1; i <= stageCount; i++) {
-      const earlier = content.stages.filter((s) => s.index < i);
+      const earlier = campaignStages(content).slice(0, i - 1);
       const expected = earlier.reduce((sum, s) => sum + REPLAY_FACTOR * s.goldReward, 0);
       expect(goldBudgetAt(content, i), `stage ${i}`).toBe(expected);
     }
@@ -42,6 +43,13 @@ describe("expectedProfileAt", () => {
       const r = expectedSpendAt(content, i);
       let p: Profile = { ...newProfile(content), gold: r.budget };
       for (const b of r.purchases) {
+        if (b.kind === "gift") {
+          // a chapter gift: the boss win before it opens the chapter, core grants the hero
+          p = structuredClone(p);
+          for (const s of campaignStages(content).slice(0, i - 1)) p.stages[s.id] = "normal";
+          expect(grantChapterGifts(p, content), `stage ${i}: gift ${b.id}`).toContain(b.id);
+          continue;
+        }
         const res =
           b.kind === "unlockUnit"
             ? unlockUnit(p, content, b.id)

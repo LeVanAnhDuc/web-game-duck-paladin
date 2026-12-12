@@ -145,8 +145,10 @@ function skillValue(e: SkillEffect): { value: number; pct: boolean } {
     case "heal":
     case "shield":
     case "unitEnergy":
+    case "trample":
       return { value: e.amount, pct: false };
     case "haste":
+    case "rally":
       return { value: e.pct, pct: true };
     case "wall":
       return { value: e.hp, pct: false };

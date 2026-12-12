@@ -74,7 +74,9 @@ describe("nextUnlockedStage", () => {
     expect(nextUnlockedStage(fresh, content, 1)).toBeNull();
     expect(nextUnlockedStage(won(fresh, ["c1s1", "easy"]), content, 1)).toBe(2);
     const all = won(fresh, ...Array.from({ length: 10 }, (_, i): [string, "easy"] => [`c1s${i + 1}`, "easy"]));
-    expect(nextUnlockedStage(all, content, 10)).toBeNull();
+    // the boss of chapter 1 opens chapter 2: the next stage is 2-1, campaign position 11
+    expect(nextUnlockedStage(all, content, 10)).toBe(11);
+    expect(nextUnlockedStage(all, content, 11)).toBeNull();
   });
 });
 

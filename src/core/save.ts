@@ -1,4 +1,5 @@
 import { ENHANCE, ITEM_SLOTS, LEVEL, SKILL_SLOTS } from "./balance";
+import { grantChapterGifts } from "./campaign";
 import type { GearInstance, HeroLoadout, Profile } from "./profile";
 import { newProfile, SAVE_VERSION } from "./profile";
 import { Bad, clampInt, clampNum, dict, type Dict, isDict, list, num, type Tracker } from "./saveGuards";
@@ -221,6 +222,8 @@ function ensureGifts(p: Profile, c: ContentIndex, t: Tracker): void {
     p.loadouts[id] = emptyLoadout();
     t.changed = true;
   }
+  // a save that cleared a chapter before the next one shipped gets that chapter's gift now
+  if (grantChapterGifts(p, c).length > 0) t.changed = true;
   const want = [...c.starterUnitIds];
   for (const heroId of Object.keys(p.heroes)) want.push(...(c.heroes[heroId]?.uniqueUnitIds ?? []));
   for (const id of want) {

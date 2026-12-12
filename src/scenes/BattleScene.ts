@@ -33,7 +33,7 @@ import { bindKeyboard } from "./battle/inputBinding";
 import { UnitView } from "./battle/unitView";
 import { BattleWorld } from "./battle/world";
 import { HUD_SCENE, type HudBridge } from "./BattleHudScene";
-import { nextUnlockedStage, type BattleStartData } from "../ui/hub/hubModel";
+import { nextUnlockedStage, stageByOrder, type BattleStartData } from "../ui/hub/hubModel";
 import { HUB_SCENE } from "./HubScene";
 
 declare global {
@@ -111,12 +111,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const stage = content.stages.find((s) => s.index === this.launch.stageIndex);
-    if (!stage) throw new Error(`unknown stage index: ${this.launch.stageIndex}`);
+    const stage = stageByOrder(content, this.launch.stageOrder);
+    if (!stage) throw new Error(`unknown stage order: ${this.launch.stageOrder}`);
     this.stage = stage;
     this.profile =
       this.launch.preset === "expected"
-        ? expectedProfileAt(content, stage.index)
+        ? expectedProfileAt(content, this.launch.stageOrder)
         : loadProfile(content).profile;
 
     const ids = new Set<string>([this.launch.heroId, ...stage.enemyPool, stage.eliteId]);
@@ -220,11 +220,11 @@ export class BattleScene extends Phaser.Scene {
       replay: () => this.restartWith(this.launch),
       // straight into the next stage with the same hero and difficulty (loadout is kept)
       next: () => {
-        const next = this.nextStageIndex();
-        if (next !== null) this.restartWith({ ...this.launch, stageIndex: next });
+        const next = this.nextStageOrder();
+        if (next !== null) this.restartWith({ ...this.launch, stageOrder: next });
       },
-      home: () => this.scene.start(HUB_SCENE, { tab: "map" }),
-      hasNext: () => this.nextStageIndex() !== null,
+      home: () => this.scene.start(HUB_SCENE, { tab: "map", chapter: this.nextChapter() }),
+      hasNext: () => this.nextStageOrder() !== null,
       testProfile: !persist,
       subtitle: `${t(this.stage.id)} · ${t(`ui.difficulty.${this.launch.difficulty}`)}`,
     };
@@ -302,8 +302,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** The next chapter stage once this battle's result has unlocked it, else null. */
-  private nextStageIndex(): number | null {
-    return nextUnlockedStage(this.session.profile, content, this.stage.index);
+  private nextStageOrder(): number | null {
+    return nextUnlockedStage(this.session.profile, content, this.launch.stageOrder);
+  }
+
+  /** The chapter the map should show after this battle: the next stage's, once it is open. */
+  private nextChapter(): number {
+    const next = this.nextStageOrder();
+    return (next !== null ? stageByOrder(content, next)?.chapter : undefined) ?? this.stage.chapter;
   }
 
   private restartWith(data: BattleStartData): void {

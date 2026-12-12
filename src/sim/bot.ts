@@ -29,6 +29,7 @@ function targetsFor(s: BattleState, def: SkillDef): number {
   const x = s.hero.x;
   if (e.kind === "damage") return monstersNear(s, x + e.offset, e.radius);
   if (e.kind === "wall") return monstersNear(s, x, e.radius);
+  if (e.kind === "trample") return monstersNear(s, x + e.length / 2, e.length / 2);
   return monstersNear(s, x, BOT.defaultSkillRadius);
 }
 

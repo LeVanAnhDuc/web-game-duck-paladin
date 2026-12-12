@@ -47,6 +47,10 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
       return tf("ui.shop.effect.haste", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
     case "wall":
       return tf("ui.shop.effect.wall", { n: n(e.hp) });
+    case "rally":
+      return tf("ui.shop.effect.rally", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
+    case "trample":
+      return tf("ui.shop.effect.trample", { n: n(e.amount) });
   }
 }
 

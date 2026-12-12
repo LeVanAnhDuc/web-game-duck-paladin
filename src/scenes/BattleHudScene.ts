@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { TOKENS } from "../art/tokens";
 import { content } from "../content";
 import type { BattleEvent, BattleState } from "../core/battle/state";
+import { heroChapter } from "../core/campaign";
 import { isNewDrop } from "../core/drops";
 import { tf } from "../i18n";
 import { GAME_W, isTouch, minTouchLogical, prefersReducedMotion } from "../platform/device";
@@ -255,6 +256,7 @@ export class BattleHudScene extends Phaser.Scene {
       gold: out.totalGold,
       drop: out.drop,
       dropNew: out.drop !== null && isNewDrop(sess.profile.gear, out.drop),
+      gift: out.gifts[0] !== undefined ? { heroId: out.gifts[0], chapter: heroChapter(content, out.gifts[0]) } : null,
       reduced: prefersReducedMotion(),
       cards: sess.cardsGained.map((id, i, all) => ({
         id,

@@ -199,3 +199,36 @@ trọng số. Bộ quái là núm chỉnh riêng từng màn, tìm bằng mô ph
   Vì thế offer đi theo seed trận; 100 seed vẫn để sai số chuẩn ~4–5 điểm mỗi ô.
 - **Bot không dùng thẻ hồi chiêu kỹ năng đúng giá trị**: bot chỉ tung skill khi có ≥ 3 quái, nên
   hồi chiêu kỹ năng ít khi là thứ chặn nó.
+
+## Chương 2
+
+`pnpm sim 100 --chapter 2`, cùng bot và cùng dải với chương 1, trên sim của đợt thẻ (thẻ bốc
+theo seed trận, `hpAtkPerStage = 0.053`). Profile kỳ vọng đi theo vị trí chiến dịch (thắng mọi màn
+trước ở Thường, nhận Hai Bà Trưng khi thắng 1-10); bot vẫn chơi **Thánh Gióng**
+(`docs/specs/chapter-2/design.md` §3). Cột Level là cấp của Gióng. Gate: `pnpm test:balance`
+(`src/sim/balance/chapter2-stage-*.test.ts`), 30/30 xanh; thêm sàn Hai Bà Trưng (`chapter2-haibatrung-*`, Thường ≥ 45% ở 2-1/2-5/2-10, 40 seed), 3/3 xanh. Bot chỉ nâng cấp và chọn thẻ cho anh hùng nó đem ra trận.
+
+| Stage | Terrain | Level | Easy | Normal | Hard | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- |
+| c2s1 | village | 17 | 91% | 70% | 36% | 0 |
+| c2s2 | plain | 18 | 93% | 70% | 40% | 0 |
+| c2s3 | mountain | 19 | 87% | 63% | 29% | 0 |
+| c2s4 | river | 20 | 93% | 78% | 45% | 0 |
+| c2s5 | plain | 20 | 92% | 67% | 41% | 0 |
+| c2s6 | mountain | 20 | 90% | 77% | 45% | 0 |
+| c2s7 | village | 20 | 87% | 70% | 46% | 0 |
+| c2s8 | river | 20 | 90% | 77% | 47% | 0 |
+| c2s9 | mountain | 20 | 90% | 72% | 45% | 0 |
+| c2s10 | plain | 20 | 87% | 62% | 36% | 0 |
+
+**Đã chỉnh:** chỉ bộ quái `POOLS` trong `src/content/chapter2/stages.ts` (dò từng id một quanh
+một đạo quân gốc). Chỉ số quái, quota, vàng và `CHAPTER_SCALING` giữ như thiết kế.
+
+**Bảng này chưa nói:**
+- **Gióng chạm cấp 20 từ 2-4**, lính cũng sát trần; từ giữa chương người chơi chỉ còn mạnh lên nhờ
+  thẻ và đồ. Quái vẫn +5,3%/màn, nên các màn cuối cân nhờ bộ quái nhẹ dần chứ không nhờ người chơi
+  mạnh lên. Chương 3 sẽ chạm vấn đề này nặng hơn (ADR-0009, điều kiện xem lại).
+- **Hai Bà Trưng không được đo**: cùng profile, bà thắng ít hơn Gióng nhiều (Hịch Mê Linh chỉ
+  tăng công lính, không dọn đám đông). Cần chơi thử rồi mới chỉnh kỹ năng.
+- Tỷ lệ rất nhạy với một id trong bộ quái (lâu thuyền `han_thuy` và cung nỏ `han_no` dịch 10–30
+  điểm); coi các bộ quái là đã dò, không phải đã thiết kế.

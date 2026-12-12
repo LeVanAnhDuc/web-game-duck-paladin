@@ -49,7 +49,7 @@ function buttonLabel(e: ShopEntry): string {
     case "owned":
       return t("ui.shop.owned");
     case "locked":
-      return t("ui.shop.locked");
+      return e.chapter !== undefined ? tf("ui.shop.chapterLocked", { n: e.chapter }) : t("ui.shop.locked");
     case "poor":
       return tf("ui.shop.short", { n: e.shortBy ?? 0 });
   }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { buildBattleConfig } from "../core/battle/config";
+import { stageAt, stageOrder } from "../core/campaign";
 import type { Difficulty, StageDef } from "../core/types";
-import { expectedProfileAt, SIM_HERO_ID } from "./expectedProfile";
+import { expectedProfileAt, simHeroFor } from "./expectedProfile";
 import { simulateStage, type SimResult } from "./simulate";
 
 /**
@@ -37,16 +38,18 @@ const bandFor = (d: Difficulty): [number, number] => {
 };
 
 /**
- * Balance tests for one stage. Each stage lives in its own test file so vitest runs the
- * stages in parallel workers; a battle costs ~0.3 s of CPU, so one file for all ten
- * stages would take minutes.
+ * Balance tests for one stage, by campaign position (src/core/campaign) or stage id. Each
+ * stage lives in its own test file so vitest runs the stages in parallel workers; a battle
+ * costs ~0.3 s of CPU, so one file for all ten stages of a chapter would take minutes.
  */
-export function describeStageBalance(stageIndex: number): void {
-  const stage = content.stages.find((s) => s.index === stageIndex) as StageDef;
+export function describeStageBalance(ref: number | string): void {
+  const order = typeof ref === "number" ? ref : stageOrder(content, ref);
+  const stage = stageAt(content, order) as StageDef;
+  const heroId = simHeroFor(content, order);
   const results = (d: Difficulty, seeds: number): SimResult[] =>
     Array.from({ length: seeds }, (_, i) =>
       // the card offers follow the battle seed: the rate averages over the cards dealt
-      simulateStage(buildBattleConfig(expectedProfileAt(content, stageIndex, undefined, i + 1), content, stage, d, SIM_HERO_ID, i + 1)),
+      simulateStage(buildBattleConfig(expectedProfileAt(content, order, undefined, i + 1), content, stage, d, heroId, i + 1)),
     );
 
   const expectBand = (d: Difficulty, seeds: number): void => {
@@ -70,6 +73,32 @@ export function describeStageBalance(stageIndex: number): void {
 
     it(`wins ${pct(bandFor("hard"))} at hard over ${SEEDS} seeds, no timeouts`, { timeout: TIMEOUT_MS }, () => {
       expectBand("hard", SEEDS);
+    });
+  });
+}
+
+/** Seeds of the hero floor tests (gate only). */
+export const FLOOR_SEEDS = 40;
+
+/**
+ * A playability floor for a hero the main bands do not field: the bot plays `heroId` from
+ * its chapter on (the expected profile levels that hero, its ★ units and its cards
+ * instead), and must win at least `minNormal` at Normal. Runs under `pnpm test:balance`
+ * only. Hai Ba Trung's floor (chapter-2 design §3): a gift the player cannot win with is
+ * no gift.
+ */
+export function describeHeroFloor(stageId: string, heroId: string, minNormal: number): void {
+  const order = stageOrder(content, stageId);
+  const stage = stageAt(content, order) as StageDef;
+  const byChapter = { [stage.chapter]: heroId };
+  describe.runIf(BALANCE_GATE)(`${heroId} on ${stage.id}`, () => {
+    it(`wins at least ${Math.round(minNormal * 100)}% at normal over ${FLOOR_SEEDS} seeds`, { timeout: TIMEOUT_MS }, () => {
+      let won = 0;
+      for (let seed = 1; seed <= FLOOR_SEEDS; seed++) {
+        const p = expectedProfileAt(content, order, undefined, seed, byChapter);
+        if (simulateStage(buildBattleConfig(p, content, stage, "normal", heroId, seed)) === "won") won++;
+      }
+      expect(won / FLOOR_SEEDS, `${heroId} ${stage.id} normal win rate`).toBeGreaterThanOrEqual(minNormal);
     });
   });
 }

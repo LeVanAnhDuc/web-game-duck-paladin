@@ -11,9 +11,12 @@ import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
 import { textStyleFor } from "../ui/hud/draw";
 import {
   DIFFICULTIES,
+  mapChapter,
+  presetChapterTabs,
   presetProfile,
   presetStageNodes,
   prepModel,
+  stageByOrder,
   stageUnlocked,
   type BattleStartData,
   type HubTab,
@@ -46,6 +49,8 @@ export const HUB_REGISTRY = {
 
 export interface HubStartData {
   tab?: HubTab;
+  /** The chapter the map opens on (the one just played); default the latest open one. */
+  chapter?: number;
 }
 
 /** The tabs with a button in the top bar, in order. `prep` opens from the map instead. */
@@ -59,6 +64,8 @@ const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barrack
 export class HubScene extends Phaser.Scene {
   private saved!: Profile;
   private tab: HubTab = "map";
+  /** The chapter shown on the map; null = the latest open one (src/ui/hub/hubModel mapChapter). */
+  private chapter: number | null = null;
   private prep!: PrepState;
   private shop: ShopUiState = newShopUiState();
   private barracks: BarracksUiState = newBarracksUiState();
@@ -70,7 +77,15 @@ export class HubScene extends Phaser.Scene {
   private backdrop!: Ambient;
   /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
   private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
-    map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
+    map: (ctx) => {
+      const tabs = presetChapterTabs(ctx.preset, ctx.profile, content);
+      const open = tabs.filter((tab) => tab.unlocked).map((tab) => tab.id);
+      const chapter = this.chapter !== null && open.includes(this.chapter) ? this.chapter : mapChapter(ctx.profile, content, null);
+      drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content, chapter), tabs, chapter, (id) => {
+        this.chapter = id;
+        this.refresh();
+      });
+    },
     shop: (ctx) => drawShopPanel(ctx, this.shop),
     barracks: (ctx) => drawBarracksPanel(ctx, this.barracks),
     forge: (ctx) => drawForgePanel(ctx, this.forge, this.forgeFx),
@@ -87,6 +102,7 @@ export class HubScene extends Phaser.Scene {
 
   init(data: HubStartData | undefined): void {
     this.tab = data?.tab ?? "map";
+    this.chapter = data?.chapter ?? null;
     this.layer = undefined;
     this.pending = false;
     this.deferred = false;
@@ -111,7 +127,7 @@ export class HubScene extends Phaser.Scene {
     const heroId = (this.registry.get(HUB_REGISTRY.heroId) as string | undefined) ?? "";
     const difficulty = this.registry.get(HUB_REGISTRY.difficulty) as Difficulty | undefined;
     this.prep = {
-      stageIndex: 1,
+      stageOrder: 1,
       heroId: prepModel(this.saved, content, heroId).heroId,
       difficulty: difficulty && DIFFICULTIES.includes(difficulty) ? difficulty : "normal",
       slot: { kind: "skill", index: 0 },
@@ -207,9 +223,9 @@ export class HubScene extends Phaser.Scene {
   }
 
   private battleData(): BattleStartData {
-    const profile = presetProfile(this.preset, this.saved, content, this.prep.stageIndex);
+    const profile = presetProfile(this.preset, this.saved, content, this.prep.stageOrder);
     return {
-      stageIndex: this.prep.stageIndex,
+      stageOrder: this.prep.stageOrder,
       heroId: prepModel(profile, content, this.prep.heroId).heroId,
       difficulty: this.prep.difficulty,
       preset: this.preset,
@@ -217,7 +233,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   private startBattle(data: BattleStartData): void {
-    if (this.preset === "save" && !stageUnlocked(this.saved, content, data.stageIndex)) return;
+    if (this.preset === "save" && !stageUnlocked(this.saved, content, data.stageOrder)) return;
     this.registry.set(HUB_REGISTRY.heroId, data.heroId);
     this.registry.set(HUB_REGISTRY.difficulty, data.difficulty);
     this.scene.start("Battle", data);
@@ -253,14 +269,15 @@ export class HubScene extends Phaser.Scene {
       refresh: () => this.refresh(),
       goTab: (tab) => this.goTab(tab),
       openStage: (index) => {
-        this.prep.stageIndex = index;
+        this.prep.stageOrder = index;
+        this.chapter = stageByOrder(content, index)?.chapter ?? this.chapter;
         this.prep.error = null;
         this.goTab("prep");
       },
       startBattle: (data) => this.startBattle(data),
     };
     if (this.tab === "prep") {
-      const profile = presetProfile(this.preset, this.saved, content, this.prep.stageIndex);
+      const profile = presetProfile(this.preset, this.saved, content, this.prep.stageOrder);
       drawPrepPanel(ctx, this.prep, profile, this.preset !== "save");
     } else {
       this.panels[this.tab](ctx);

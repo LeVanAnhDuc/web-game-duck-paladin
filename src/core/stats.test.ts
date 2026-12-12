@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL, STAGE_SCALING } from "./balance";
+import { CHAPTER_SCALING, LEVEL, STAGE_SCALING } from "./balance";
 import {
+  chapterMultiplier,
   levelMultiplier,
   levelPrice,
   resolveStats,
@@ -38,6 +39,24 @@ describe("stageMultiplier", () => {
     const s = stageMultiplier(stage(20));
     expect(s.speed).toBeCloseTo(1.2);
     expect(s.size).toBeCloseTo(1.25);
+  });
+});
+
+describe("chapter scaling (ADR-0009)", () => {
+  it("multiplies enemy hp/atk by 1 + hpAtkPerChapter per chapter past the first", () => {
+    expect(CHAPTER_SCALING.hpAtkPerChapter).toBeCloseTo(0.25);
+    expect(chapterMultiplier(1)).toBe(1);
+    expect(chapterMultiplier(2)).toBeCloseTo(1.25);
+    expect(chapterMultiplier(3)).toBeCloseTo(1.25 ** 2);
+  });
+
+  it("stacks on the stage formula, which restarts at each chapter's stage 1", () => {
+    const at = (chapter: number, index: number) => stageMultiplier({ chapter, index } as StageDef);
+    expect(at(2, 1).hpAtk).toBeCloseTo(1.25);
+    expect(at(2, 6).hpAtk).toBeCloseTo(1.25 * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
+    // speed and size are the stage's alone
+    expect(at(2, 6).speed).toBeCloseTo(at(1, 6).speed);
+    expect(at(2, 6).size).toBeCloseTo(at(1, 6).size);
   });
 });
 

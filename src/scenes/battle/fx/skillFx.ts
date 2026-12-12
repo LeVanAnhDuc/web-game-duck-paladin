@@ -48,7 +48,10 @@ export function skillFxFor(def: SkillDef): SkillFxKind {
     case "unitEnergy":
       return "riceToBar";
     case "haste":
+    case "rally":
       return "warDrum";
+    case "trample":
+      return "inkBurst";
   }
 }
 
@@ -57,6 +60,7 @@ export function skillArea(def: SkillDef, heroX: number): { centre: number; radiu
   const e = def.effect;
   if (e.kind === "damage") return { centre: heroX + e.offset, radius: e.radius };
   if (e.kind === "wall") return { centre: heroX, radius: e.radius };
+  if (e.kind === "trample") return { centre: heroX + e.length / 2, radius: e.length / 2 };
   return null;
 }
 
