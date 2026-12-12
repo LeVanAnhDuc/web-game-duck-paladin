@@ -8,7 +8,7 @@ import { t } from "../i18n";
 import { GAME_H, GAME_W, isTouch, minTouchLogical } from "../platform/device";
 import { loadProfile, saveProfile } from "../platform/storage";
 import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
-import { textStyle } from "../ui/hud/draw";
+import { textStyle, textStyleFor } from "../ui/hud/draw";
 import {
   DIFFICULTIES,
   presetProfile,
@@ -217,7 +217,7 @@ export class HubScene extends Phaser.Scene {
     if (this.preset === "expected") {
       layer.add(
         this.add
-          .text(24 + 150, barH / 2, t("ui.hub.testProfile"), { ...textStyle("body", 14, css.paper, "700"), backgroundColor: css.son, padding: { x: 8, y: 3 } })
+          .text(24 + 150, barH / 2, t("ui.hub.testProfile"), { ...textStyleFor(this, "body", 14, css.paper, "700"), backgroundColor: css.son, padding: { x: 8, y: 3 } })
           .setOrigin(0, 0.5),
       );
     }

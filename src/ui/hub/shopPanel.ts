@@ -2,7 +2,7 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
-import { paperPlate, textStyle } from "../hud/draw";
+import { clampText, compactLayout, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import type { HubContext } from "./panel";
 import { entryLine, paginate, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
@@ -27,16 +27,15 @@ export interface ShopUiState {
 
 export const newShopUiState = (): ShopUiState => ({ section: "heroes", page: 0, message: null, busy: false });
 
-const COLS = 4;
-const ROWS = 2;
 const GAP = 16;
 const PIC = 88;
 
-/** The transaction message line at the bottom of a Hub panel. */
-export function drawMessage(ctx: HubContext, x: number, y: number, message: PanelMessage | null): void {
+/** The transaction message line at the bottom of a Hub panel, cut to one line. */
+export function drawMessage(ctx: HubContext, x: number, y: number, maxWidth: number, message: PanelMessage | null): void {
   if (!message) return;
   const { scene: s, layer } = ctx;
-  layer.add(s.add.text(x, y, message.text, textStyle("body", 18, message.ok ? css.lucLo : css.son, "700")).setOrigin(0.5));
+  const text = s.add.text(x, y, message.text, textStyleFor(s, "body", 18, message.ok ? css.lucLo : css.son, "700")).setOrigin(0.5);
+  layer.add(clampText(text, maxWidth, 1));
 }
 
 function buttonLabel(e: ShopEntry): string {
@@ -56,12 +55,16 @@ function buttonLabel(e: ShopEntry): string {
  * The shop: section tabs (Anh hùng · Lính · Kỹ năng · Vật phẩm) over a paged grid of
  * cards — picture, name, a short line, price, and Mua / Đã có / Thiếu X vàng. Every buy
  * goes through core, then `ctx.commit` saves and re-renders the gold. Read-only under
- * the dev expected preset.
+ * the dev expected preset. On a phone the grid drops to 2×2 so the text can stay at the
+ * 12 CSS px floor, and price, count and button share the card's bottom row.
  */
 export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   const { scene: s, layer, area, mt } = ctx;
   state.busy = false;
   const readonly = ctx.preset !== "save";
+  const compact = compactLayout(s);
+  const cols = compact ? 2 : 4;
+  const rows = 2;
   const model = shopModel(ctx.profile, content);
 
   const plate = s.add.graphics();
@@ -95,9 +98,9 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
 
   const top = tabY + tabH / 2 + 22;
   const msgH = 40;
-  const cardW = (area.w - 48 - (COLS - 1) * GAP) / COLS;
-  const cardH = (area.y + area.h - msgH - top - (ROWS - 1) * GAP - 6) / ROWS;
-  const paged = paginate(model[state.section], state.page, COLS * ROWS);
+  const cardW = (area.w - 48 - (cols - 1) * GAP) / cols;
+  const cardH = (area.y + area.h - msgH - top - (rows - 1) * GAP - 6) / rows;
+  const paged = paginate(model[state.section], state.page, cols * rows);
   state.page = paged.page;
   drawPager(ctx, area.x + area.w - 24, tabY, paged.page, paged.pages, (page) => {
     state.page = page;
@@ -119,44 +122,55 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   };
 
   paged.items.forEach((e, i) => {
-    const x = area.x + 24 + (i % COLS) * (cardW + GAP);
-    const y = top + Math.floor(i / COLS) * (cardH + GAP);
-    const owned = e.state === "owned";
+    const x = area.x + 24 + (i % cols) * (cardW + GAP);
+    const y = top + Math.floor(i / cols) * (cardH + GAP);
     const g = s.add.graphics();
-    cellPlate(g, x, y, cardW, cardH, owned ? color.paperDot : color.da, null);
+    cellPlate(g, x, y, cardW, cardH, e.state === "owned" ? color.paperDot : color.da, null);
     layer.add(g);
 
-    // bottom up: the button, the price row above it, the picture in what is left (the
-    // touch floor makes the button taller on a phone, so the picture shrinks there)
+    // bottom up: the button, then (desktop) the price row above it, then the picture in
+    // what is left; on a phone price and count sit beside the button instead
     const btnH = Math.max(48, mt);
     const btnY = y + cardH - 12 - btnH / 2;
-    const priceY = Math.min(y + 12 + PIC + 16, btnY - btnH / 2 - 16);
-    const picSize = Math.max(48, Math.min(PIC, priceY - 14 - (y + 12) - 2));
+    const btnW = compact ? Math.min(280, cardW * 0.45) : cardW - 24;
+    const btnX = compact ? x + cardW - 12 - btnW / 2 : x + cardW / 2;
+    const priceY = compact ? btnY : Math.min(y + 12 + PIC + 16, btnY - btnH / 2 - 16);
+    const picRoom = (compact ? btnY - btnH / 2 - 8 : priceY - 14) - (y + 12);
+    const picSize = Math.max(48, Math.min(PIC, picRoom));
     const pic = iconImage(s, e.kind === "hero" || e.kind === "unit" ? { kind: "unit", id: e.id } : { kind: "icon", id: e.id }, x + 12 + picSize / 2, y + 12 + picSize / 2, picSize);
     if (pic) layer.add(pic);
-    const textX = x + 12 + PIC + 12;
-    const textW = cardW - (textX - x) - 10;
-    layer.add(s.add.text(textX, y + 12, t(e.id), { ...textStyle("display", 22, css.ink), wordWrap: { width: textW } }).setOrigin(0, 0));
-    layer.add(
-      s.add
-        .text(textX, y + 44, entryLine(content, e), { ...textStyle("body", 13, css.goLo, "500"), wordWrap: { width: textW }, lineSpacing: 1 })
-        .setOrigin(0, 0),
-    );
 
-    if (e.kind === "hero" && e.price === 0) {
-      layer.add(s.add.text(x + 14, priceY, t("ui.shop.free"), textStyle("display", 20, css.goLo)).setOrigin(0, 0.5));
-    } else if (e.state !== "locked" && !(owned && e.price === 0)) {
-      priceTag(s, layer, x + 14, priceY, e.price, 20, e.state === "poor" ? css.son : css.goLo);
+    const textX = x + 12 + Math.max(picSize, compact ? 0 : PIC) + 12;
+    const textW = x + cardW - 10 - textX;
+    const name = s.add.text(textX, y + 10, t(e.id), textStyleFor(s, "display", 22, css.ink)).setOrigin(0, 0);
+    layer.add(clampText(name, textW, 1));
+    const lineTop = y + 10 + name.height + 2;
+    const lineBottom = compact ? btnY - btnH / 2 - 4 : priceY - 14;
+    const line = s.add.text(textX, lineTop, entryLine(content, e), { ...textStyleFor(s, "body", 13, css.goLo, "500"), lineSpacing: 1 }).setOrigin(0, 0);
+    const lineH = Math.max(1, line.height);
+    clampText(line, textW, Math.max(1, Math.floor((lineBottom - lineTop) / lineH)));
+    layer.add(line);
+
+    // the price (a gift hero says so instead; a locked or free owned unit shows none)
+    let priceRight = x + 14;
+    if (e.price > 0) {
+      priceRight += priceTag(s, layer, x + 14, priceY, e.price, 20, e.state === "poor" ? css.son : css.goLo, "left", 12);
+    } else if (e.kind === "hero") {
+      const free = s.add.text(x + 14, priceY, t("ui.shop.free"), textStyleFor(s, "display", 20, css.goLo)).setOrigin(0, 0.5);
+      layer.add(free);
+      priceRight += free.width;
     }
     if (e.owned !== undefined) {
-      layer.add(
-        s.add.text(x + cardW - 12, priceY, tf("ui.shop.ownedCount", { n: e.owned }), textStyle("body", 14, css.goLo, "700")).setOrigin(1, 0.5),
-      );
+      const count = tf("ui.shop.ownedCount", { n: e.owned });
+      const style = textStyleFor(s, "body", 14, css.goLo, "700");
+      const ox = compact ? priceRight + 14 : x + cardW - 12;
+      const owned = s.add.text(ox, priceY, count, style).setOrigin(compact ? 0 : 1, 0.5);
+      layer.add(compact ? clampText(owned, btnX - btnW / 2 - 8 - ox, 1) : owned);
     }
     drawButton(s, layer, {
-      x: x + cardW / 2,
+      x: btnX,
       y: btnY,
-      w: cardW - 24,
+      w: btnW,
       h: btnH,
       minTouch: mt,
       label: buttonLabel(e),
@@ -168,6 +182,6 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   });
 
   const msgY = area.y + area.h - msgH / 2 - 4;
-  if (readonly) drawMessage(ctx, area.x + area.w / 2, msgY, { ok: false, text: t("ui.shop.readonly") });
-  else drawMessage(ctx, area.x + area.w / 2, msgY, state.message);
+  const msg = readonly ? { ok: false, text: t("ui.shop.readonly") } : state.message;
+  drawMessage(ctx, area.x + area.w / 2, msgY, area.w - 48, msg);
 }

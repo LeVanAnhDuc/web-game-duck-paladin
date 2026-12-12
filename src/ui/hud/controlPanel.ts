@@ -6,7 +6,7 @@ import type { SkillSlot } from "../../core/battle/skills";
 import { GAME_H, GAME_W } from "../../platform/device";
 import type { InputMapper } from "../../scenes/battle/input";
 import { PANEL_H } from "../../scenes/battle/layout";
-import { Bar, greyFilter, keyBadge, textStyle } from "./draw";
+import { Bar, fontPx, greyFilter, keyBadge, NUMBER_CSS_MIN, textStyle, textStyleFor } from "./draw";
 import type { HudModel, HudSkillButton, HudUnitCell } from "./hudModel";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -171,7 +171,7 @@ export class ControlPanel {
     this.skillBar = new Bar(scene, skillsX0, barY, GAME_W - EDGE - skillsX0 - 40, barH, color.manaB);
     add(this.skillBar.g);
     this.skillValue = add(
-      scene.add.text(GAME_W - EDGE, barY + barH / 2, "", textStyle("display", 16, css.paper)).setOrigin(1, 0.5),
+      scene.add.text(GAME_W - EDGE, barY + barH / 2, "", textStyleFor(scene, "display", 16, css.paper, undefined, NUMBER_CSS_MIN)).setOrigin(1, 0.5),
     );
     opts.model.skills.forEach((s, i) => {
       const d = s.slot === "sig" ? m.sig : m.skill;
@@ -186,7 +186,7 @@ export class ControlPanel {
     this.unitBar = new Bar(scene, this.rowX0, barY, this.rowX1 - this.rowX0 - 40, barH, color.nghe);
     add(this.unitBar.g);
     this.unitValue = add(
-      scene.add.text(this.rowX1, barY + barH / 2, "", textStyle("display", 16, css.ngheHi)).setOrigin(1, 0.5),
+      scene.add.text(this.rowX1, barY + barH / 2, "", textStyleFor(scene, "display", 16, css.ngheHi, undefined, NUMBER_CSS_MIN)).setOrigin(1, 0.5),
     );
     opts.model.units.forEach((c) => this.cells.push(this.unitCell(c, m.cellW, m.cellH)));
     this.chevrons = add(scene.add.graphics());
@@ -272,7 +272,7 @@ export class ControlPanel {
     const s = this.scene;
     const hw = w / 2;
     const hh = h / 2;
-    const strip = 22;
+    const strip = Math.max(22, fontPx(s, 17, NUMBER_CSS_MIN) + 6);
     const bg = s.add.graphics();
     bg.fillStyle(color.ink, 1);
     bg.fillRoundedRect(-hw, -hh + 3, w, h, radius.cell);
@@ -299,7 +299,7 @@ export class ControlPanel {
     stripG.fillStyle(color.ink, 1);
     stripG.fillRoundedRect(-hw, hh - strip, w, strip, { tl: 0, tr: 0, bl: radius.cell, br: radius.cell });
     parts.push(stripG);
-    parts.push(s.add.text(0, hh - strip / 2, String(cell.cost), textStyle("display", 17, css.ngheHi)).setOrigin(0.5));
+    parts.push(s.add.text(0, hh - strip / 2, String(cell.cost), textStyleFor(s, "display", 17, css.ngheHi, undefined, NUMBER_CSS_MIN)).setOrigin(0.5));
 
     const cooldown = s.add.graphics();
     parts.push(cooldown);
@@ -412,14 +412,16 @@ export class ControlPanel {
     const cooldown = s.add.graphics();
     parts.push(cooldown);
     if (skill.skillId !== null) {
-      const cost = s.add.text(0, 0, String(skill.cost), textStyle("display", 14, css.paper)).setOrigin(0.5);
+      const fs = fontPx(s, 14, NUMBER_CSS_MIN);
+      const cost = s.add.text(0, 0, String(skill.cost), textStyle("display", fs, css.paper)).setOrigin(0.5);
       const pw = Math.max(28, Math.ceil(cost.width) + 12);
+      const ph = Math.max(18, fs + 4);
       const pill = s.add.graphics();
       pill.fillStyle(color.chamLo, 1);
-      pill.fillRoundedRect(-pw / 2, r - 12, pw, 18, 9);
+      pill.fillRoundedRect(-pw / 2, r - 12, pw, ph, ph / 2);
       pill.lineStyle(stroke.small, color.ink, 1);
-      pill.strokeRoundedRect(-pw / 2, r - 12, pw, 18, 9);
-      cost.setPosition(0, r - 3);
+      pill.strokeRoundedRect(-pw / 2, r - 12, pw, ph, ph / 2);
+      cost.setPosition(0, r - 12 + ph / 2);
       parts.push(pill, cost);
       if (!this.opts.touch) parts.push(keyBadge(s, sig ? r - 4 : r + 4, -r - 2, skill.key));
     }

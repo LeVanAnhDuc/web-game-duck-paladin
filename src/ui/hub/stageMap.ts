@@ -4,7 +4,7 @@ import { terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
 import type { Difficulty, TerrainId } from "../../core/types";
 import { t } from "../../i18n";
-import { paperPlate, textStyle } from "../hud/draw";
+import { clampText, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import type { StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
@@ -107,7 +107,7 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
   const plate = s.add.graphics();
   paperPlate(plate, area.x, area.y, area.w, area.h);
   layer.add(plate);
-  layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.hub.chapter"), textStyle("display", 32, css.goLo)).setOrigin(0, 0.5));
+  layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.hub.chapter"), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
 
   const midY = area.y + area.h / 2 + 4;
   const left = area.x + (area.w - (nodes.length - 1) * SPACING) / 2;
@@ -158,16 +158,16 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
     if (n.boss) {
       layer.add(
         s.add
-          .text(x, by - 4, t("ui.hub.boss"), { ...textStyle("display", 16, css.paper), backgroundColor: css.son, padding: { x: 8, y: 0 } })
+          .text(x, by - 4, t("ui.hub.boss"), { ...textStyleFor(s, "display", 16, css.paper), backgroundColor: css.son, padding: { x: 8, y: 0 } })
           .setOrigin(0.5, 1),
       );
     }
     const labelY = by + NODE_H + 20;
-    layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyle("display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
+    layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyleFor(s, "display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
     if (n.best !== null) {
       const pill = s.add
-        .text(x, labelY + 24, t(`ui.difficulty.${n.best}`), {
-          ...textStyle("body", 14, css.paper, "700"),
+        .text(x, labelY + 14 + fontPx(s, 14) / 2 + 4, t(`ui.difficulty.${n.best}`), {
+          ...textStyleFor(s, "body", 14, css.paper, "700"),
           backgroundColor: DIFFICULTY_CSS[n.best],
           padding: { x: 8, y: 2 },
         })
@@ -185,5 +185,6 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
   });
 
   const hint = nodes.some((n) => !n.unlocked) ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}` : t("ui.hub.mapHint");
-  layer.add(s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyle("body", 16, css.goLo, "500")).setOrigin(0.5));
+  const hintText = s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyleFor(s, "body", 16, css.goLo, "500")).setOrigin(0.5);
+  layer.add(clampText(hintText, area.w - 48, 1));
 }

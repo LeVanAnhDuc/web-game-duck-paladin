@@ -4,7 +4,7 @@ import type { Profile } from "../../core/profile";
 import type { Difficulty } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
-import { paperPlate, textStyle } from "../hud/draw";
+import { clampText, compactLayout, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
@@ -31,10 +31,11 @@ export interface PrepState {
 
 const CELL = 88;
 const CELL_GAP = 12;
-const GEAR_CELL = 92;
-const GEAR_GAP = 10;
-const GEAR_COLS = 4;
-const GEAR_ROWS = 3;
+/** Owned-gear grid per layout: on a phone fewer, wider cells keep names at the 12 px floor. */
+const GEAR_GRID = {
+  wide: { cell: 92, gap: 10, cols: 4, rows: 3 },
+  compact: { cell: 120, gap: 10, cols: 3, rows: 2 },
+} as const;
 
 /**
  * The battle prep panel: owned heroes, the hero's ★ skill plus 3 skill and 2 item slots,
@@ -48,6 +49,12 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   if (!stage) return;
   const model = prepModel(profile, content, state.heroId);
   state.heroId = model.heroId;
+  const compact = compactLayout(s);
+  const gearGrid = compact ? GEAR_GRID.compact : GEAR_GRID.wide;
+  const GEAR_CELL = gearGrid.cell;
+  const GEAR_GAP = gearGrid.gap;
+  const GEAR_COLS = gearGrid.cols;
+  const GEAR_ROWS = gearGrid.rows;
 
   const plate = s.add.graphics();
   paperPlate(plate, area.x, area.y, area.w, area.h);
@@ -67,13 +74,13 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   });
   layer.add(
     s.add
-      .text(area.x + area.w / 2, area.y + 16 + headH / 2, tf("ui.prep.title", { stage: t(stage.id), terrain: t(stage.terrain) }), textStyle("display", 32, css.goLo))
+      .text(area.x + area.w / 2, area.y + 16 + headH / 2, tf("ui.prep.title", { stage: t(stage.id), terrain: t(stage.terrain) }), textStyleFor(s, "display", 32, css.goLo))
       .setOrigin(0.5),
   );
 
   const y0 = area.y + 28 + headH + 16;
   const label = (x: number, y: number, text: string): void => {
-    layer.add(s.add.text(x, y, text, textStyle("body", 18, css.goLo, "700")).setOrigin(0, 0.5));
+    layer.add(s.add.text(x, y, text, textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5));
   };
 
   // -- heroes
@@ -81,17 +88,24 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   label(colA, y0, t("ui.prep.hero"));
   model.heroIds.forEach((id, i) => {
     const w = 128;
-    const h = 168;
+    const h = compact ? 184 : 168;
     const x = colA + i * (w + 14);
     const y = y0 + 22;
     const selected = id === model.heroId;
     const g = s.add.graphics();
     cellPlate(g, x, y, w, h, selected ? color.ngheHi : color.da, selected ? color.son : null);
     layer.add(g);
-    const img = iconImage(s, { kind: "unit", id }, x + w / 2, y + 56, 96);
+    // stacked from the top: portrait, name (up to two lines), level under the name
+    const picSize = compact ? 76 : 96;
+    const img = iconImage(s, { kind: "unit", id }, x + w / 2, y + 8 + picSize / 2, picSize);
     if (img) layer.add(img);
-    layer.add(s.add.text(x + w / 2, y + 120, t(id), { ...textStyle("display", 20, css.ink), align: "center", wordWrap: { width: w - 8 } }).setOrigin(0.5));
-    layer.add(s.add.text(x + w / 2, y + 148, tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyle("body", 14, css.goLo, "700")).setOrigin(0.5));
+    const heroName = s.add.text(x + w / 2, y + 12 + picSize, t(id), { ...textStyleFor(s, "display", 20, css.ink), align: "center" }).setOrigin(0.5, 0);
+    layer.add(clampText(heroName, w - 8, 2));
+    layer.add(
+      s.add
+        .text(x + w / 2, Math.max(heroName.y + heroName.height, y + 140), tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyleFor(s, "body", 14, css.goLo, "700"))
+        .setOrigin(0.5, 0),
+    );
     if (!selected) {
       tap(s, layer, x, y, w, h, mt, () => {
         state.heroId = id;
@@ -102,7 +116,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   });
 
   // -- loadout: ★ skill (fixed) + 3 skill slots, then 2 item slots
-  const colB = area.x + 336;
+  const colB = area.x + 316;
   const slotCell = (slot: PrepSlot, kind: "skill" | "item", x: number, y: number): void => {
     const selected = !readonly && state.slot.kind === kind && state.slot.index === slot.index;
     const g = s.add.graphics();
@@ -112,12 +126,12 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       const img = iconImage(s, { kind: "icon", id: slot.gear.defId }, x + CELL / 2, y + CELL / 2, CELL - 14);
       if (img) layer.add(img);
       if (slot.gear.plus > 0) {
-        layer.add(s.add.text(x + 6, y + 4, `+${slot.gear.plus}`, { ...textStyle("display", 15, css.ngheHi), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
+        layer.add(s.add.text(x + 6, y + 4, `+${slot.gear.plus}`, { ...textStyleFor(s, "display", 15, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
       }
     } else {
-      layer.add(s.add.text(x + CELL / 2, y + CELL / 2, t("ui.prep.empty"), textStyle("body", 14, css.goLo, "500")).setOrigin(0.5));
+      layer.add(s.add.text(x + CELL / 2, y + CELL / 2, t("ui.prep.empty"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0.5));
     }
-    layer.add(s.add.text(x + CELL / 2, y + CELL + 14, tf("ui.prep.slotN", { n: slot.index + 1 }), textStyle("body", 13, css.goLo, "700")).setOrigin(0.5));
+    layer.add(s.add.text(x + CELL / 2, y + CELL + 14, tf("ui.prep.slotN", { n: slot.index + 1 }), textStyleFor(s, "body", 13, css.goLo, "700")).setOrigin(0.5));
     if (!readonly && !selected) {
       tap(s, layer, x, y, CELL, CELL, mt, () => {
         if (state.slot.kind !== kind) state.gearPage = 0;
@@ -136,7 +150,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     layer.add(g);
     const img = iconImage(s, { kind: "icon", id: model.signatureSkillId }, colB + CELL / 2, rowS + CELL / 2, CELL - 14);
     if (img) layer.add(img);
-    layer.add(s.add.text(colB + CELL / 2, rowS + CELL + 14, `★ ${t("ui.prep.signature")}`, textStyle("body", 13, css.sonLo, "700")).setOrigin(0.5));
+    layer.add(s.add.text(colB + CELL / 2, rowS + CELL + 14, `★ ${t("ui.prep.signature")}`, textStyleFor(s, "body", 13, css.sonLo, "700")).setOrigin(0.5));
   }
   model.skillSlots.forEach((slot, i) => slotCell(slot, "skill", colB + (i + 1) * (CELL + CELL_GAP), rowS));
 
@@ -156,11 +170,14 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     }
   };
   if (!readonly && selectedSlot?.gear) {
+    // right after the last slot of the selected kind, so it reads as "take this one off"
     const bh = Math.max(48, mt);
+    const slotsInRow = state.slot.kind === "skill" ? model.skillSlots.length + 1 : model.itemSlots.length;
+    const unequipW = 90;
     drawButton(s, layer, {
-      x: colB + 2 * (CELL + CELL_GAP) + 70,
-      y: rowI + CELL / 2,
-      w: 140,
+      x: colB + slotsInRow * (CELL + CELL_GAP) + unequipW / 2,
+      y: (state.slot.kind === "skill" ? rowS : rowI) + CELL / 2,
+      w: unequipW,
       h: bh,
       minTouch: mt,
       label: t("ui.prep.unequip"),
@@ -171,11 +188,12 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
 
   // -- owned gear for the selected slot
   const colC = area.x + area.w - 28 - (GEAR_COLS * GEAR_CELL + (GEAR_COLS - 1) * GEAR_GAP);
-  const errorY = rowI + CELL + 48;
+  const errorY = rowI + CELL + 56;
+  const hintW = colC - 16 - colB;
   if (readonly) {
     layer.add(
       s.add
-        .text(colC, y0 + 24, t("ui.prep.readonly"), { ...textStyle("body", 16, css.sonLo, "700"), wordWrap: { width: GEAR_COLS * (GEAR_CELL + GEAR_GAP) } })
+        .text(colC, y0 + 24, t("ui.prep.readonly"), { ...textStyleFor(s, "body", 16, css.sonLo, "700"), wordWrap: { width: GEAR_COLS * (GEAR_CELL + GEAR_GAP) } })
         .setOrigin(0, 0),
     );
   } else {
@@ -185,7 +203,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       layer.add(
         s.add
           .text(colC, y0 + 30, t(state.slot.kind === "skill" ? "ui.prep.noSkills" : "ui.prep.noItems"), {
-            ...textStyle("body", 16, css.ink, "500"),
+            ...textStyleFor(s, "body", 16, css.ink, "500"),
             wordWrap: { width: GEAR_COLS * (GEAR_CELL + GEAR_GAP) },
           })
           .setOrigin(0, 0),
@@ -206,33 +224,31 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       const g = s.add.graphics();
       cellPlate(g, x, y, GEAR_CELL, GEAR_CELL, inSelected ? color.ngheHi : color.da, inSelected ? color.son : null);
       layer.add(g);
-      const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + GEAR_CELL / 2, y + 38, 58);
+      const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + GEAR_CELL / 2, y + GEAR_CELL * 0.41, GEAR_CELL * 0.63);
       if (img) layer.add(img);
-      layer.add(
-        s.add
-          .text(x + GEAR_CELL / 2, y + GEAR_CELL - 13, t(o.gear.defId), { ...textStyle("body", 12, css.ink, "700"), fixedWidth: GEAR_CELL - 6, align: "center" })
-          .setOrigin(0.5),
-      );
+      const gearName = s.add.text(x + GEAR_CELL / 2, y + GEAR_CELL - 4, t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
+      layer.add(clampText(gearName, GEAR_CELL - 8, 1));
       if (o.gear.plus > 0) {
-        layer.add(s.add.text(x + 5, y + 4, `+${o.gear.plus}`, { ...textStyle("display", 14, css.ngheHi), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
+        layer.add(s.add.text(x + 5, y + 4, `+${o.gear.plus}`, { ...textStyleFor(s, "display", 14, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
       }
       if (o.equippedBy !== null && o.slot !== null) {
         const tag = here ? tf("ui.prep.slotN", { n: o.slot + 1 }) : t(o.equippedBy);
-        layer.add(
-          s.add
-            .text(x + GEAR_CELL - 4, y + 4, tag, { ...textStyle("body", 11, here ? css.paper : css.ink, "700"), backgroundColor: here ? css.son : css.daLo, padding: { x: 4, y: 1 } })
-            .setOrigin(1, 0),
-        );
+        const tagText = s.add
+          .text(x + GEAR_CELL - 4, y + 4, tag, { ...textStyleFor(s, "body", 11, here ? css.paper : css.ink, "700"), backgroundColor: here ? css.son : css.daLo, padding: { x: 4, y: 1 } })
+          .setOrigin(1, 0);
+        layer.add(clampText(tagText, GEAR_CELL - 36, 1));
       }
       // tapping the gear that already fills the selected slot takes it off again
       tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid));
     });
     if (list.length > 0 && !state.error) {
-      layer.add(s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyle("body", 15, css.goLo, "500")).setOrigin(0, 0.5));
+      const hint = s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyleFor(s, "body", 15, css.goLo, "500")).setOrigin(0, 0.5);
+      layer.add(clampText(hint, hintW, 2));
     }
   }
   if (state.error) {
-    layer.add(s.add.text(colB, errorY, state.error, textStyle("body", 18, css.son, "700")).setOrigin(0, 0.5));
+    const err = s.add.text(colB, errorY, state.error, textStyleFor(s, "body", 18, css.son, "700")).setOrigin(0, 0.5);
+    layer.add(clampText(err, hintW, 2));
   }
 
   // -- difficulty and start

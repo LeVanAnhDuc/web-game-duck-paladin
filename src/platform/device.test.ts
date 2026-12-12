@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { minTouchFor } from "./device";
+import { isCompactScale, minFontFor, minTouchFor } from "./device";
+
+describe("minFontFor", () => {
+  it("is the CSS floor at 1:1 and below it when the canvas is enlarged", () => {
+    expect(minFontFor(1)).toBe(12);
+    expect(minFontFor(1, 10)).toBe(10);
+    expect(minFontFor(2)).toBe(6);
+  });
+  it("grows on a landscape phone (~0.54) so the text stays 12 CSS px", () => {
+    expect(minFontFor(0.5417)).toBe(23);
+    expect(minFontFor(0.5417) * 0.5417).toBeGreaterThanOrEqual(12);
+    expect(minFontFor(0.5417, 10) * 0.5417).toBeGreaterThanOrEqual(10);
+  });
+  it("falls back to the CSS floor on nonsense input", () => {
+    expect(minFontFor(0)).toBe(12);
+    expect(minFontFor(Number.NaN, 10)).toBe(10);
+  });
+});
+
+describe("isCompactScale", () => {
+  it("switches on below 0.75 CSS px per game px", () => {
+    expect(isCompactScale(1)).toBe(false);
+    expect(isCompactScale(0.8)).toBe(false);
+    expect(isCompactScale(0.54)).toBe(true);
+    expect(isCompactScale(0)).toBe(false);
+  });
+});
 
 describe("minTouchFor", () => {
   it("is 44 at 1:1 and never below", () => {

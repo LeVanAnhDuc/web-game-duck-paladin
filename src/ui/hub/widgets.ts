@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
 import { tf } from "../../i18n";
 import { glyphTextureKey } from "../cardPick";
-import { textStyle } from "../hud/draw";
+import { NUMBER_CSS_MIN, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import type { HubContext } from "./panel";
 
@@ -59,16 +59,18 @@ export function priceTag(
   size = 22,
   fill: string = css.goLo,
   align: "left" | "right" = "left",
+  cssMin = NUMBER_CSS_MIN,
 ): number {
-  const txt = s.add.text(0, y, String(amount), textStyle("display", size, fill)).setOrigin(0, 0.5);
+  const txt = s.add.text(0, y, String(amount), textStyleFor(s, "display", size, fill, undefined, cssMin)).setOrigin(0, 0.5);
+  const iconSize = Math.max(size, txt.height * 0.8);
   const key = glyphTextureKey("gold");
   const hasCoin = s.textures.exists(key);
-  const coinW = hasCoin ? size + 8 : 0;
+  const coinW = hasCoin ? iconSize + 8 : 0;
   const width = coinW + txt.width;
   const left = align === "right" ? x - width : x;
   if (hasCoin) {
-    const coin = s.add.image(left + size / 2, y, key);
-    coin.setScale((size + 4) / Math.max(coin.width, coin.height));
+    const coin = s.add.image(left + iconSize / 2, y, key);
+    coin.setScale((iconSize + 4) / Math.max(coin.width, coin.height));
     layer.add(coin);
   }
   txt.setX(left + coinW);
@@ -92,7 +94,8 @@ export function drawPager(
   const { scene: s, layer, mt } = ctx;
   const bw = Math.max(56, mt);
   const bh = Math.max(48, mt);
-  const labelW = 70;
+  const label = s.add.text(0, y, tf("ui.prep.page", { page: page + 1, pages }), textStyleFor(s, "display", 22, css.goLo, undefined, NUMBER_CSS_MIN)).setOrigin(0.5);
+  const labelW = Math.max(70, label.width + 16);
   const xNext = right - bw / 2;
   const xLabel = xNext - bw / 2 - labelW / 2;
   const xPrev = xLabel - labelW / 2 - bw / 2;
@@ -107,7 +110,7 @@ export function drawPager(
     enabled: page > 0,
     onClick: () => onPage(page - 1),
   });
-  layer.add(s.add.text(xLabel, y, tf("ui.prep.page", { page: page + 1, pages }), textStyle("display", 22, css.goLo)).setOrigin(0.5));
+  layer.add(label.setX(xLabel));
   drawButton(s, layer, {
     x: xNext,
     y,

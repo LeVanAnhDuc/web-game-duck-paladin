@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
+import { cssPerGamePx, isCompactScale, minFontLogical } from "../../platform/device";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -20,6 +21,60 @@ export function textStyle(
   };
 }
 
+/** CSS floor for Baloo numbers, prices and key badges (MASTER §3 exception, contrast ≥ 7:1). */
+export const NUMBER_CSS_MIN = 10;
+
+/**
+ * `size` raised to the font floor of this scale: never below `cssMin` CSS px once the
+ * canvas is fitted (12 for reading text, NUMBER_CSS_MIN for numbers). Same measure as
+ * minTouchLogical.
+ */
+export function fontPx(scene: Phaser.Scene, size: number, cssMin = 12): number {
+  return Math.max(size, minFontLogical(scene, cssMin));
+}
+
+/** `textStyle` with the size raised to the scene's font floor. */
+export function textStyleFor(
+  scene: Phaser.Scene,
+  role: FontRole,
+  size: number,
+  fill: string,
+  weight?: "500" | "700" | "800",
+  cssMin = 12,
+): Phaser.Types.GameObjects.Text.TextStyle {
+  return textStyle(role, fontPx(scene, size, cssMin), fill, weight);
+}
+
+/** True when panels should use their compact (phone) layout. */
+export function compactLayout(scene: Phaser.Scene): boolean {
+  return isCompactScale(cssPerGamePx(scene));
+}
+
+/**
+ * Wraps `text` at `maxWidth` and cuts it to `maxLines`, ending in "…" when cut. Words are
+ * dropped from the end first; a single word too long for the width is cut by characters.
+ */
+export function clampText(text: Phaser.GameObjects.Text, maxWidth: number, maxLines = 1): Phaser.GameObjects.Text {
+  text.setWordWrapWidth(Math.max(1, maxWidth));
+  const fits = (s: string): boolean => {
+    if (text.getWrappedText(s).length > maxLines) return false;
+    // a single word wider than the wrap width stays on one over-wide line: measure it
+    text.setText(s);
+    return text.width <= maxWidth + 0.5;
+  };
+  const full = text.text;
+  if (fits(full)) return text;
+  const words = full.split(" ");
+  for (let n = words.length - 1; n >= 1; n--) {
+    if (fits(`${words.slice(0, n).join(" ")}…`)) return text;
+  }
+  const first = words[0] ?? "";
+  for (let n = first.length - 1; n >= 1; n--) {
+    if (fits(`${first.slice(0, n)}…`)) return text;
+  }
+  return text.setText("…");
+}
+
 /**
  * Keyboard hint in a button's top-right corner (MASTER §6): ink plate, nghe-hi Baloo 800.
  * (x, y) is the badge's top-right corner. Callers skip it on touch devices.
@@ -30,9 +85,10 @@ export function keyBadge(
   y: number,
   label: string,
 ): Phaser.GameObjects.Container {
-  const txt = scene.add.text(0, 0, label, textStyle("display", 12, css.ngheHi)).setOrigin(0.5);
-  const w = Math.max(18, Math.ceil(txt.width) + 8);
-  const h = 18;
+  const size = fontPx(scene, 12, NUMBER_CSS_MIN);
+  const txt = scene.add.text(0, 0, label, textStyle("display", size, css.ngheHi)).setOrigin(0.5);
+  const h = size + 6;
+  const w = Math.max(h, Math.ceil(txt.width) + 8);
   const g = scene.add.graphics();
   g.fillStyle(color.ink, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, 5);

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
 import { GAME_W } from "../../platform/device";
 import { t } from "../../i18n";
-import { Bar, keyBadge, paperPlate, textStyle } from "./draw";
+import { Bar, fontPx, keyBadge, NUMBER_CSS_MIN, paperPlate, textStyle, textStyleFor } from "./draw";
 import type { HudModel } from "./hudModel";
 
 const { color, css, stroke } = TOKENS;
@@ -89,13 +89,16 @@ export class TopBar {
     // the paper frame with the bars
     const fx = MARGIN + p + MARGIN;
     const fw = GAME_W - MARGIN - fx;
+    // the labels sit at the 12 CSS px floor: on a phone the frame grows to hold them
+    const labelFs = fontPx(s, 13);
+    const frameH = Math.max(FRAME_H, labelFs + BAR_H + 22);
     const frame = add(s.add.graphics());
-    paperPlate(frame, fx, FRAME_Y, fw, FRAME_H, 14);
+    paperPlate(frame, fx, FRAME_Y, fw, frameH, 14);
 
-    const labelY = FRAME_Y + 14;
-    const barY = FRAME_Y + 26;
+    const labelY = FRAME_Y + Math.max(14, 5 + labelFs / 2);
+    const barY = Math.max(FRAME_Y + 26, labelY + labelFs / 2 + 5);
     const label = (x: number, key: string, originX = 0): void => {
-      add(s.add.text(x, labelY, t(key), textStyle("body", 13, css.ink)).setOrigin(originX, 0.5));
+      add(s.add.text(x, labelY, t(key), textStyle("body", labelFs, css.ink)).setOrigin(originX, 0.5));
     };
     const inner0 = fx + 16;
     const inner1 = fx + fw - 16;
@@ -105,7 +108,7 @@ export class TopBar {
     this.playerHp = new Bar(s, inner0, barY, hpW, BAR_H, color.son, color.paperDot);
     add(this.playerHp.g);
 
-    this.round = add(s.add.text(mid, FRAME_Y + FRAME_H / 2, "", textStyle("display", 28, css.ink)).setOrigin(0.5));
+    this.round = add(s.add.text(mid, FRAME_Y + frameH / 2, "", textStyle("display", 28, css.ink)).setOrigin(0.5));
 
     const energyW = Math.min(170, hpW * 0.6);
     const energyX = inner1 - energyW;
@@ -117,22 +120,26 @@ export class TopBar {
     this.enemyEnergy = new Bar(s, energyX, barY, energyW, BAR_H, color.dichHi, color.paperDot);
     add(this.enemyEnergy.g);
 
-    const bottom = FRAME_Y + FRAME_H + 6;
+    const bottom = FRAME_Y + frameH + 6;
     this.layout = { bottom, pauseRight: MARGIN + p, pauseBottom: FRAME_Y + p };
 
     // terrain label (left) and mission (right), on the row under the minimap
     const rowY = bottom + 44;
     this.terrainPlate = add(s.add.graphics());
     this.terrain = add(
-      s.add.text(MARGIN + 12, rowY + 14, "", textStyle("body", 14, css.ink)).setOrigin(0, 0.5),
+      s.add.text(MARGIN + 12, rowY + 14, "", textStyleFor(s, "body", 14, css.ink)).setOrigin(0, 0.5),
     );
     this.missionPlate = add(s.add.graphics());
+    const titleFs = fontPx(s, 12);
+    const textFs = fontPx(s, 15);
+    const titleY = rowY + 4 + titleFs / 2;
+    const textY = titleY + titleFs / 2 + 4 + textFs / 2;
     this.missionTitle = add(
-      s.add.text(GAME_W - MARGIN - 12, rowY + 12, t("ui.hud.mission"), textStyle("body", 12, css.goLo, "700")).setOrigin(1, 0.5),
+      s.add.text(GAME_W - MARGIN - 12, titleY, t("ui.hud.mission"), textStyle("body", titleFs, css.goLo, "700")).setOrigin(1, 0.5),
     );
-    this.missionText = add(s.add.text(0, rowY + 32, "", textStyle("body", 15, css.ink)).setOrigin(1, 0.5));
+    this.missionText = add(s.add.text(0, textY, "", textStyle("body", textFs, css.ink)).setOrigin(1, 0.5));
     this.missionProgress = add(
-      s.add.text(GAME_W - MARGIN - 12, rowY + 32, "", textStyle("display", 18, css.son)).setOrigin(1, 0.5),
+      s.add.text(GAME_W - MARGIN - 12, textY, "", textStyleFor(s, "display", 18, css.son, undefined, NUMBER_CSS_MIN)).setOrigin(1, 0.5),
     );
   }
 
@@ -147,7 +154,8 @@ export class TopBar {
       this.lastTerrain = terrain;
       this.terrain.setText(terrain);
       this.terrainPlate.clear();
-      paperPlate(this.terrainPlate, MARGIN, this.terrain.y - 14, this.terrain.width + 24, 28, 14);
+      const th = Math.max(28, this.terrain.height + 6);
+      paperPlate(this.terrainPlate, MARGIN, this.terrain.y - th / 2, this.terrain.width + 24, th, 14);
       if (m.terrainBuff) {
         // a nghe stripe marks the buff (gold = value, MASTER §2)
         this.terrainPlate.fillStyle(color.nghe, 1);
@@ -169,7 +177,9 @@ export class TopBar {
         this.missionText.setX(this.missionProgress.x - this.missionProgress.width - 10);
         const w = Math.max(this.missionText.width + this.missionProgress.width + 34, this.missionTitle.width + 24);
         this.missionPlate.clear();
-        paperPlate(this.missionPlate, GAME_W - MARGIN - w, this.missionTitle.y - 10, w, 46, 12);
+        const top = this.missionTitle.y - this.missionTitle.height / 2 - 4;
+        const bottom = this.missionText.y + this.missionText.height / 2 + 4;
+        paperPlate(this.missionPlate, GAME_W - MARGIN - w, top, w, Math.max(46, bottom - top), 12);
       }
     }
   }

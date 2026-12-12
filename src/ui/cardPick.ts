@@ -5,7 +5,7 @@ import { TOKENS } from "../art/tokens";
 import type { ContentIndex } from "../core/types";
 import { t, tf } from "../i18n";
 import { GAME_H, GAME_W } from "../platform/device";
-import { keyBadge, textStyle } from "./hud/draw";
+import { clampText, compactLayout, keyBadge, NUMBER_CSS_MIN, textStyleFor } from "./hud/draw";
 import { iconTextureKey, portraitFrame } from "./hud/controlPanel";
 import { cardIcon, describeCard, type CardIcon } from "./cardText";
 
@@ -89,11 +89,11 @@ export class CardPick {
         GAME_W / 2,
         92,
         opts.mission ? tf("ui.card.pickTitle", { mission: opts.mission }) : t("ui.card.pickTitlePlain"),
-        { ...textStyle("display", 36, css.ngheHi), align: "center", wordWrap: { width: GAME_W - 120 } },
+        { ...textStyleFor(s, "display", 36, css.ngheHi), align: "center", wordWrap: { width: GAME_W - 120 } },
       )
       .setOrigin(0.5);
     const hint = s.add
-      .text(GAME_W / 2, 140, t("ui.card.pickHint"), textStyle("body", 18, css.paper, "500"))
+      .text(GAME_W / 2, 140, t("ui.card.pickHint"), textStyleFor(s, "body", 18, css.paper, "500"))
       .setOrigin(0.5);
     this.root = s.add.container(0, 0, [veil, blocker, title, hint]);
 
@@ -105,7 +105,7 @@ export class CardPick {
     });
     if (!opts.touch) {
       this.root.add(
-        s.add.text(GAME_W / 2, CARD_TOP + CARD_H + 30, t("ui.card.keysHint"), { ...textStyle("body", 16, css.ngheHi, "700"), backgroundColor: css.ink, padding: { x: 12, y: 4 } }).setOrigin(0.5),
+        s.add.text(GAME_W / 2, CARD_TOP + CARD_H + 30, t("ui.card.keysHint"), { ...textStyleFor(s, "body", 16, css.ngheHi, "700"), backgroundColor: css.ink, padding: { x: 12, y: 4 } }).setOrigin(0.5),
       );
     }
     this.root.setDepth(1100);
@@ -126,6 +126,9 @@ export class CardPick {
     const h = CARD_H;
     const pad = 16;
     const inner = w - 2 * pad;
+    // on a phone the text is raised to the 12 CSS px floor: a smaller icon box makes room
+    const compact = compactLayout(s);
+    const iconBox = compact ? 72 : ICON_BOX;
 
     const plate = s.add.graphics();
     plate.fillStyle(color.ink, 1);
@@ -136,19 +139,19 @@ export class CardPick {
     plate.strokeRoundedRect(0, 0, w, h, radius.panel);
     // icon box
     plate.fillStyle(d.reachesMax ? color.ngheHi : color.da, 1);
-    plate.fillRoundedRect(pad, pad, inner, ICON_BOX, radius.cell);
+    plate.fillRoundedRect(pad, pad, inner, iconBox, radius.cell);
     plate.lineStyle(stroke.small, color.ink, 1);
-    plate.strokeRoundedRect(pad, pad, inner, ICON_BOX, radius.cell);
+    plate.strokeRoundedRect(pad, pad, inner, iconBox, radius.cell);
     c.add(plate);
 
-    const icon = iconImage(s, cardIcon(opts.content, id, opts.ownedUnits), w / 2, pad + ICON_BOX / 2, ICON_BOX - 14);
+    const icon = iconImage(s, cardIcon(opts.content, id, opts.ownedUnits), w / 2, pad + iconBox / 2, iconBox - 14);
     if (icon) c.add(icon);
 
-    let cy = pad + ICON_BOX + 12;
+    let cy = pad + iconBox + 12;
     const name = s.add
-      .text(w / 2, cy, d.name, { ...textStyle("display", 24, css.ink), align: "center", wordWrap: { width: inner } })
+      .text(w / 2, cy, d.name, { ...textStyleFor(s, "display", 24, css.ink), align: "center", wordWrap: { width: inner } })
       .setOrigin(0.5, 0);
-    c.add(name);
+    c.add(clampText(name, inner, 2));
     cy += name.height + 8;
 
     // level pips
@@ -167,25 +170,26 @@ export class CardPick {
     cy += 22;
 
     const lv = s.add
-      .text(w / 2, cy, tf("ui.card.level", { from: d.from, to: d.to, max: d.maxLevel }), textStyle("display", 22, css.ink))
+      .text(w / 2, cy, tf("ui.card.level", { from: d.from, to: d.to, max: d.maxLevel }), textStyleFor(s, "display", 22, css.ink, undefined, NUMBER_CSS_MIN))
       .setOrigin(0.5, 0);
     c.add(lv);
     cy += lv.height + 4;
 
     const per = s.add
-      .text(w / 2, cy, d.perLevel, { ...textStyle("body", 17, css.ink, "700"), align: "center", wordWrap: { width: inner } })
+      .text(w / 2, cy, d.perLevel, { ...textStyleFor(s, "body", 17, css.ink, "700"), align: "center", wordWrap: { width: inner } })
       .setOrigin(0.5, 0);
-    c.add(per);
+    c.add(clampText(per, inner, compact ? 2 : 3));
 
     // the max bonus sits above the choose strip, under a dashed rule
     const stripH = 44;
     const maxText = s.add
       .text(w / 2, 0, tf(d.reachesMax ? "ui.card.maxReached" : "ui.card.max", { bonus: d.maxBonus }), {
-        ...textStyle("body", 15, css.sonLo, "700"),
+        ...textStyleFor(s, "body", 15, css.sonLo, "700"),
         align: "center",
         wordWrap: { width: inner },
       })
       .setOrigin(0.5, 1);
+    clampText(maxText, inner, compact ? 2 : 3);
     maxText.setY(h - stripH - 14);
     const rule = s.add.graphics();
     const ruleY = maxText.y - maxText.height - 8;
@@ -198,7 +202,7 @@ export class CardPick {
     strip.fillRoundedRect(pad, h - stripH - 10, inner, stripH, radius.cell);
     strip.lineStyle(stroke.small, color.ink, 1);
     strip.strokeRoundedRect(pad, h - stripH - 10, inner, stripH, radius.cell);
-    const choose = s.add.text(w / 2, h - 10 - stripH / 2, t("ui.card.choose"), textStyle("display", 24, css.paper)).setOrigin(0.5);
+    const choose = s.add.text(w / 2, h - 10 - stripH / 2, t("ui.card.choose"), textStyleFor(s, "display", 24, css.paper)).setOrigin(0.5);
     c.add([strip, choose]);
 
     if (!opts.touch) c.add(keyBadge(s, w - 8, 8, String(index + 1)));

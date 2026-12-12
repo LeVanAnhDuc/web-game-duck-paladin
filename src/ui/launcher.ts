@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TOKENS } from "../art/tokens";
+import { fontPx } from "./hud/draw";
 
 const { color, css } = TOKENS;
 
@@ -42,17 +43,17 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
     .text(s.x + (s.swatch !== undefined ? 10 : 0), s.y - (s.sub ? 9 : 0), s.label, {
       fontFamily: TOKENS.fontCss.display,
       fontStyle: "800",
-      fontSize: `${s.fontSize ?? 26}px`,
+      fontSize: `${fontPx(scene, s.fontSize ?? 26)}px`,
       color: textColor,
     })
     .setOrigin(0.5);
   parent.add([g, label]);
   if (s.sub) {
     const sub = scene.add
-      .text(s.x + (s.swatch !== undefined ? 10 : 0), s.y + 16, s.sub, {
+      .text(s.x + (s.swatch !== undefined ? 10 : 0), s.y + fontPx(scene, 14) + 2, s.sub, {
         fontFamily: TOKENS.fontCss.body,
         fontStyle: "500",
-        fontSize: "14px",
+        fontSize: `${fontPx(scene, 14)}px`,
         color: textColor,
       })
       .setOrigin(0.5);
@@ -82,7 +83,7 @@ export function drawRowLabel(
       .text(x, y, text, {
         fontFamily: TOKENS.fontCss.body,
         fontStyle: "700",
-        fontSize: "18px",
+        fontSize: `${fontPx(scene, 18)}px`,
         color: css.goLo,
       })
       .setOrigin(0, 0.5),
@@ -108,7 +109,7 @@ export function drawHint(
     .text(x, y, text, {
       fontFamily: TOKENS.fontCss.body,
       fontStyle: "500",
-      fontSize: "16px",
+      fontSize: `${fontPx(scene, 16)}px`,
       color: css.goLo,
     })
     .setOrigin(0.5);

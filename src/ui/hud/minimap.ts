@@ -5,7 +5,7 @@ import { barrierX } from "../../core/battle/state";
 import { GAME_W } from "../../platform/device";
 import { tf } from "../../i18n";
 import { PANEL_Y } from "./controlPanel";
-import { paperPlate, textStyle } from "./draw";
+import { NUMBER_CSS_MIN, paperPlate, textStyleFor } from "./draw";
 import type { HudModel } from "./hudModel";
 
 const { color, css, stroke } = TOKENS;
@@ -175,7 +175,7 @@ export class EdgeCues {
 
     const y = Math.round(PANEL_Y * 0.55);
     this.arrowPlate = s.add.graphics();
-    this.arrowText = s.add.text(0, 0, "", textStyle("display", 18, css.ink)).setOrigin(1, 0.5);
+    this.arrowText = s.add.text(0, 0, "", textStyleFor(s, "display", 18, css.ink, undefined, NUMBER_CSS_MIN)).setOrigin(1, 0.5);
     const tri = s.add.graphics();
     tri.fillStyle(color.dich, 1);
     tri.lineStyle(stroke.small, color.ink, 1);

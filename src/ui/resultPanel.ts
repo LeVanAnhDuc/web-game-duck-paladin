@@ -6,7 +6,7 @@ import { t, tf } from "../i18n";
 import { GAME_H, GAME_W } from "../platform/device";
 import { iconImage } from "./cardPick";
 import { cardIcon } from "./cardText";
-import { paperPlate, textStyle } from "./hud/draw";
+import { clampText, paperPlate, textStyleFor } from "./hud/draw";
 import { drawButton } from "./launcher";
 
 const { color, css, stroke } = TOKENS;
@@ -35,7 +35,7 @@ export function showEndBanner(
   band.fillRect(-GAME_W / 2, bh / 2 - 6, GAME_W, 6);
   const label = s.add
     .text(0, 0, t(won ? "ui.result.won" : "ui.result.lost"), {
-      ...textStyle("display", 96, won ? css.ngheHi : css.paper),
+      ...textStyleFor(s, "display", 96, won ? css.ngheHi : css.paper),
       stroke: css.ink,
       strokeThickness: 8,
     })
@@ -118,10 +118,10 @@ export class ResultPanel {
     this.root.add(plate);
     this.root.add(
       s.add
-        .text(GAME_W / 2, y + 60, t(opts.won ? "ui.result.won" : "ui.result.lost"), textStyle("display", 64, opts.won ? css.ink : css.paper))
+        .text(GAME_W / 2, y + 60, t(opts.won ? "ui.result.won" : "ui.result.lost"), textStyleFor(s, "display", 64, opts.won ? css.ink : css.paper))
         .setOrigin(0.5),
     );
-    this.root.add(s.add.text(GAME_W / 2, y + 128, opts.subtitle, textStyle("body", 18, css.goLo, "700")).setOrigin(0.5));
+    this.root.add(s.add.text(GAME_W / 2, y + 128, opts.subtitle, textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0.5));
 
     const left = x + 40;
     const right = x + PANEL_W - 40;
@@ -130,17 +130,17 @@ export class ResultPanel {
     // gold
     const coin = iconImage(s, { kind: "glyph", id: "gold" }, left + ROW_ICON / 2, cy + 28, ROW_ICON);
     if (coin) this.root.add(coin);
-    this.root.add(s.add.text(left + ROW_ICON + 14, cy + 28, t("ui.result.gold"), textStyle("body", 22, css.ink, "700")).setOrigin(0, 0.5));
-    this.root.add(s.add.text(right, cy + 28, `+${opts.gold}`, textStyle("display", 32, css.ngheLo)).setOrigin(1, 0.5));
+    this.root.add(s.add.text(left + ROW_ICON + 14, cy + 28, t("ui.result.gold"), textStyleFor(s, "body", 22, css.ink, "700")).setOrigin(0, 0.5));
+    this.root.add(s.add.text(right, cy + 28, `+${opts.gold}`, textStyleFor(s, "display", 32, css.ngheLo)).setOrigin(1, 0.5));
     cy += 56;
 
     if (opts.drop) {
       const d = opts.drop;
       const img = iconImage(s, { kind: "icon", id: d.defId }, left + ROW_ICON / 2, cy + 30, ROW_ICON + 8);
       if (img) this.root.add(img);
-      this.root.add(s.add.text(left + ROW_ICON + 14, cy + 30, t("ui.result.drop"), textStyle("body", 22, css.ink, "700")).setOrigin(0, 0.5));
+      this.root.add(s.add.text(left + ROW_ICON + 14, cy + 30, t("ui.result.drop"), textStyleFor(s, "body", 22, css.ink, "700")).setOrigin(0, 0.5));
       this.root.add(
-        s.add.text(right, cy + 30, `${t(d.defId)} +${d.plus}`, textStyle("display", 28, css.cham)).setOrigin(1, 0.5),
+        s.add.text(right, cy + 30, `${t(d.defId)} +${d.plus}`, textStyleFor(s, "display", 28, css.cham)).setOrigin(1, 0.5),
       );
       cy += 64;
     }
@@ -149,10 +149,10 @@ export class ResultPanel {
     rule.lineStyle(stroke.small, color.ink, 0.3);
     for (let dx = left; dx < right; dx += 14) rule.lineBetween(dx, cy + 4, Math.min(dx + 8, right), cy + 4);
     this.root.add(rule);
-    this.root.add(s.add.text(left, cy + 24, t("ui.result.cards"), textStyle("body", 18, css.goLo, "700")).setOrigin(0, 0.5));
+    this.root.add(s.add.text(left, cy + 24, t("ui.result.cards"), textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5));
     cy += 40;
     if (opts.cards.length === 0) {
-      this.root.add(s.add.text(left, cy + 25, t("ui.result.noCards"), textStyle("body", 18, css.ink, "500")).setOrigin(0, 0.5));
+      this.root.add(s.add.text(left, cy + 25, t("ui.result.noCards"), textStyleFor(s, "body", 18, css.ink, "500")).setOrigin(0, 0.5));
     } else {
       // three rows at most; more picks than that read as "+n"
       opts.cards.slice(0, 3).forEach((c, i) => {
@@ -160,19 +160,23 @@ export class ResultPanel {
         const img = iconImage(s, cardIcon(opts.content, c.id, opts.ownedUnits), left + ROW_ICON / 2, ry, ROW_ICON - 4);
         if (img) this.root.add(img);
         this.root.add(
-          s.add
-            .text(left + ROW_ICON + 14, ry, tf("ui.result.cardLevel", { name: t(c.id), level: c.level }), textStyle("body", 20, css.ink, "700"))
-            .setOrigin(0, 0.5),
+          clampText(
+            s.add
+              .text(left + ROW_ICON + 14, ry, tf("ui.result.cardLevel", { name: t(c.id), level: c.level }), textStyleFor(s, "body", 20, css.ink, "700"))
+              .setOrigin(0, 0.5),
+            right - (left + ROW_ICON + 14),
+            1,
+          ),
         );
       });
       if (opts.cards.length > 3) {
-        this.root.add(s.add.text(right, cy + 125, `+${opts.cards.length - 3}`, textStyle("display", 22, css.goLo)).setOrigin(1, 0.5));
+        this.root.add(s.add.text(right, cy + 125, `+${opts.cards.length - 3}`, textStyleFor(s, "display", 22, css.goLo)).setOrigin(1, 0.5));
       }
     }
     cy += cardRows * 50;
 
     if (opts.testProfile) {
-      this.root.add(s.add.text(GAME_W / 2, cy + 14, t("ui.result.testProfile"), textStyle("body", 15, css.sonLo, "500")).setOrigin(0.5));
+      this.root.add(clampText(s.add.text(GAME_W / 2, cy + 14, t("ui.result.testProfile"), textStyleFor(s, "body", 15, css.sonLo, "500")).setOrigin(0.5), right - left, 1));
       cy += 30;
     }
 
