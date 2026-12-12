@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { manifestFromFiles, planImport, shouldStripBackground, staleFiles } from "./importPlan";
+import {
+  manifestFromFiles,
+  parseRigOverride,
+  planImport,
+  planParts,
+  rigManifestSource,
+  shouldStripBackground,
+  staleFiles,
+} from "./importPlan";
 
 const IDS = ["giong", "danbinh", "an_giao"];
 
@@ -84,6 +92,52 @@ describe("scenery groups", () => {
     expect(entries.map((e) => e.id).sort()).toEqual(["base_enemy", "plain_far"]);
     const imported = planImport(["backgrounds/plain_far.png"], IDS).entries;
     expect(staleFiles(["backgrounds/plain_far.svg"], imported)).toEqual(["backgrounds/plain_far.svg"]);
+  });
+});
+
+describe("planParts", () => {
+  it("plans a part sheet per content id with its template and optional rig override", () => {
+    const plan = planParts(
+      ["parts/giong_parts.png", "parts/giong_rig.json", "parts/an_chienxa_parts.png", "parts/ngua_sat_rig.json"],
+      [...IDS, "an_chienxa", "ngua_sat"],
+    );
+    expect(plan.skipped).toEqual([]);
+    expect(plan.entries).toEqual([
+      { id: "giong", template: "humanoid", sheet: "parts/giong_parts.png", rig: "parts/giong_rig.json", destDir: "parts/giong" },
+      { id: "an_chienxa", template: "chariot", sheet: "parts/an_chienxa_parts.png", destDir: "parts/an_chienxa" },
+    ]);
+  });
+
+  it("skips sheets of ids not in content and ignores other files", () => {
+    const plan = planParts(["parts/ghost_parts.png", "parts/giong_parts.jpg", "parts\\danbinh_parts.png", "units/giong_parts.png"], IDS);
+    expect(plan.entries.map((e) => e.id)).toEqual(["danbinh"]);
+    expect(plan.skipped.map((s) => s.source)).toEqual(["parts/ghost_parts.png"]);
+  });
+});
+
+describe("parseRigOverride", () => {
+  it("reads per-part anchors and keepWhite, and rejects malformed ones", () => {
+    expect(parseRigOverride('{ "anchors": { "weapon": [0.3, 0.5] }, "keepWhite": ["torso"] }')).toEqual({
+      anchors: { weapon: [0.3, 0.5] },
+      keepWhite: ["torso"],
+    });
+    expect(() => parseRigOverride('{ "anchors": { "weapon": [0.3] } }')).toThrow(/weapon/);
+    expect(() => parseRigOverride('{ "anchors": { "weapon": [2, 0] } }')).toThrow(/weapon/);
+    expect(() => parseRigOverride('{ "keepWhite": "torso" }')).toThrow(/keepWhite/);
+    expect(parseRigOverride("{}")).toEqual({ anchors: {}, keepWhite: [] });
+  });
+});
+
+describe("rigManifestSource", () => {
+  it("renders rig.json data as manifest entries with file paths", () => {
+    const src = rigManifestSource({
+      giong: { template: "humanoid", parts: { head: { w: 10, h: 12, anchor: [0.5, 1] } } },
+    });
+    expect(src).toBe(
+      '  giong: { template: "humanoid", parts: {\n' +
+        '    head: { file: "art/parts/giong/head.png", w: 10, h: 12, anchor: [0.5, 1] },\n' +
+        "  } },",
+    );
   });
 });
 

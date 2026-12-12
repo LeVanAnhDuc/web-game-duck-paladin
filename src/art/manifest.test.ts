@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
-import { ART_MANIFEST, SCENERY_ART, artFacing } from "./manifest";
+import { ART_MANIFEST, RIG_MANIFEST, SCENERY_ART, artFacing } from "./manifest";
+import { RIG_TEMPLATE, TEMPLATE_PARTS } from "./rig/templates";
 import { BASE_IDS, FAR_IDS } from "./importPlan";
 import { SCENERY_KEYS, artRequestFor, queueUnitArt, sceneryRequests } from "./loadArt";
 import { placeholderSvg } from "./placeholder";
@@ -50,6 +51,30 @@ describe("ART_MANIFEST", () => {
 
   it("does not throw for an unknown id", () => {
     expect(artRequestFor("nope").kind).toBe("placeholder");
+  });
+});
+
+describe("RIG_MANIFEST", () => {
+  it("holds content ids with their template's part names, files under art/parts and anchors in 0..1", () => {
+    for (const [id, rig] of Object.entries(RIG_MANIFEST)) {
+      expect(contentIds.has(id), id).toBe(true);
+      expect(rig.template, id).toBe(RIG_TEMPLATE[id]);
+      for (const [name, p] of Object.entries(rig.parts)) {
+        expect(TEMPLATE_PARTS[rig.template], `${id}/${name}`).toContain(name);
+        expect(p.file).toBe(`art/parts/${id}/${name}.png`);
+        expect(p.w > 0 && p.h > 0).toBe(true);
+        for (const a of p.anchor) expect(a >= 0 && a <= 1, `${id}/${name}`).toBe(true);
+      }
+    }
+  });
+
+  it("assigns the beasts and the chariot their templates and everyone else humanoid", () => {
+    expect(RIG_TEMPLATE.ngua_sat).toBe("quadruped");
+    expect(RIG_TEMPLATE.voi_chin_nga).toBe("quadruped");
+    expect(RIG_TEMPLATE.an_thuchien).toBe("quadruped");
+    expect(RIG_TEMPLATE.an_chienxa).toBe("chariot");
+    expect(RIG_TEMPLATE.giong).toBe("humanoid");
+    expect(Object.keys(RIG_TEMPLATE).sort()).toEqual([...contentIds].sort());
   });
 });
 

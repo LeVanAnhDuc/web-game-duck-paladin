@@ -7,13 +7,33 @@
  * <ART_INCOMING>/backgrounds/<terrain>_far.(svg|png), copies each to
  * public/art/<group>/<id>.<ext> (SVGs lose their c2pa metadata, and every group but
  * backgrounds its paper background, on the way) and regenerates src/art/manifest.generated.ts.
+ *
+ * Part sheets <ART_INCOMING>/parts/<id>_parts.png (4x3 grid, see src/art/rig/templates.ts)
+ * are sliced into public/art/parts/<id>/<part>.png + rig.json and listed in RIG_MANIFEST.
+ * Anchors are computed per part; to correct one, drop <ART_INCOMING>/parts/<id>_rig.json
+ *   { "anchors": { "weapon": [0.3, 0.5], "head": [0.5, 0.95] }, "keepWhite": ["torso"] }
+ * (anchors 0..1 of the part image, [0,0] = top-left; keepWhite lists parts whose large
+ * enclosed white areas are white cloth rather than see-through gaps) and run the import again.
  * ART_INCOMING comes from .env and defaults to ../../assets/incoming relative to this worktree.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { content } from "../src/content";
-import { ALL_GROUPS, manifestFromFiles, planImport, shouldStripBackground, staleFiles } from "../src/art/importPlan";
+import { PNG } from "pngjs";
+import {
+  ALL_GROUPS,
+  manifestFromFiles,
+  parseRigOverride,
+  planImport,
+  planParts,
+  rigManifestSource,
+  shouldStripBackground,
+  staleFiles,
+  type RigJson,
+} from "../src/art/importPlan";
+import { slicePartSheet } from "../src/art/rig/slice";
+import { TEMPLATE_PARTS } from "../src/art/rig/templates";
 import { stripBackground } from "../src/art/stripBackground";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,6 +89,44 @@ for (const e of plan.entries) {
   }
 }
 
+// Part sheets: parts/<id>_parts.png (+ optional parts/<id>_rig.json anchor overrides) are
+// sliced into public/art/parts/<id>/<part>.png + rig.json. Only an id whose sheet is present
+// has its folder rewritten; other ids' parts stay as they are.
+const partsIn = join(incoming, "parts");
+const partFiles = existsSync(partsIn) ? readdirSync(partsIn).map((f) => `parts/${f}`) : [];
+const partsPlan = planParts(partFiles, ids);
+const partsOut = join(outRoot, "parts");
+for (const e of partsPlan.entries) {
+  const png = PNG.sync.read(readFileSync(join(incoming, e.sheet)));
+  const override = e.rig ? parseRigOverride(readFileSync(join(incoming, e.rig), "utf8")) : {};
+  const sliced = slicePartSheet(
+    { width: png.width, height: png.height, data: new Uint8Array(png.data) },
+    e.template,
+    override,
+  );
+  const dir = join(outRoot, e.destDir);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const rig: RigJson = { template: e.template, parts: {} };
+  for (const p of sliced) {
+    const out = new PNG({ width: p.w, height: p.h });
+    out.data = Buffer.from(p.image.data);
+    writeFileSync(join(dir, `${p.name}.png`), PNG.sync.write(out));
+    rig.parts[p.name] = { w: p.w, h: p.h, anchor: p.anchor };
+  }
+  writeFileSync(join(dir, "rig.json"), JSON.stringify(rig, null, 2) + "\n");
+  const missing = TEMPLATE_PARTS[e.template].filter((n) => !rig.parts[n]);
+  console.log(`sliced ${e.sheet}: ${sliced.length} part(s)${missing.length ? `, empty: ${missing.join(", ")}` : ""}`);
+}
+
+const rigs: Record<string, RigJson> = {};
+if (existsSync(partsOut)) {
+  for (const id of readdirSync(partsOut).sort()) {
+    const file = join(partsOut, id, "rig.json");
+    if (ids.includes(id) && existsSync(file)) rigs[id] = JSON.parse(readFileSync(file, "utf8")) as RigJson;
+  }
+}
+
 const body = manifestFromFiles(listPresent(), ids)
   .map(
     (e) =>
@@ -88,8 +146,26 @@ export interface GeneratedArt {
 export const GENERATED_ART: Record<string, GeneratedArt> = {
 ${body}
 };
-`,
+
+export interface GeneratedRigPart {
+  file: string;
+  w: number;
+  h: number;
+  /** Pivot, normalised to the part image (0..1). */
+  anchor: [number, number];
+}
+
+export interface GeneratedRig {
+  template: "humanoid" | "quadruped" | "chariot";
+  parts: Record<string, GeneratedRigPart>;
+}
+
+/** Ids sliced from an AI part sheet (assets/incoming/parts/<id>_parts.png). */
+export const RIG_MANIFEST: Record<string, GeneratedRig> = {
+${rigManifestSource(rigs)}
+};
+`.replace("{\n\n};", "{};"),
 );
 
-for (const s of plan.skipped) console.warn(`skipped ${s.source}: ${s.reason}`);
-console.log(`imported ${plan.entries.length} file(s) from ${incoming}`);
+for (const s of [...plan.skipped, ...partsPlan.skipped]) console.warn(`skipped ${s.source}: ${s.reason}`);
+console.log(`imported ${plan.entries.length} file(s) and ${partsPlan.entries.length} part sheet(s) from ${incoming}`);

@@ -1,4 +1,6 @@
 import type { TerrainId } from "../core/types";
+import type { Anchor } from "./rig/slice";
+import { rigTemplateFor, type RigTemplate } from "./rig/templates";
 
 export type ArtGroup = "heroes" | "units" | "enemies" | "bases" | "backgrounds";
 export type ArtExt = "svg" | "png";
@@ -112,6 +114,103 @@ export function manifestFromFiles(present: string[], contentIds: string[]): Impo
     byId.set(id, { ...entry(id, group, ext, dest), source: dest });
   }
   return [...byId.values()];
+}
+
+/** One AI part sheet to slice: `parts/<id>_parts.png`, plus `parts/<id>_rig.json` if present. */
+export interface PartsEntry {
+  id: string;
+  template: RigTemplate;
+  /** Path relative to the incoming folder, `/` separated. */
+  sheet: string;
+  /** Optional anchor override file, relative to the incoming folder. */
+  rig?: string;
+  /** Output folder relative to `public/art`; rewritten whole on import. */
+  destDir: string;
+}
+
+const PARTS_FILE = /^parts\/([a-z0-9_]+)_(parts\.png|rig\.json)$/;
+
+/**
+ * Plans the `parts` group: one entry per content id that has a sheet. A rig override without
+ * a sheet does nothing (the already-imported parts keep their anchors until the sheet returns).
+ */
+export function planParts(
+  fileNames: string[],
+  contentIds: string[],
+): { entries: PartsEntry[]; skipped: ImportPlan["skipped"] } {
+  const content = new Set(contentIds);
+  const sheets: string[] = [];
+  const rigs = new Map<string, string>();
+  const skipped: ImportPlan["skipped"] = [];
+  for (const raw of fileNames) {
+    const source = raw.replace(/\\/g, "/");
+    const m = PARTS_FILE.exec(source);
+    if (!m) continue;
+    const id = m[1] as string;
+    if (m[2] === "rig.json") {
+      rigs.set(id, source);
+      continue;
+    }
+    if (!content.has(id)) {
+      skipped.push({ source, reason: `id "${id}" is not in content` });
+      continue;
+    }
+    sheets.push(source);
+  }
+  const entries = sheets.map((sheet): PartsEntry => {
+    const id = (PARTS_FILE.exec(sheet) as RegExpExecArray)[1] as string;
+    const rig = rigs.get(id);
+    return { id, template: rigTemplateFor(id), sheet, ...(rig ? { rig } : {}), destDir: `parts/${id}` };
+  });
+  return { entries, skipped };
+}
+
+export interface RigOverride {
+  anchors: Record<string, Anchor>;
+  /** Parts whose enclosed paper-white areas are white cloth, not gaps to clear. */
+  keepWhite: string[];
+}
+
+/**
+ * Reads `<id>_rig.json`: `{ "anchors": { "<part>": [ax, ay] }, "keepWhite": ["<part>"] }`,
+ * anchors 0..1 of the part image, both keys optional. Throws naming the bad key so a typo is
+ * not silently lost.
+ */
+export function parseRigOverride(text: string): RigOverride {
+  const json = JSON.parse(text.replace(/^﻿/, "")) as { anchors?: Record<string, unknown>; keepWhite?: unknown };
+  const anchors: Record<string, Anchor> = {};
+  for (const [part, v] of Object.entries(json.anchors ?? {})) {
+    const ok =
+      Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && n >= 0 && n <= 1);
+    if (!ok) throw new Error(`rig override: anchor of "${part}" must be [ax, ay] with values 0..1`);
+    anchors[part] = [v[0], v[1]];
+  }
+  const keepWhite = json.keepWhite ?? [];
+  if (!Array.isArray(keepWhite) || !keepWhite.every((s) => typeof s === "string")) {
+    throw new Error(`rig override: keepWhite must be a list of part names`);
+  }
+  return { anchors, keepWhite };
+}
+
+/** Content of `public/art/parts/<id>/rig.json`. */
+export interface RigJson {
+  template: RigTemplate;
+  parts: Record<string, { w: number; h: number; anchor: Anchor }>;
+}
+
+/** Body lines of `RIG_MANIFEST` in manifest.generated.ts, one block per id. */
+export function rigManifestSource(rigs: Record<string, RigJson>): string {
+  return Object.entries(rigs)
+    .map(([id, rig]) => {
+      const parts = Object.entries(rig.parts)
+        .map(
+          ([name, p]) =>
+            `    ${name}: { file: "art/parts/${id}/${name}.png", w: ${p.w}, h: ${p.h}, anchor: [${p.anchor[0]}, ${p.anchor[1]}] },`,
+        )
+        .join("\n");
+      return `  ${id}: { template: "${rig.template}", parts: {\n${parts}\n  } },`;
+    })
+    .join("\n");
 }
 
 /** Files in `present` that an imported entry supersedes (same id, other extension). */

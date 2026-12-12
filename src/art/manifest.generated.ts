@@ -34,3 +34,129 @@ export const GENERATED_ART: Record<string, GeneratedArt> = {
   plain_far: { file: "art/backgrounds/plain_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
   village_far: { file: "art/backgrounds/village_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
 };
+
+export interface GeneratedRigPart {
+  file: string;
+  w: number;
+  h: number;
+  /** Pivot, normalised to the part image (0..1). */
+  anchor: [number, number];
+}
+
+export interface GeneratedRig {
+  template: "humanoid" | "quadruped" | "chariot";
+  parts: Record<string, GeneratedRigPart>;
+}
+
+/** Ids sliced from an AI part sheet (assets/incoming/parts/<id>_parts.png). */
+export const RIG_MANIFEST: Record<string, GeneratedRig> = {
+  cungthu: { template: "humanoid", parts: {
+    head: { file: "art/parts/cungthu/head.png", w: 188, h: 173, anchor: [0.543, 0.931] },
+    torso: { file: "art/parts/cungthu/torso.png", w: 150, h: 243, anchor: [0.5, 0.5] },
+    accessory: { file: "art/parts/cungthu/accessory.png", w: 156, h: 217, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/cungthu/weapon.png", w: 131, h: 251, anchor: [0.473, 0.735] },
+    upperArmFront: { file: "art/parts/cungthu/upperArmFront.png", w: 96, h: 200, anchor: [0.664, 0.158] },
+    forearmFront: { file: "art/parts/cungthu/forearmFront.png", w: 60, h: 180, anchor: [0.573, 0.147] },
+    upperArmBack: { file: "art/parts/cungthu/upperArmBack.png", w: 95, h: 200, anchor: [0.331, 0.158] },
+    forearmBack: { file: "art/parts/cungthu/forearmBack.png", w: 60, h: 181, anchor: [0.417, 0.144] },
+    thighFront: { file: "art/parts/cungthu/thighFront.png", w: 104, h: 178, anchor: [0.556, 0.213] },
+    shinFront: { file: "art/parts/cungthu/shinFront.png", w: 94, h: 189, anchor: [0.443, 0.151] },
+    thighBack: { file: "art/parts/cungthu/thighBack.png", w: 104, h: 178, anchor: [0.443, 0.213] },
+    shinBack: { file: "art/parts/cungthu/shinBack.png", w: 100, h: 187, anchor: [0.342, 0.15] },
+  } },
+  danbinh: { template: "humanoid", parts: {
+    head: { file: "art/parts/danbinh/head.png", w: 254, h: 205, anchor: [0.506, 0.922] },
+    torso: { file: "art/parts/danbinh/torso.png", w: 182, h: 236, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/danbinh/weapon.png", w: 34, h: 266, anchor: [0.51, 0.691] },
+    upperArmFront: { file: "art/parts/danbinh/upperArmFront.png", w: 82, h: 191, anchor: [0.611, 0.165] },
+    forearmFront: { file: "art/parts/danbinh/forearmFront.png", w: 88, h: 174, anchor: [0.441, 0.19] },
+    upperArmBack: { file: "art/parts/danbinh/upperArmBack.png", w: 81, h: 190, anchor: [0.375, 0.153] },
+    forearmBack: { file: "art/parts/danbinh/forearmBack.png", w: 77, h: 174, anchor: [0.485, 0.184] },
+    thighFront: { file: "art/parts/danbinh/thighFront.png", w: 106, h: 179, anchor: [0.508, 0.213] },
+    shinFront: { file: "art/parts/danbinh/shinFront.png", w: 97, h: 202, anchor: [0.553, 0.21] },
+    thighBack: { file: "art/parts/danbinh/thighBack.png", w: 107, h: 179, anchor: [0.489, 0.213] },
+    shinBack: { file: "art/parts/danbinh/shinBack.png", w: 123, h: 197, anchor: [0.422, 0.212] },
+  } },
+  doi_tre: { template: "humanoid", parts: {
+    head: { file: "art/parts/doi_tre/head.png", w: 184, h: 182, anchor: [0.476, 0.956] },
+    torso: { file: "art/parts/doi_tre/torso.png", w: 219, h: 231, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/doi_tre/weapon.png", w: 30, h: 275, anchor: [0.501, 0.694] },
+    upperArmFront: { file: "art/parts/doi_tre/upperArmFront.png", w: 96, h: 215, anchor: [0.63, 0.167] },
+    forearmFront: { file: "art/parts/doi_tre/forearmFront.png", w: 72, h: 210, anchor: [0.483, 0.138] },
+    upperArmBack: { file: "art/parts/doi_tre/upperArmBack.png", w: 95, h: 215, anchor: [0.368, 0.165] },
+    forearmBack: { file: "art/parts/doi_tre/forearmBack.png", w: 73, h: 210, anchor: [0.513, 0.138] },
+    thighFront: { file: "art/parts/doi_tre/thighFront.png", w: 115, h: 216, anchor: [0.561, 0.211] },
+    shinFront: { file: "art/parts/doi_tre/shinFront.png", w: 115, h: 218, anchor: [0.323, 0.167] },
+    thighBack: { file: "art/parts/doi_tre/thighBack.png", w: 114, h: 216, anchor: [0.439, 0.211] },
+    shinBack: { file: "art/parts/doi_tre/shinBack.png", w: 115, h: 218, anchor: [0.674, 0.167] },
+  } },
+  giaobinh: { template: "humanoid", parts: {
+    head: { file: "art/parts/giaobinh/head.png", w: 265, h: 214, anchor: [0.649, 0.897] },
+    torso: { file: "art/parts/giaobinh/torso.png", w: 221, h: 199, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/giaobinh/weapon.png", w: 78, h: 273, anchor: [0.41, 0.69] },
+    upperArmFront: { file: "art/parts/giaobinh/upperArmFront.png", w: 91, h: 184, anchor: [0.59, 0.193] },
+    forearmFront: { file: "art/parts/giaobinh/forearmFront.png", w: 85, h: 157, anchor: [0.468, 0.215] },
+    upperArmBack: { file: "art/parts/giaobinh/upperArmBack.png", w: 91, h: 184, anchor: [0.409, 0.193] },
+    forearmBack: { file: "art/parts/giaobinh/forearmBack.png", w: 85, h: 157, anchor: [0.53, 0.215] },
+    thighFront: { file: "art/parts/giaobinh/thighFront.png", w: 104, h: 170, anchor: [0.522, 0.214] },
+    shinFront: { file: "art/parts/giaobinh/shinFront.png", w: 105, h: 172, anchor: [0.483, 0.214] },
+    thighBack: { file: "art/parts/giaobinh/thighBack.png", w: 104, h: 170, anchor: [0.477, 0.214] },
+    shinBack: { file: "art/parts/giaobinh/shinBack.png", w: 110, h: 170, anchor: [0.453, 0.214] },
+  } },
+  giong: { template: "humanoid", parts: {
+    head: { file: "art/parts/giong/head.png", w: 256, h: 211, anchor: [0.6, 0.962] },
+    torso: { file: "art/parts/giong/torso.png", w: 174, h: 198, anchor: [0.5, 0.5] },
+    accessory: { file: "art/parts/giong/accessory.png", w: 247, h: 182, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/giong/weapon.png", w: 251, h: 29, anchor: [0.306, 0.519] },
+    upperArmFront: { file: "art/parts/giong/upperArmFront.png", w: 101, h: 182, anchor: [0.618, 0.201] },
+    forearmFront: { file: "art/parts/giong/forearmFront.png", w: 81, h: 198, anchor: [0.568, 0.177] },
+    upperArmBack: { file: "art/parts/giong/upperArmBack.png", w: 101, h: 182, anchor: [0.379, 0.201] },
+    forearmBack: { file: "art/parts/giong/forearmBack.png", w: 82, h: 198, anchor: [0.437, 0.177] },
+    thighFront: { file: "art/parts/giong/thighFront.png", w: 93, h: 203, anchor: [0.539, 0.2] },
+    shinFront: { file: "art/parts/giong/shinFront.png", w: 92, h: 213, anchor: [0.532, 0.192] },
+    thighBack: { file: "art/parts/giong/thighBack.png", w: 91, h: 203, anchor: [0.479, 0.197] },
+    shinBack: { file: "art/parts/giong/shinBack.png", w: 102, h: 204, anchor: [0.419, 0.191] },
+  } },
+  khienmay: { template: "humanoid", parts: {
+    head: { file: "art/parts/khienmay/head.png", w: 196, h: 211, anchor: [0.551, 0.934] },
+    torso: { file: "art/parts/khienmay/torso.png", w: 178, h: 236, anchor: [0.5, 0.5] },
+    accessory: { file: "art/parts/khienmay/accessory.png", w: 209, h: 206, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/khienmay/weapon.png", w: 109, h: 204, anchor: [0.467, 0.689] },
+    upperArmFront: { file: "art/parts/khienmay/upperArmFront.png", w: 82, h: 212, anchor: [0.568, 0.156] },
+    forearmFront: { file: "art/parts/khienmay/forearmFront.png", w: 99, h: 237, anchor: [0.604, 0.143] },
+    upperArmBack: { file: "art/parts/khienmay/upperArmBack.png", w: 82, h: 212, anchor: [0.429, 0.156] },
+    forearmBack: { file: "art/parts/khienmay/forearmBack.png", w: 98, h: 237, anchor: [0.395, 0.141] },
+    thighFront: { file: "art/parts/khienmay/thighFront.png", w: 102, h: 224, anchor: [0.549, 0.196] },
+    shinFront: { file: "art/parts/khienmay/shinFront.png", w: 105, h: 237, anchor: [0.456, 0.167] },
+    thighBack: { file: "art/parts/khienmay/thighBack.png", w: 102, h: 225, anchor: [0.447, 0.196] },
+    shinBack: { file: "art/parts/khienmay/shinBack.png", w: 105, h: 237, anchor: [0.391, 0.169] },
+  } },
+  sontinh: { template: "humanoid", parts: {
+    head: { file: "art/parts/sontinh/head.png", w: 221, h: 226, anchor: [0.217, 0.814] },
+    torso: { file: "art/parts/sontinh/torso.png", w: 218, h: 198, anchor: [0.5, 0.5] },
+    accessory: { file: "art/parts/sontinh/accessory.png", w: 257, h: 181, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/sontinh/weapon.png", w: 177, h: 242, anchor: [0.313, 0.693] },
+    upperArmFront: { file: "art/parts/sontinh/upperArmFront.png", w: 101, h: 211, anchor: [0.621, 0.18] },
+    forearmFront: { file: "art/parts/sontinh/forearmFront.png", w: 97, h: 184, anchor: [0.579, 0.201] },
+    upperArmBack: { file: "art/parts/sontinh/upperArmBack.png", w: 101, h: 211, anchor: [0.378, 0.18] },
+    forearmBack: { file: "art/parts/sontinh/forearmBack.png", w: 97, h: 193, anchor: [0.42, 0.194] },
+    thighFront: { file: "art/parts/sontinh/thighFront.png", w: 112, h: 185, anchor: [0.581, 0.213] },
+    shinFront: { file: "art/parts/sontinh/shinFront.png", w: 99, h: 163, anchor: [0.566, 0.215] },
+    thighBack: { file: "art/parts/sontinh/thighBack.png", w: 113, h: 185, anchor: [0.419, 0.213] },
+    shinBack: { file: "art/parts/sontinh/shinBack.png", w: 106, h: 160, anchor: [0.435, 0.215] },
+  } },
+  thaylang: { template: "humanoid", parts: {
+    head: { file: "art/parts/thaylang/head.png", w: 214, h: 224, anchor: [0.528, 0.946] },
+    torso: { file: "art/parts/thaylang/torso.png", w: 212, h: 238, anchor: [0.5, 0.5] },
+    accessory: { file: "art/parts/thaylang/accessory.png", w: 187, h: 178, anchor: [0.5, 0.5] },
+    weapon: { file: "art/parts/thaylang/weapon.png", w: 102, h: 119, anchor: [0.499, 0.689] },
+    upperArmFront: { file: "art/parts/thaylang/upperArmFront.png", w: 114, h: 215, anchor: [0.613, 0.193] },
+    forearmFront: { file: "art/parts/thaylang/forearmFront.png", w: 97, h: 225, anchor: [0.476, 0.151] },
+    upperArmBack: { file: "art/parts/thaylang/upperArmBack.png", w: 101, h: 206, anchor: [0.355, 0.175] },
+    forearmBack: { file: "art/parts/thaylang/forearmBack.png", w: 68, h: 220, anchor: [0.48, 0.145] },
+    thighFront: { file: "art/parts/thaylang/thighFront.png", w: 126, h: 192, anchor: [0.517, 0.213] },
+    shinFront: { file: "art/parts/thaylang/shinFront.png", w: 113, h: 192, anchor: [0.403, 0.211] },
+    thighBack: { file: "art/parts/thaylang/thighBack.png", w: 126, h: 192, anchor: [0.484, 0.213] },
+    shinBack: { file: "art/parts/thaylang/shinBack.png", w: 115, h: 187, anchor: [0.385, 0.213] },
+  } },
+};
