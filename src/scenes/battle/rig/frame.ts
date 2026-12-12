@@ -23,6 +23,25 @@ export function attackBlend(t: number, msSinceShown: number): number {
   return attackWeight(t) * Math.min(1, Math.max(0, msSinceShown) / ATTACK_FADE_IN_MS);
 }
 
+/**
+ * A unit still counts as walking this long after core last moved it. Core steps at a fixed
+ * 60 Hz, so on a faster display some frames see no core step at all (dx = 0) while the unit
+ * is plainly walking; without the hold the walk weight and the wind-up gate would flicker.
+ */
+export const MOVE_HOLD_MS = 80;
+
+/** Per-unit walking memory for `trackMoving`. */
+export interface MoveMemory {
+  /** Scene time (ms) core last moved the unit; -1 = never. */
+  lastMovedAt: number;
+}
+
+/** Whether the unit walks at `now`, given whether core moved it this frame (updates `m`). */
+export function trackMoving(m: MoveMemory, coreMoved: boolean, now: number): boolean {
+  if (coreMoved) m.lastMovedAt = now;
+  return m.lastMovedAt >= 0 && now - m.lastMovedAt < MOVE_HOLD_MS;
+}
+
 /** Frame-rate independent exponential approach of `current` to `target` (time constant tauMs). */
 export function approach(current: number, target: number, dtMs: number, tauMs: number): number {
   if (dtMs <= 0) return current;

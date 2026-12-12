@@ -7,7 +7,7 @@ import type { ContentIndex } from "../../core/types";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
-import { approach, attackBlend, restartsRecoil } from "./rig/frame";
+import { approach, attackBlend, restartsRecoil, trackMoving, type MoveMemory } from "./rig/frame";
 import { DIE_MS, HIT_MS, attackStyleFor, attackT } from "./rig/poses";
 import { RigView, rigTexturesReady, type RigFrame } from "./rig/RigView";
 import { rigScale } from "./rig/skeleton";
@@ -67,6 +67,9 @@ export class UnitView {
   private atkIntervalMs = 1000;
   private atkTimerMs = 0;
   private moving = false;
+  /** Core moved the unit since the last animate(); see trackMoving. */
+  private coreMoved = false;
+  private readonly moveMemory: MoveMemory = { lastMovedAt: -1 };
   private engaged = false;
   /** Scene times (ms) of the last strike, recoil, flash and the attack clip's first frame; -1 = none. */
   private strikeAt = -1;
@@ -142,7 +145,7 @@ export class UnitView {
   syncFrom(c: Combatant, dx = 0, engaged = false): void {
     if (this.dying) return;
     this.targetX = worldX(c.x);
-    this.moving = Math.abs(worldX(dx)) > 0.01;
+    if (Math.abs(worldX(dx)) > 0.01) this.coreMoved = true;
     this.engaged = engaged;
     this.atkTimerMs = c.atkTimerMs;
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
@@ -163,6 +166,9 @@ export class UnitView {
       Math.abs(this.targetX - this.drawnX) > SNAP_PX ? this.targetX : approach(this.drawnX, this.targetX, dt, FOLLOW_MS);
     this.root.x = this.drawnX;
     const step = Math.abs(this.drawnX - prevX);
+    // core steps at 60 Hz: on a faster display some frames see no step, so hold the walk briefly
+    this.moving = trackMoving(this.moveMemory, this.coreMoved, now);
+    this.coreMoved = false;
     this.walkAmount = approach(this.walkAmount, this.moving ? 1 : 0, dt, WALK_FADE_MS);
 
     const rig = this.skeletal;
