@@ -1,4 +1,6 @@
 import type { TerrainId } from "../core/types";
+import type { Anchor } from "./rig/slice";
+import { SHEET_COLS, SHEET_ROWS, TEMPLATE_PARTS, rigTemplateFor, type RigTemplate } from "./rig/templates";
 
 export type ArtGroup = "heroes" | "units" | "enemies" | "bases" | "backgrounds";
 export type ArtExt = "svg" | "png";
@@ -112,6 +114,177 @@ export function manifestFromFiles(present: string[], contentIds: string[]): Impo
     byId.set(id, { ...entry(id, group, ext, dest), source: dest });
   }
   return [...byId.values()];
+}
+
+/** One AI part sheet to slice: `parts/<id>_parts.png`, plus `parts/<id>_rig.json` if present. */
+export interface PartsEntry {
+  id: string;
+  template: RigTemplate;
+  /** Path relative to the incoming folder, `/` separated. */
+  sheet: string;
+  /** Optional anchor override file, relative to the incoming folder. */
+  rig?: string;
+  /** Output folder relative to `public/art`; rewritten whole on import. */
+  destDir: string;
+}
+
+const PARTS_FILE = /^parts\/([a-z0-9_]+)_(parts\.png|rig\.json)$/;
+
+/**
+ * Plans the `parts` group: one entry per content id that has a sheet. A rig override without
+ * a sheet does nothing (the already-imported parts keep their anchors until the sheet returns).
+ */
+export function planParts(
+  fileNames: string[],
+  contentIds: string[],
+): { entries: PartsEntry[]; skipped: ImportPlan["skipped"] } {
+  const content = new Set(contentIds);
+  const sheets: string[] = [];
+  const rigs = new Map<string, string>();
+  const skipped: ImportPlan["skipped"] = [];
+  for (const raw of fileNames) {
+    const source = raw.replace(/\\/g, "/");
+    const m = PARTS_FILE.exec(source);
+    if (!m) continue;
+    const id = m[1] as string;
+    if (m[2] === "rig.json") {
+      rigs.set(id, source);
+      continue;
+    }
+    if (!content.has(id)) {
+      skipped.push({ source, reason: `id "${id}" is not in content` });
+      continue;
+    }
+    sheets.push(source);
+  }
+  const entries = sheets.map((sheet): PartsEntry => {
+    const id = (PARTS_FILE.exec(sheet) as RegExpExecArray)[1] as string;
+    const rig = rigs.get(id);
+    return { id, template: rigTemplateFor(id), sheet, ...(rig ? { rig } : {}), destDir: `parts/${id}` };
+  });
+  return { entries, skipped };
+}
+
+export interface RigOverride {
+  anchors: Record<string, Anchor>;
+  /** Parts whose enclosed paper-white areas are white cloth, not gaps to clear. */
+  keepWhite: string[];
+  /** Cell remap for a sheet drawn out of order: part -> [col, row], 0-based. */
+  cells: Record<string, [number, number]>;
+  /**
+   * Degrees a part is drawn turned from the contract (limb hanging down, joint on top), e.g.
+   * -90 for a forearm drawn pointing forward. The rig turns it back.
+   */
+  rotate: Record<string, number>;
+  /** Size tweak of a part on the rig (1 = as sliced), for matching the full-body art. */
+  scale: Record<string, number>;
+}
+
+/**
+ * Reads `<id>_rig.json`:
+ * `{ "anchors": { "<part>": [ax, ay] }, "keepWhite": ["<part>"], "cells": { "<part>": [col, row] },
+ *    "rotate": { "<part>": deg }, "scale": { "<part>": factor } }`, anchors 0..1 of the part
+ * image, every key optional. Throws naming the bad key so a typo is not silently lost.
+ */
+export function parseRigOverride(text: string): RigOverride {
+  const json = JSON.parse(text.replace(/^﻿/, "")) as {
+    anchors?: Record<string, unknown>;
+    keepWhite?: unknown;
+    cells?: Record<string, unknown>;
+    rotate?: Record<string, unknown>;
+    scale?: Record<string, unknown>;
+  };
+  const anchors: Record<string, Anchor> = {};
+  for (const [part, v] of Object.entries(json.anchors ?? {})) {
+    const ok =
+      Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && n >= 0 && n <= 1);
+    if (!ok) throw new Error(`rig override: anchor of "${part}" must be [ax, ay] with values 0..1`);
+    anchors[part] = [v[0], v[1]];
+  }
+  const keepWhite = json.keepWhite ?? [];
+  if (!Array.isArray(keepWhite) || !keepWhite.every((s) => typeof s === "string")) {
+    throw new Error(`rig override: keepWhite must be a list of part names`);
+  }
+  const cells: Record<string, [number, number]> = {};
+  for (const [part, v] of Object.entries(json.cells ?? {})) {
+    const ok =
+      Array.isArray(v) &&
+      v.length === 2 &&
+      Number.isInteger(v[0]) &&
+      Number.isInteger(v[1]) &&
+      v[0] >= 0 &&
+      v[0] < SHEET_COLS &&
+      v[1] >= 0 &&
+      v[1] < SHEET_ROWS;
+    if (!ok) throw new Error(`rig override: cell of "${part}" must be [col, row] inside the ${SHEET_COLS}x${SHEET_ROWS} grid`);
+    cells[part] = [v[0], v[1]];
+  }
+  const rotate: Record<string, number> = {};
+  for (const [part, v] of Object.entries(json.rotate ?? {})) {
+    if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 180) {
+      throw new Error(`rig override: rotate of "${part}" must be degrees in -180..180`);
+    }
+    rotate[part] = v;
+  }
+  const scale: Record<string, number> = {};
+  for (const [part, v] of Object.entries(json.scale ?? {})) {
+    if (typeof v !== "number" || !(v >= 0.3 && v <= 3)) {
+      throw new Error(`rig override: scale of "${part}" must be a factor in 0.3..3`);
+    }
+    scale[part] = v;
+  }
+  return { anchors, keepWhite, cells, rotate, scale };
+}
+
+/**
+ * What is wrong with an override for this template: part names the template does not have
+ * (a typo would otherwise be ignored) and two parts remapped onto one cell.
+ */
+export function rigOverrideProblems(o: RigOverride, template: RigTemplate): string[] {
+  const known = new Set(TEMPLATE_PARTS[template]);
+  const problems: string[] = [];
+  const check = (key: string, names: string[]): void => {
+    for (const n of names) if (!known.has(n)) problems.push(`${key}: unknown ${template} part "${n}"`);
+  };
+  check("anchors", Object.keys(o.anchors));
+  check("keepWhite", o.keepWhite);
+  check("cells", Object.keys(o.cells));
+  check("rotate", Object.keys(o.rotate));
+  check("scale", Object.keys(o.scale));
+  // where every part ends up: its remap, else its own cell
+  const seen = new Map<string, string>();
+  TEMPLATE_PARTS[template].forEach((name, i) => {
+    const [c, r] = o.cells[name] ?? [i % SHEET_COLS, Math.floor(i / SHEET_COLS)];
+    const key = `${c},${r}`;
+    const other = seen.get(key);
+    if (other) problems.push(`cells: "${other}" and "${name}" both read cell [${c}, ${r}]`);
+    else seen.set(key, name);
+  });
+  return problems;
+}
+
+/** Content of `public/art/parts/<id>/rig.json`. */
+export interface RigJson {
+  template: RigTemplate;
+  /** Size of `atlas.png`, every part packed into one image. */
+  atlas: { w: number; h: number };
+  parts: Record<string, { w: number; h: number; anchor: Anchor; x: number; y: number; rot?: number; scale?: number }>;
+}
+
+/** Body lines of `RIG_MANIFEST` in manifest.generated.ts, one block per id. */
+export function rigManifestSource(rigs: Record<string, RigJson>): string {
+  return Object.entries(rigs)
+    .map(([id, rig]) => {
+      const parts = Object.entries(rig.parts)
+        .map(
+          ([name, p]) =>
+            `    ${name}: { x: ${p.x}, y: ${p.y}, w: ${p.w}, h: ${p.h}, anchor: [${p.anchor[0]}, ${p.anchor[1]}]` +
+            `${p.rot ? `, rot: ${p.rot}` : ""}${p.scale !== undefined && p.scale !== 1 ? `, scale: ${p.scale}` : ""} },`,
+        )
+        .join("\n");
+      return `  ${id}: { template: "${rig.template}", atlas: "art/parts/${id}/atlas.png", parts: {\n${parts}\n  } },`;
+    })
+    .join("\n");
 }
 
 /** Files in `present` that an imported entry supersedes (same id, other extension). */

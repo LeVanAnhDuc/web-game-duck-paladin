@@ -12,7 +12,7 @@ export const playerUnits: UnitDef[] = [
     cost: 20,
     cooldownMs: 2000,
     levelPriceBase: 20,
-    stats: { hp: 100, atk: 10, atkIntervalMs: 1000, range: 30, speed: 50, size: 1 },
+    stats: { hp: 100, atk: 10, atkIntervalMs: 1000, range: 30, speed: 80, size: 1 },
   },
   {
     id: "cungthu",
@@ -22,7 +22,7 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 3000,
     unlockPrice: 250,
     levelPriceBase: 30,
-    stats: { hp: 60, atk: 25, atkIntervalMs: 1000, range: 160, speed: 45, size: 1 },
+    stats: { hp: 60, atk: 25, atkIntervalMs: 1000, range: 160, speed: 72, size: 1 },
   },
   {
     id: "giaobinh",
@@ -32,7 +32,7 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 3000,
     unlockPrice: 200,
     levelPriceBase: 30,
-    stats: { hp: 100, atk: 15, atkIntervalMs: 1000, range: 45, speed: 50, size: 1 },
+    stats: { hp: 100, atk: 15, atkIntervalMs: 1000, range: 45, speed: 80, size: 1 },
   },
   {
     id: "khienmay",
@@ -42,7 +42,7 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 4000,
     unlockPrice: 400,
     levelPriceBase: 40,
-    stats: { hp: 250, atk: 8, atkIntervalMs: 1000, range: 30, speed: 40, size: 1.1 },
+    stats: { hp: 250, atk: 8, atkIntervalMs: 1000, range: 30, speed: 64, size: 1.1 },
   },
   {
     id: "thaylang",
@@ -54,7 +54,7 @@ export const playerUnits: UnitDef[] = [
     levelPriceBase: 45,
     ability: { kind: "heal", amount: 6, radius: 120 },
     // a healer never attacks, so atk only sits on the price yardstick; its body is 90 hp
-    stats: { hp: 90, atk: 17, atkIntervalMs: 1000, range: 80, speed: 45, size: 1 },
+    stats: { hp: 90, atk: 17, atkIntervalMs: 1000, range: 80, speed: 72, size: 1 },
   },
   {
     id: "trongdong",
@@ -65,7 +65,7 @@ export const playerUnits: UnitDef[] = [
     unlockPrice: 900,
     levelPriceBase: 55,
     ability: { kind: "aura", stat: "atk", pct: 0.15, radius: 140 },
-    stats: { hp: 95, atk: 16, atkIntervalMs: 1000, range: 60, speed: 45, size: 1 },
+    stats: { hp: 95, atk: 16, atkIntervalMs: 1000, range: 60, speed: 72, size: 1 },
   },
   // hero star units
   {
@@ -77,7 +77,7 @@ export const playerUnits: UnitDef[] = [
     heroId: "giong",
     levelPriceBase: 60,
     ability: { kind: "charge", bonusPct: 0.5 },
-    stats: { hp: 200, atk: 10, atkIntervalMs: 800, range: 35, speed: 95, size: 1.3 },
+    stats: { hp: 200, atk: 10, atkIntervalMs: 800, range: 35, speed: 152, size: 1.3 },
   },
   {
     id: "doi_tre",
@@ -87,7 +87,7 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 1500,
     heroId: "giong",
     levelPriceBase: 25,
-    stats: { hp: 50, atk: 15, atkIntervalMs: 1000, range: 45, speed: 55, size: 0.9 },
+    stats: { hp: 50, atk: 15, atkIntervalMs: 1000, range: 45, speed: 88, size: 0.9 },
   },
   {
     id: "voi_chin_nga",
@@ -98,7 +98,7 @@ export const playerUnits: UnitDef[] = [
     heroId: "sontinh",
     levelPriceBase: 90,
     ability: { kind: "charge", bonusPct: 0.4 },
-    stats: { hp: 400, atk: 20, atkIntervalMs: 2000, range: 40, speed: 60, size: 1.8 },
+    stats: { hp: 400, atk: 20, atkIntervalMs: 2000, range: 40, speed: 96, size: 1.8 },
   },
   {
     id: "son_binh",
@@ -108,6 +108,6 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 5000,
     heroId: "sontinh",
     levelPriceBase: 70,
-    stats: { hp: 375, atk: 8, atkIntervalMs: 1000, range: 30, speed: 40, size: 1.2 },
+    stats: { hp: 375, atk: 8, atkIntervalMs: 1000, range: 30, speed: 64, size: 1.2 },
   },
 ];

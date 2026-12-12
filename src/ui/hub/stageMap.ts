@@ -2,9 +2,11 @@ import Phaser from "phaser";
 import { svgDataUrl } from "../../art/loadArt";
 import { terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
+import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
 import { t } from "../../i18n";
-import { clampText, fontPx, paperPlate, textStyleFor } from "../hud/draw";
+import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
+import { mapTerrainBuff } from "../terrainBuff";
 import type { StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
@@ -113,6 +115,7 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
   const left = area.x + (area.w - (nodes.length - 1) * SPACING) / 2;
   const pos = nodes.map((_, i) => ({ x: left + i * SPACING, y: midY + (i % 2 === 0 ? ZIG / 2 : -ZIG / 2) }));
   const nextUp = nodes.find((n) => n.unlocked && n.best === null);
+  const compact = compactLayout(s);
 
   const path = s.add.graphics();
   for (let i = 1; i < pos.length; i++) {
@@ -154,19 +157,41 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
     if (!n.unlocked) padlock(top, x, y);
     if (n.best !== null) checkBadge(top, bx + NODE_W - 4, by + 2);
     layer.add(top);
+    // the terrain, named on an ink strip along the thumbnail's foot
+    const terrainName = s.add
+      .text(x, by + NODE_H - 3, t(n.terrain), { ...textStyleFor(s, "body", 12, css.paper, "700"), backgroundColor: css.ink, padding: { x: 6, y: 1 } })
+      .setOrigin(0.5, 1);
+    layer.add(clampText(terrainName, NODE_W - 6, 1));
 
+    let aboveY = by - 6;
     if (n.boss) {
-      layer.add(
-        s.add
-          .text(x, by - 4, t("ui.hub.boss"), { ...textStyleFor(s, "display", 16, css.paper), backgroundColor: css.son, padding: { x: 8, y: 0 } })
-          .setOrigin(0.5, 1),
-      );
+      const bossTag = s.add
+        .text(x, by - 4, t("ui.hub.boss"), { ...textStyleFor(s, "display", 16, css.paper), backgroundColor: css.son, padding: { x: 8, y: 0 } })
+        .setOrigin(0.5, 1);
+      layer.add(bossTag);
+      aboveY = bossTag.y - bossTag.height - 2;
     }
     const labelY = by + NODE_H + 20;
     layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyleFor(s, "display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
+    // the hero buffed on this terrain with the stat and amount, if any (see ui/terrainBuff).
+    // At the phone font floor one node column is too narrow, so the line takes the free
+    // space a zig-zag leaves: above a raised node, below a lowered one, two columns wide.
+    let pillY = labelY + 14 + fontPx(s, 14) / 2 + 4;
+    const buffLine = mapTerrainBuff(content, n.terrain);
+    if (buffLine !== null) {
+      const style = { ...textStyleFor(s, "body", 13, css.ngheLo, "700"), align: "center" };
+      if (compact && i % 2 === 1) {
+        const heroLine = s.add.text(x, aboveY, buffLine, style).setOrigin(0.5, 1);
+        layer.add(clampText(heroLine, 2 * SPACING - 20, 2));
+      } else {
+        const heroLine = s.add.text(x, labelY + 14, buffLine, style).setOrigin(0.5, 0);
+        layer.add(clampText(heroLine, compact ? 2 * SPACING - 20 : SPACING - 6, 2));
+        pillY = heroLine.y + heroLine.height + fontPx(s, 14) / 2 + 6;
+      }
+    }
     if (n.best !== null) {
       const pill = s.add
-        .text(x, labelY + 14 + fontPx(s, 14) / 2 + 4, t(`ui.difficulty.${n.best}`), {
+        .text(x, pillY, t(`ui.difficulty.${n.best}`), {
           ...textStyleFor(s, "body", 14, css.paper, "700"),
           backgroundColor: DIFFICULTY_CSS[n.best],
           padding: { x: 8, y: 2 },

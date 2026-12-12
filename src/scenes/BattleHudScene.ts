@@ -12,7 +12,9 @@ import { EdgeCues, Minimap } from "../ui/hud/minimap";
 import { TopBar } from "../ui/hud/topBar";
 import { PauseMenu } from "../ui/pauseMenu";
 import { ResultPanel, showEndBanner } from "../ui/resultPanel";
+import { RiceFlight, skillFxFor } from "./battle/fx/skillFx";
 import type { InputMapper } from "./battle/input";
+import { GROUND_Y } from "./battle/layout";
 import type { BattleSession } from "./battle/session";
 
 export const HUD_SCENE = "BattleHud";
@@ -71,6 +73,8 @@ export class BattleHudScene extends Phaser.Scene {
   private endStage: "none" | "banner" | "panel" = "none";
   private shownFallback = 0;
   private builtFor = "";
+  /** com_nam: rice grains flying from the hero to the unit energy bar. */
+  private rice?: RiceFlight;
 
   constructor() {
     super(HUD_SCENE);
@@ -92,6 +96,7 @@ export class BattleHudScene extends Phaser.Scene {
 
   create(): void {
     this.build();
+    this.rice = new RiceFlight(this, 500);
     // BattleScene held the loop with "hud" until the controls exist
     this.bridge.session.loop.resume("hud");
     const onResize = (): void => {
@@ -101,6 +106,8 @@ export class BattleHudScene extends Phaser.Scene {
     this.events.once("shutdown", () => {
       this.scale.off("resize", onResize);
       this.clear();
+      this.rice?.destroy();
+      this.rice = undefined;
       this.builtFor = "";
     });
   }
@@ -155,6 +162,7 @@ export class BattleHudScene extends Phaser.Scene {
     this.panel?.update(m);
     this.minimap?.update(b.state, view);
     this.edges?.update(m);
+    this.syncRice(view);
     const mt = minTouchLogical(this);
     const touch = isTouch();
     this.syncPause(mt, touch, false);
@@ -241,6 +249,22 @@ export class BattleHudScene extends Phaser.Scene {
       onNext: () => b.next(),
       onHome: () => b.home(),
     });
+  }
+
+  /** com_nam was cast this frame: rice flies from the hero (screen x from the camera view) to the unit bar. */
+  private syncRice(view: { left: number; right: number }): void {
+    const rice = this.rice;
+    if (!rice) return;
+    for (const e of this.bridge.events()) {
+      if (e.type !== "skillCast") continue;
+      const def = content.skills[e.skillId];
+      const to = this.panel?.unitBarAt;
+      if (!def || !to || skillFxFor(def) !== "riceToBar") continue;
+      const span = Math.max(1, view.right - view.left);
+      const x = ((e.x - view.left) / span) * GAME_W;
+      rice.launch(x, GROUND_Y - 200, to.x, to.y, this.time.now, prefersReducedMotion());
+    }
+    rice.update(this.time.now);
   }
 
   /** A short toast when a completed mission paid gold because every card is maxed. */

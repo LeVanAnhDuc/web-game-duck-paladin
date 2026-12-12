@@ -5,7 +5,7 @@ import { content } from "../content";
 import type { Profile } from "../core/profile";
 import type { Difficulty } from "../core/types";
 import { t } from "../i18n";
-import { GAME_H, GAME_W, isTouch, minTouchLogical } from "../platform/device";
+import { GAME_H, GAME_W, isTouch, minTouchLogical, prefersReducedMotion } from "../platform/device";
 import { loadProfile, saveProfile } from "../platform/storage";
 import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
 import { textStyleFor } from "../ui/hud/draw";
@@ -20,6 +20,8 @@ import {
   type Preset,
 } from "../ui/hub/hubModel";
 import { drawBarracksPanel, newBarracksUiState, type BarracksUiState } from "../ui/hub/barracksPanel";
+import { ForgeFx } from "../ui/hub/forgeFx";
+import { drawForgePanel, newForgeUiState, type ForgeUiState } from "../ui/hub/forgePanel";
 import type { HubContext, HubPanel } from "../ui/hub/panel";
 import { drawPrepPanel, type PrepState } from "../ui/hub/prepPanel";
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
@@ -42,11 +44,10 @@ export interface HubStartData {
 }
 
 /** The tabs with a button in the top bar, in order. `prep` opens from the map instead. */
-const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks"];
-
+const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks", "forge"];
 
 /**
- * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại tabs over one
+ * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại / Lò rèn tabs over one
  * panel. Picking an open stage on the map opens battle prep, whose "Vào trận" starts the
  * battle. Everything is rebuilt from the profile on each change and on resize.
  */
@@ -56,11 +57,15 @@ export class HubScene extends Phaser.Scene {
   private prep!: PrepState;
   private shop: ShopUiState = newShopUiState();
   private barracks: BarracksUiState = newBarracksUiState();
-  /** One panel per tab button; shop and barracks keep their UI state on the scene. */
+  private forge: ForgeUiState = newForgeUiState();
+  /** The forge's result effect: on the scene, so it outlives the panel's re-render. */
+  private forgeFx!: ForgeFx;
+  /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
   private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
     map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
     shop: (ctx) => drawShopPanel(ctx, this.shop),
     barracks: (ctx) => drawBarracksPanel(ctx, this.barracks),
+    forge: (ctx) => drawForgePanel(ctx, this.forge, this.forgeFx),
   };
   private layer?: Phaser.GameObjects.Container;
   private pending = false;
@@ -75,6 +80,7 @@ export class HubScene extends Phaser.Scene {
     this.pending = false;
     this.shop = newShopUiState();
     this.barracks = newBarracksUiState();
+    this.forge = newForgeUiState();
   }
 
   preload(): void {
@@ -98,6 +104,7 @@ export class HubScene extends Phaser.Scene {
       error: null,
       gearPage: 0,
     };
+    this.forgeFx = new ForgeFx(this, prefersReducedMotion());
     this.render();
 
     const onResize = (): void => {
@@ -112,6 +119,10 @@ export class HubScene extends Phaser.Scene {
     kb?.on("keydown-ENTER", () => {
       if (this.tab === "prep") this.startBattle(this.battleData());
     });
+  }
+
+  update(time: number): void {
+    this.forgeFx.update(time);
   }
 
   private get preset(): Preset {
@@ -133,6 +144,8 @@ export class HubScene extends Phaser.Scene {
     this.prep.error = null;
     this.shop.message = null;
     this.barracks.message = null;
+    this.forge.message = null;
+    this.forgeFx.clear();
     this.refresh();
   }
 
@@ -222,9 +235,11 @@ export class HubScene extends Phaser.Scene {
       );
     }
 
-    const tabW = 190;
-    const gap = 12;
-    const start = GAME_W / 2 - ((TAB_BUTTONS.length - 1) * (tabW + gap)) / 2;
+    // four tabs between the title button (and the dev profile tag) and the gold
+    const tabW = 158;
+    const gap = 10;
+    // nudged right of centre: the left side also holds the dev profile tag
+    const start = GAME_W / 2 + 16 - ((TAB_BUTTONS.length - 1) * (tabW + gap)) / 2;
     TAB_BUTTONS.forEach((tab, i) => {
       const active = this.tab === tab || (tab === "map" && this.tab === "prep");
       drawButton(this, layer, {

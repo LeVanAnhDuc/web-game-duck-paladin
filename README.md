@@ -2,6 +2,14 @@
 
 Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh hùng phá căn cứ địch. Chương 1 là Thánh Gióng. Chạy trên trình duyệt máy tính (bàn phím) và điện thoại nằm ngang (cảm ứng). Phaser 4 + TypeScript + Vite; luật chơi nằm ở `src/core/` và không phụ thuộc Phaser.
 
+## Features
+
+- Nhân vật ghép từ bộ phận có chuyển động riêng (đứng, đi, đánh); thiếu bảng bộ phận thì dùng hình toàn thân.
+- Hiệu ứng kỹ năng, đạn bay và tia lửa va chạm trong trận; giảm hạt 30% và không rung màn khi bật giảm chuyển động.
+- Lò rèn trong Hub: chọn món cần rèn và tối đa 5 nguyên liệu, xem tỷ lệ thành công và phí, rèn bằng búa trên đe với hiệu ứng thành công/thất bại.
+- Buff địa hình hiện rõ ở màn chuẩn bị, trên bản đồ, thanh trên của trận và Doanh trại: anh hùng và lính ★ hợp địa hình nào, mạnh thêm bao nhiêu.
+- Lính nhanh hơn ×1,6 và anh hùng ×2, cân bằng lại cả chương 1.
+
 ## Chạy thử
 
 Cần Node.js và pnpm 10.
@@ -56,6 +64,36 @@ pnpm art:import
 
 Xem trước bằng `pnpm art:preview`. Chi tiết quy ước hình: `docs/art/` và ADR-0002.
 
+### Bảng bộ phận (nhân vật chuyển động)
+
+Một nhân vật có thể thêm một bảng bộ phận do AI vẽ: `assets/incoming/parts/<id>_parts.png`, nền trắng, lưới 4 cột × 3 hàng ô vuông bằng nhau (Gemini trả 1152×864, mỗi ô 288×288). `pnpm art:import` cắt bảng, đóng gói thành atlas và sinh `rig.json` trong `public/art/parts/<id>/` (không sửa tay thư mục này). Mẫu bộ khung theo id, khai báo ở `src/art/rig/templates.ts`:
+
+| Mẫu | Dùng cho | Hàng 1 | Hàng 2 | Hàng 3 |
+| --- | --- | --- | --- | --- |
+| `humanoid` | mọi id còn lại | head · torso · accessory · weapon | upperArmFront · forearmFront · upperArmBack · forearmBack | thighFront · shinFront · thighBack · shinBack |
+| `quadruped` | `ngua_sat`, `voi_chin_nga`, `an_thuchien` | body · head · tail · accessory | frontUpperNear · frontLowerNear · frontUpperFar · frontLowerFar | backUpperNear · backLowerNear · backUpperFar · backLowerFar |
+| `chariot` | `an_chienxa` | horseBody · horseHead · chariotBody · wheel | driverTorso · driverHead · driverArm · weapon | horseLegFrontNear · horseLegFrontFar · horseLegBackNear · horseLegBackFar |
+
+Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có thể để trống. Bảng sai nhẹ chỉnh bằng file tùy chọn `assets/incoming/parts/<id>_rig.json`, mọi khóa đều không bắt buộc:
+
+```json
+{
+  "anchors": { "head": [0.5, 0.9] },
+  "keepWhite": ["torso"],
+  "cells": { "weapon": [3, 0] },
+  "rotate": { "forearmFront": -90 },
+  "scale": { "weapon": 1.2 }
+}
+```
+
+- `anchors`: điểm khớp của bộ phận, tỷ lệ 0..1 trên ảnh bộ phận.
+- `keepWhite`: bộ phận có vùng trắng kín là vải thật, đừng xóa như nền.
+- `cells`: bộ phận nằm ở ô khác chỗ mặc định, `[cột, hàng]` tính từ 0.
+- `rotate`: độ (−180…180) bộ phận bị vẽ xoay so với hợp đồng, rig xoay lại.
+- `scale`: hệ số kích thước (0,3…3) để khớp với hình toàn thân.
+
+Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo lỗi lúc nhập. Xem nhanh rig đang chạy ở chế độ dev: `/?riglab`.
+
 ## Kiểm thử
 
 ```bash
@@ -64,7 +102,7 @@ pnpm typecheck   # tsc --noEmit
 pnpm e2e         # Playwright smoke test
 ```
 
-`pnpm e2e` tự khởi động `pnpm dev` ở cổng 5410. Lần đầu cần tải trình duyệt: `pnpm exec playwright install chromium`. Smoke test chạy hai project: máy tính (Chrome 1280×720: tiêu đề → Hub → trận → tạm dừng → thắng → mở màn 2 → tải lại, cùng Cửa hàng và Doanh trại) và Pixel 7 nằm ngang (chạm ô lính).
+`pnpm e2e` tự khởi động `pnpm dev` ở cổng 5410. Lần đầu cần tải trình duyệt: `pnpm exec playwright install chromium`. Smoke test chạy hai project: máy tính (Chrome 1280×720: tiêu đề → Hub → trận → tạm dừng → thắng → mở màn 2 → tải lại, cùng Cửa hàng và Doanh trại; thêm Lò rèn với lần rèn thành công và thất bại ép bằng hook DEV, và dòng buff địa hình ở màn chuẩn bị) và Pixel 7 nằm ngang (chạm ô lính).
 
 `pnpm sim` chạy mô phỏng cân bằng (kết quả ở `docs/specs/chapter-1/balance-sim.md`).
 

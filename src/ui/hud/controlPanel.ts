@@ -127,6 +127,8 @@ export class ControlPanel {
   private readonly skillValue: Phaser.GameObjects.Text;
   private readonly chevrons: Phaser.GameObjects.Graphics;
   private readonly rowX0: number;
+  /** Centre of the unit energy bar, screen px (com_nam's rice flies there). */
+  readonly unitBarAt: { x: number; y: number };
   private readonly rowX1: number;
   private readonly pitch: number;
   private readonly visible: number;
@@ -184,6 +186,7 @@ export class ControlPanel {
     this.pitch = m.cellW + GAP;
     this.visible = Math.max(1, Math.floor((this.rowX1 - this.rowX0 + GAP) / this.pitch));
     this.unitBar = new Bar(scene, this.rowX0, barY, this.rowX1 - this.rowX0 - 40, barH, color.nghe);
+    this.unitBarAt = { x: this.rowX0 + (this.rowX1 - this.rowX0 - 40) / 2, y: barY + barH / 2 };
     add(this.unitBar.g);
     this.unitValue = add(
       scene.add.text(this.rowX1, barY + barH / 2, "", textStyleFor(scene, "display", 16, css.ngheHi, undefined, NUMBER_CSS_MIN)).setOrigin(1, 0.5),

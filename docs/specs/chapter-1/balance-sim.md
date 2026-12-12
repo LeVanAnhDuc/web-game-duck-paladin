@@ -1,7 +1,7 @@
 # Chương 1 · Mô phỏng cân bằng
 
 > **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-12 · chỉnh lại sau buổi duyệt của product owner (kinh tế + độ khó)
+> **Cập nhật:** 2026-12-12 · lần 3: lính/quái nhanh ×1,6, anh hùng ×2, cân bằng lại
 > **Chạy lại:** `pnpm sim` (100 seed mỗi ô, mỗi màn chạy ở một tiến trình con, ~5 phút) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
@@ -11,22 +11,22 @@ Cột Level là level của Gióng; lính có level riêng (bảng profile bên 
 
 | Màn | Địa hình | Level | Dễ | Thường | Khó | Hết giờ |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1s1 | village | 1 | 88% | 68% | 32% | 0 |
-| c1s2 | plain | 2 | 88% | 69% | 37% | 0 |
-| c1s3 | bamboo | 4 | 92% | 78% | 35% | 0 |
-| c1s4 | plain | 5 | 85% | 68% | 36% | 0 |
-| c1s5 | mountain | 5 | 93% | 79% | 44% | 0 |
-| c1s6 | village | 9 | 87% | 66% | 31% | 0 |
-| c1s7 | bamboo | 9 | 92% | 76% | 33% | 0 |
-| c1s8 | mountain | 12 | 87% | 70% | 32% | 0 |
-| c1s9 | plain | 14 | 95% | 72% | 27% | 0 |
-| c1s10 | mountain | 16 | 87% | 63% | 26% | 0 |
+| c1s1 | village | 1 | 86% | 67% | 28% | 0 |
+| c1s2 | plain | 2 | 86% | 70% | 34% | 0 |
+| c1s3 | bamboo | 4 | 87% | 74% | 33% | 0 |
+| c1s4 | plain | 5 | 92% | 68% | 28% | 0 |
+| c1s5 | mountain | 5 | 92% | 78% | 41% | 0 |
+| c1s6 | village | 9 | 90% | 66% | 34% | 0 |
+| c1s7 | bamboo | 9 | 89% | 77% | 34% | 0 |
+| c1s8 | mountain | 12 | 88% | 74% | 39% | 0 |
+| c1s9 | plain | 14 | 91% | 74% | 41% | 0 |
+| c1s10 | mountain | 16 | 90% | 68% | 26% | 0 |
 
 Mục tiêu (spec §2 và buổi duyệt của product owner), ở **mọi** màn: **Dễ 85–97%**, **Thường
 60–80%**, **Khó 25–50%**. Dễ không còn là thắng chắc, Khó thắng được. Test giữ mục tiêu đó:
 `src/sim/balance/stage-NN.test.ts`, seed 1…50 cho từng độ khó (20 seed nhảy 5 điểm một nấc, sai
 số chuẩn ~7 điểm, quá thô cho dải Dễ rộng 12 điểm). Mỗi màn một file để vitest chạy song song;
-cả `pnpm test` khoảng 87 s.
+cả `pnpm test` khoảng 55 s (trận ngắn hơn từ lần 3). `pnpm sim 50` cho đúng seed của test.
 
 Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thường 68–78%, Khó 0–8%.
 
@@ -69,6 +69,24 @@ Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao g
 
 ## Dữ liệu đã chỉnh
 
+### Lần 3 · nhanh hơn (product owner)
+
+Owner muốn trận nhanh hơn: lính và quái đi nhanh ×1,6, anh hùng ×2. Chỉ đổi dữ liệu, giữ thứ
+tự tốc độ tương đối; không thêm hệ số trong core.
+
+| Chỗ | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| `speed` mọi lính (`units.ts`) và quái (`enemies.ts`) | 35–95 | ×1,6 (56–152) | yêu cầu của owner; mọi giá trị ×1,6 ra số nguyên |
+| `speed` anh hùng (`heroes.ts`) | Gióng 60 · Sơn Tinh 50 | 120 · 100 | yêu cầu của owner (×2) |
+| `ENERGY.enemyRegenPerSec` | 10 | 11.75 | chỉ tăng tốc, tỷ lệ thắng nhảy lên Dễ 98–100%, Thường 96–100%, Khó 72–90% (50 seed): lính người chơi tới nhà địch nhanh hơn trong khi quái vẫn ra theo năng lượng mỗi giây. Rất nhạy: 11.5 → Thường 67–93%, 12 → 43–70%, 13 → 27–60% (30 seed) |
+| Bộ quái màn 4 | P5 + cung + phù thủy | P5 + cung + cung + phù thủy + khiên | Khó 51% ở 100 seed |
+| Bộ quái màn 5 | P6 | P5 (bỏ thú chiến) | Thường 82% ở 50 seed; thêm khiên/giáo/chiến xa lại làm *dễ* hơn (88–92%), thêm cung làm sập (40%) |
+| Bộ quái màn 6 | P6 + cung + khiên + phù thủy | P6 + cung + khiên | Dễ 98% ở 50 seed |
+
+Nhịp bước (`src/scenes/battle/rig`): pha bước tăng theo quãng đường thật nên chân không trượt
+ở tốc độ nào. Một chu kỳ bước của Gióng giờ là 0,60 s (stride 72 px / 120 px/s); lính bộ
+0,67–0,96 s, voi và thú chiến 1,4–1,5 s vì bước dài.
+
 ### Lần 2 · sau buổi duyệt của product owner
 
 | Chỗ | Trước | Sau | Vì sao |
@@ -95,7 +113,7 @@ trọng số. Bộ quái là núm chỉnh riêng từng màn, tìm bằng mô ph
 
 | Chỗ | Trước | Sau | Vì sao |
 | --- | --- | --- | --- |
-| `ENERGY.enemyRegenPerSec` | 7 | 10 | mức chung: ở 7, màn 3–10 thắng 100% |
+| `ENERGY.enemyRegenPerSec` | 7 | 10 | mức chung: ở 7, màn 3–10 thắng 100% (lần 3 lên 11.75) |
 | `an_cung` hp / atk | 50 / 14 | 45 / 12 | cung tầm 150 là quái nguy hiểm nhất với đội lính cận chiến rẻ |
 | Giá quái `an_khien` · `an_chienxa` · `an_phuthuy` · `an_thuchien` | 30 · 35 · 30 · 30 | 21 · 26 · 20 · 22 | giá theo √(hp × dps): đánh đông người thì lính rẻ lợi hơn, giá cũ làm màn có nhiều loại quái dễ hẳn đi |
 | Bộ quái từng màn | thêm dần 1 loại mỗi màn | bảng `POOLS` trong `stages.ts` | (lần 2 chỉnh lại màn 3–7 và 9) |

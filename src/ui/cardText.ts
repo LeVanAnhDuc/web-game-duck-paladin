@@ -29,7 +29,7 @@ function targetName(target: ModTarget): string {
 }
 
 /** "công lính giáo", "sức mạnh Nhổ tre", "máu nhà". */
-function effectName(m: Modifier): string {
+export function effectName(m: Modifier): string {
   return [t(`ui.card.stat.${m.stat}`), targetName(m.target)].filter((s) => s !== "").join(" ");
 }
 

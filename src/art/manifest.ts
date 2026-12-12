@@ -1,5 +1,12 @@
 import { content } from "../content";
-import { GENERATED_ART } from "./manifest.generated";
+import { GENERATED_ART, RIG_MANIFEST } from "./manifest.generated";
+
+/**
+ * Ids cut from an AI part sheet: template + per-part file, size and anchor. An id missing
+ * here has no parts and keeps its full-body art.
+ */
+export { RIG_MANIFEST };
+export type { GeneratedRig as RigEntry, GeneratedRigPart as RigPart } from "./manifest.generated";
 
 export type Facing = "left" | "right";
 

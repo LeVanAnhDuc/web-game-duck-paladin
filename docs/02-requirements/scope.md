@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chỉ phạm vi chương 1
-> **Cập nhật:** 2026-12-12 · commit —
+> **Cập nhật:** 2026-12-12 · FR-15, FR-21 đổi trạng thái; thêm FR-23, FR-24 (chapter-1-polish)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -34,11 +34,13 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-12 | Vàng: thưởng qua màn theo độ khó | US-03 | chưa |
 | FR-13 | Cửa hàng: mua anh hùng, skill chung, item | US-03 | chưa |
 | FR-14 | Lưu tiến trình trên máy, có phiên bản | US-01 | chưa |
-| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động | US-02 | chưa |
+| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động (rig chạy từ bảng bộ phận, ADR-0006; chương 1 đủ 20 id; chương 2+ còn chờ bảng AI) | US-02 | đang |
 | FR-16 | Bản đồ chương, màn hình chuẩn bị (anh hùng, skill, item, độ khó), kết quả | US-01 | chưa |
 | FR-17 | Phím tắt máy tính: 1–0 lính, J K L skill, Space skill riêng | US-02 | chưa |
 | FR-18 | Tùy chỉnh phím | US-02 | chưa |
 | FR-19 | Item trang bị cho anh hùng | US-03 | chưa |
 | FR-20 | Mở khóa lính chung bằng vàng; nâng level 1–20 cho lính và anh hùng bằng vàng | US-03 | chưa |
-| FR-21 | Cường hóa skill/item +0…+10, tỷ lệ thành công, ép tối đa 5 nguyên liệu | US-03 | chưa |
+| FR-21 | Cường hóa skill/item +0…+10, tỷ lệ thành công, ép tối đa 5 nguyên liệu (tab Lò rèn trong Hub) | US-03 | xong |
 | FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên | US-02 | chưa |
+| FR-23 | Hiệu ứng kỹ năng: đạn bay, tia lửa va chạm, giảm hạt 30% khi giảm chuyển động | US-02 | xong |
+| FR-24 | Hiện buff địa hình ở màn chuẩn bị, bản đồ, thanh trên của trận và Doanh trại | US-02 | xong |

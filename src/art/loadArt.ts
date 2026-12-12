@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { content } from "../content";
 import type { TerrainId } from "../core/types";
 import { farArtId } from "./importPlan";
-import { ART_MANIFEST, SCENERY_ART } from "./manifest";
+import { ART_MANIFEST, RIG_MANIFEST, SCENERY_ART } from "./manifest";
 import { placeholderSvg } from "./placeholder";
 import { terrainLayers } from "./terrain";
 import { alphaBounds } from "./trim";
@@ -33,13 +33,38 @@ export function artRequestFor(id: string): ArtRequest {
   return { kind: "placeholder", url: svgDataUrl(svg) };
 }
 
+/** Texture key of a rig's atlas (`public/art/parts/<id>/atlas.png`); its frames are part names. */
+export const rigAtlasKey = (id: string): string => `rig:${id}`;
+
+/** The atlas to load for `id`'s skeletal rig; empty when it has no part sheet. */
+export function rigPartRequests(id: string): Array<{ key: string; url: string }> {
+  const rig = RIG_MANIFEST[id];
+  if (!rig) return [];
+  return [{ key: rigAtlasKey(id), url: `${import.meta.env.BASE_URL}${rig.atlas}` }];
+}
+
+/**
+ * True once `id`'s atlas is loaded; adds a frame per part (named after it) the first time.
+ * A failed file leaves the unit on its full-body art.
+ */
+export function ensureRigFrames(scene: Phaser.Scene, id: string): boolean {
+  const rig = RIG_MANIFEST[id];
+  const key = rigAtlasKey(id);
+  if (!rig || !scene.textures.exists(key)) return false;
+  const tex = scene.textures.get(key);
+  for (const [part, p] of Object.entries(rig.parts)) if (!tex.has(part)) tex.add(part, 0, p.x, p.y, p.w, p.h);
+  return true;
+}
+
 /**
  * Queue the textures for `ids` on the scene's loader (call inside preload, or before
  * `scene.load.start()`). Texture key is `unit:<id>`. SVGs are rasterised at 256x256, PNGs
- * are loaded as-is. Ids already in the texture cache are skipped.
+ * are loaded as-is. Ids with a part sheet also get their rig atlas (`rig:<id>`); the
+ * full-body art is still loaded (it sizes the rig and is the fallback). Cached keys are skipped.
  */
 export function queueUnitArt(scene: Phaser.Scene, ids: string[]): void {
   for (const id of new Set(ids)) {
+    for (const r of rigPartRequests(id)) if (!scene.textures.exists(r.key)) scene.load.image(r.key, r.url);
     const key = unitTextureKey(id);
     if (scene.textures.exists(key)) continue;
     const req = artRequestFor(id);
