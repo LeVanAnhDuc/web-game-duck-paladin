@@ -10,24 +10,40 @@ export interface LocalSaveStorage extends SaveStorage {
   available: boolean;
 }
 
-/** localStorage-backed save. Never throws: when storage is blocked, load gives null and save is a no-op. */
+/**
+ * In-memory copy per key, used only once localStorage proved unusable, so the session
+ * keeps its progress (the hub re-reads the save after every battle).
+ */
+const sessionMemory = new Map<string, string>();
+
+/** Forgets the in-memory fallback saves (tests). */
+export function resetSessionProfile(): void {
+  sessionMemory.clear();
+}
+
+/** localStorage-backed save. Never throws: when storage is blocked it falls back to this session's memory. */
 export function localSaveStorage(key: string = SAVE_KEY): LocalSaveStorage {
   const self: LocalSaveStorage = {
     available: true,
     load(): string | null {
+      if (!self.available) return sessionMemory.get(key) ?? null;
       try {
         return window.localStorage.getItem(key);
       } catch {
         self.available = false;
-        return null;
+        return sessionMemory.get(key) ?? null;
       }
     },
     save(data: string): void {
-      try {
-        window.localStorage.setItem(key, data);
-      } catch {
-        self.available = false;
+      if (self.available) {
+        try {
+          window.localStorage.setItem(key, data);
+          return;
+        } catch {
+          self.available = false;
+        }
       }
+      sessionMemory.set(key, data);
     },
   };
   try {

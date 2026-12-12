@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { content } from "../content";
 import { newProfile } from "../core/profile";
 import { serialize } from "../core/save";
-import { loadProfile, localSaveStorage, saveProfile } from "./storage";
+import { loadProfile, localSaveStorage, resetSessionProfile, saveProfile } from "./storage";
 
 function fakeStorage(blocked = false): { data: Map<string, string>; api: Storage } {
   const data = new Map<string, string>();
@@ -20,6 +20,7 @@ function fakeStorage(blocked = false): { data: Map<string, string>; api: Storage
 }
 
 afterEach(() => {
+  resetSessionProfile();
   vi.unstubAllGlobals();
 });
 
@@ -38,8 +39,9 @@ describe("localSaveStorage", () => {
     vi.stubGlobal("window", { localStorage: f.api });
     const s = localSaveStorage("k");
     expect(s.available).toBe(false);
-    expect(() => s.save("x")).not.toThrow();
     expect(s.load()).toBeNull();
+    expect(() => s.save("x")).not.toThrow();
+    expect(s.load()).toBe("x");
   });
 
   it("does not throw when window.localStorage getter itself throws", () => {
@@ -107,5 +109,27 @@ describe("loadProfile", () => {
     saveProfile(p);
     expect(f.data.get("duck-paladin.save")).toBe(serialize(p));
     expect(loadProfile(content).status).toBe("ok");
+  });
+});
+
+describe("blocked localStorage", () => {
+  it("keeps the latest saved profile in memory so a re-read sees it", () => {
+    const f = fakeStorage(true);
+    vi.stubGlobal("window", { localStorage: f.api });
+    const p = { ...newProfile(content), gold: 777 };
+    saveProfile(p);
+    const r = loadProfile(content);
+    expect(r.profile.gold).toBe(777);
+    expect(r.status).toBe("ok");
+    saveProfile({ ...p, gold: 5 });
+    expect(loadProfile(content).profile.gold).toBe(5);
+  });
+
+  it("does not shadow a working localStorage", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    saveProfile({ ...newProfile(content), gold: 9 });
+    f.data.set("duck-paladin.save", serialize({ ...newProfile(content), gold: 42 }));
+    expect(loadProfile(content).profile.gold).toBe(42);
   });
 });
