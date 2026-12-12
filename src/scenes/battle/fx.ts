@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
+import { prefersReducedMotion } from "../../platform/device";
 
 const { color, stroke } = TOKENS;
 
@@ -55,9 +56,9 @@ export function dust(scene: Phaser.Scene, x: number, y: number, reduced: boolean
   }
 }
 
-/** Short white flash on a base that was hit. */
+/** Short white flash on a base that was hit; none under reduced motion (the hp bar still drops). */
 export function flash(scene: Phaser.Scene, target: Phaser.GameObjects.Image | undefined): void {
-  if (!target) return;
+  if (!target || prefersReducedMotion()) return;
   target.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
   scene.time.delayedCall(FLASH_MS, () => target.clearTint());
 }

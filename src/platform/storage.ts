@@ -83,3 +83,18 @@ export function loadProfile(
 export function saveProfile(p: Profile, storage: SaveStorage = localSaveStorage()): void {
   storage.save(serialize(p));
 }
+
+/** Where "Xóa dữ liệu" keeps the last save, apart from the corrupt / tooNew backups. */
+export const RESET_BACKUP_KEY = `${SAVE_KEY}.backup.reset`;
+
+/**
+ * Copies the raw stored save to RESET_BACKUP_KEY before a reset overwrites it (that key
+ * only: the `.backup` of an unreadable save is never touched). Nothing stored, nothing copied.
+ */
+export function backupBeforeReset(
+  storage: SaveStorage = localSaveStorage(),
+  backup: SaveStorage = localSaveStorage(RESET_BACKUP_KEY),
+): void {
+  const raw = storage.load();
+  if (raw !== null) backup.save(raw);
+}

@@ -30,7 +30,7 @@ export function presetStageNodes(preset: Preset, saved: Profile, c: ContentIndex
 }
 
 /** The Hub's views. `prep` has no tab button: picking a stage on the map opens it. */
-export const hubTabs = ["map", "shop", "barracks", "forge", "prep"] as const;
+export const hubTabs = ["map", "shop", "barracks", "forge", "settings", "prep"] as const;
 export type HubTab = (typeof hubTabs)[number];
 
 const chapterStage = (c: ContentIndex, chapter: number, index: number): StageDef | undefined =>

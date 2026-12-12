@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isCompactScale, minFontFor, minTouchFor } from "./device";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isCompactScale, minFontFor, minTouchFor, motionPreference, prefersReducedMotion, setMotionPreference } from "./device";
 
 describe("minFontFor", () => {
   it("is the CSS floor at 1:1 and below it when the canvas is enlarged", () => {
@@ -40,5 +40,32 @@ describe("minTouchFor", () => {
     expect(minTouchFor(0)).toBe(44);
     expect(minTouchFor(Number.NaN)).toBe(44);
     expect(minTouchFor(-1)).toBe(44);
+  });
+});
+
+describe("prefersReducedMotion", () => {
+  const device = (reduce: boolean): void => {
+    vi.stubGlobal("window", { matchMedia: (q: string) => ({ matches: reduce && q.includes("reduce") }) });
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setMotionPreference("auto");
+  });
+
+  it("follows the device under auto (the default)", () => {
+    expect(motionPreference()).toBe("auto");
+    device(true);
+    expect(prefersReducedMotion()).toBe(true);
+    device(false);
+    expect(prefersReducedMotion()).toBe(false);
+  });
+
+  it("the player's choice overrides the device both ways", () => {
+    device(false);
+    setMotionPreference("on");
+    expect(prefersReducedMotion()).toBe(true);
+    device(true);
+    setMotionPreference("off");
+    expect(prefersReducedMotion()).toBe(false);
   });
 });

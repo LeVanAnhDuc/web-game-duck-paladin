@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-12 · đóng đợt chapter-1-polish
+> **Cập nhật:** 2026-12-12 · đóng đợt settings-drops-river
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -25,6 +25,8 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 **Kế hoạch 2/4 (trận đánh chơi được trên Phaser) đã xong:** màn tiêu đề → Hub (bản đồ mở màn lần lượt, chuẩn bị trận, Cửa hàng, Doanh trại) → trận đánh + HUD (cảm ứng và bàn phím) → chọn thẻ giữa trận → bảng kết quả → về Hub. Có smoke e2e Playwright (`pnpm e2e`, cổng 5410: máy tính 1280×720 + Pixel 7 nằm ngang) và hướng dẫn chạy trong `README.md`.
 
 **Đợt hoàn thiện chương 1 (`docs/specs/chapter-1-polish/plan.md`) đã xong** trên nhánh `feat/chapter-1-polish`: rig chạy từ bảng bộ phận (ADR-0006), hiệu ứng kỹ năng và đạn, lính ×1,6 và anh hùng ×2 tốc độ kèm cân bằng lại (`balance-sim.md` "Lần 3"), hiện buff địa hình, và lò rèn (FR-21) có e2e. Chưa có việc dang dở của đợt này.
+
+**Đợt 4 (`docs/specs/settings-drops-river/`) đã xong** trên nhánh `feat/settings-drops-river`: tab Cài đặt (FR-25, save lên v2), hiện đồ rơi của trùm (FR-22), địa hình Sông ở màn 1-6 (FR-26). Chưa push, chờ gộp cùng nhánh thẻ hồi năng lượng/hồi chiêu đang làm song song.
 
 **Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 
@@ -49,3 +51,6 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Lò rèn, giảm chuyển động | Chưa ai nhìn bằng mắt hiệu ứng rèn khi bật `prefers-reduced-motion` (vết nứt đứng yên, không rung, hạt giảm 30%) | Đã có test cho số hạt và độ rung; chỉ thiếu bước kiểm bằng mắt | Trước khi phát hành bản có lò rèn |
 | Tải atlas rig ở Hub (`src/scenes/HubScene.ts`, `src/art/loadArt.ts`) | Hub nạp sẵn atlas rig của mọi anh hùng và lính (khoảng 4–5 MB) dù Hub không vẽ rig | Lần vào trận sau đó dùng lại bộ nhớ đệm; tách tùy chọn "không rig" là thay đổi nhỏ nhưng chạm luồng nạp hình | Khi đo thấy lần vào Hub đầu tiên trên điện thoại chậm |
 | Cân bằng lần 3 | Một số mức thắng nằm sát mép dải mục tiêu (Dễ 85–97% · Thường 60–80% · Khó 25–50%) | Dữ liệu bot đơn giản vẫn dao động quanh mép; chỉnh thêm là đuổi theo nhiễu | Khi chơi thử cho số thật, chỉnh theo số thật thay vì bot (xem `balance-sim.md` "Lần 3") |
+| `settings.volume` (`src/core/settings.ts`) | Save vẫn giữ trường âm lượng dù game chưa có âm thanh và Cài đặt không hiện nó | Khi có âm thanh thì không phải nâng phiên bản save lần nữa | Khi thêm âm thanh: hiện thanh âm lượng, hoặc bỏ trường bằng một migration nếu quyết không làm âm thanh |
+| Địa hình Sông (`src/content/chapter1/stages.ts`) | Chỉ một màn (1-6) ở Sông, và chưa anh hùng nào hợp Sông nên Sông chưa có buff | Giữ nguyên cân bằng chương 1 (đổi từ Làng, cũng không ai hợp); anh hùng hợp Sông thuộc chương 2+ | Khi làm chương có anh hùng thủy chiến: gán `affinity: "river"` và thêm màn Sông |
+| Bè tre (`src/art/terrain.ts`) | Trên màn hình chỉ thấy khoảng 36 px trên cùng của dải đất (phần dưới bị thanh điều khiển che), nên bè tre mỏng, nước dưới bè ít thấy | Đổi chiều cao dải đất là đụng bố cục trận của mọi địa hình | Khi có ảnh nền AI cho sông hoặc khi chỉnh lại bố cục HUD |

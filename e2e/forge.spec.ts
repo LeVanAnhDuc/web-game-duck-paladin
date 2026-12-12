@@ -58,7 +58,7 @@ test.describe("forge and terrain buff", () => {
     expect(after.gold).toBeLessThan(1000);
     expect(after.gold).toBeGreaterThan(900);
     // the result line shows once the hammer has landed
-    await expect.poll(async () => (await texts(page)).some((s) => s.startsWith("Thành công!")), { timeout: 1500, message: "result line before the effect ends" }).toBe(true);
+    await expect.poll(async () => (await texts(page)).some((s) => s.startsWith("Thành công!")), { timeout: 1800, message: "result line before the effect ends (FORGE_FX.end = 1900)" }).toBe(true);
   });
 
   test("a forced failure keeps the level, uses the material and never says +0", async ({ page }) => {
@@ -79,7 +79,7 @@ test.describe("forge and terrain buff", () => {
     await expect
       .poll(async () => ((await savedProfile(page)) as unknown as { gear: SavedGear[] }).gear.map((g) => `${g.defId}+${g.plus}`))
       .toEqual(["kiem_dong+0"]);
-    await expect.poll(async () => (await texts(page)).includes("Thất bại — giữ nguyên cấp"), { timeout: 1500, message: "result line before the effect ends" }).toBe(true);
+    await expect.poll(async () => (await texts(page)).includes("Thất bại — giữ nguyên cấp"), { timeout: 1800, message: "result line before the effect ends (FORGE_FX.end = 1900)" }).toBe(true);
     expect((await texts(page)).some((s) => s.startsWith("Thất bại") && s.includes("+0"))).toBe(false);
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import type { TerrainId } from "../core/types";
-import { terrainLayers } from "./terrain";
+import { groundUnderToken, terrainLayers } from "./terrain";
 import { TOKENS } from "./tokens";
 
 const ALL: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
@@ -70,6 +70,24 @@ describe("terrainLayers", () => {
     const g = terrainLayers("village").ground;
     const xs = [...g.matchAll(/<circle cx="(-?\d+)"/g)].map((m) => Number(m[1]));
     expect(xs.some((x) => x < 0 || x > 2048)).toBe(true);
+  });
+
+  it("river ground is a bamboo raft on water: raft top on the walkable line, lashings tile across the seam", () => {
+    const g = terrainLayers("river").ground;
+    expect(g).toContain('data-raft="bamboo"');
+    expect(g).toContain(TOKENS.css.chamHi); // water
+    expect(g).toContain(TOKENS.css.nghe); // bamboo
+    const ropes = [...g.matchAll(/<rect x="(\d+)" y="\d+" width="8"/g)].map((m) => Number(m[1]) + 4);
+    expect(ropes.length).toBe(16);
+    expect(ropes.every((x, i) => i === 0 || x - ropes[i - 1]! === 128)).toBe(true);
+    expect(2048 - ropes[ropes.length - 1]! + ropes[0]!).toBe(128);
+    // no grass on a raft
+    expect(g).not.toContain(TOKENS.css.lucLo);
+  });
+
+  it("fills under the strip with water on the river, earth elsewhere", () => {
+    expect(groundUnderToken("river")).toBe("cham");
+    expect(groundUnderToken("village")).toBe("goLo");
   });
 
   it("is deterministic", () => {

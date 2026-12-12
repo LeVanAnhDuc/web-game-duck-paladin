@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENHANCE, ITEM_SLOTS, LEVEL, SKILL_SLOTS } from "./balance";
 import { newProfile, type Profile } from "./profile";
-import { parseSave, serialize } from "./save";
+import { MIGRATIONS, parseSave, serialize } from "./save";
 import { testContent as c } from "./testFixtures";
 
 /** A populated profile that is valid against the fixture content. */
@@ -56,8 +56,8 @@ describe("parseSave basics", () => {
 
   it.each([
     ["version 99", '{"version":99}'],
-    ["unreadable v2", '{"version":2,"gold":5}'],
-    ["v1-shaped v2", JSON.stringify({ ...sample(), version: 2 })],
+    ["unreadable v3", '{"version":3,"gold":5}'],
+    ["v2-shaped v3", JSON.stringify({ ...sample(), version: 3 })],
   ])(
     "reports a save from a newer game version (%s) as tooNew, not corrupt",
     (_name, raw) => {
@@ -187,6 +187,24 @@ describe("parseSave range checks", () => {
     expect(r.status).toBe("migrated");
   });
 
+  it.each([["missing", undefined], ["unknown word", "sometimes"], ["a number", 1]])(
+    "repairs a reduced-motion choice that is %s to auto",
+    (_name, v) => {
+      const r = mutated((p) => {
+        if (v === undefined) delete p.settings.reducedMotion;
+        else p.settings.reducedMotion = v;
+      });
+      expect(r.profile.settings.reducedMotion).toBe("auto");
+      expect(r.status).toBe("migrated");
+    },
+  );
+
+  it("keeps a valid reduced-motion choice", () => {
+    const r = mutated((p) => (p.settings.reducedMotion = "off"));
+    expect(r.status).toBe("ok");
+    expect(r.profile.settings.reducedMotion).toBe("off");
+  });
+
   it("clamps negative nextUid", () => {
     const r = mutated((p) => (p.nextUid = -4));
     expect(r.profile.nextUid).toBe(3);
@@ -271,5 +289,43 @@ describe("parseSave gifts and uids", () => {
     const r = mutated((p) => (p.gear[1].uid = "g1"));
     expect(r.status).toBe("migrated");
     expect(r.profile.gear).toHaveLength(1);
+  });
+});
+
+describe("v1 -> v2 migration (settings.reducedMotion)", () => {
+  /** A save exactly as version 1 wrote it: settings held only the volume. */
+  const v1 = (): Record<string, unknown> => {
+    const p = structuredClone(sample()) as unknown as Record<string, any>;
+    p.version = 1;
+    p.settings = { volume: 0.4 };
+    return p;
+  };
+
+  it("upgrades a v1 save, keeps all progress and the volume, and follows the device for motion", () => {
+    const r = parseObj(v1());
+    expect(r.status).toBe("migrated");
+    expect(r.profile).toEqual({ ...sample(), settings: { volume: 0.4, reducedMotion: "auto" } });
+    expect(r.profile.version).toBe(2);
+  });
+
+  it("the upgrade step itself is pure and only touches version and settings", () => {
+    const old = v1();
+    const copy = structuredClone(old);
+    const out = MIGRATIONS[1]!(old) as Record<string, any>;
+    expect(old).toEqual(copy);
+    expect(out.version).toBe(2);
+    expect(out.settings).toEqual({ volume: 0.4, reducedMotion: "auto" });
+    expect({ ...out, version: 1, settings: copy.settings }).toEqual(copy);
+  });
+
+  it("a migrated save reads back as ok", () => {
+    const once = parseObj(v1()).profile;
+    expect(parseSave(serialize(once), c).status).toBe("ok");
+  });
+
+  it("a v1 save with no settings object stays corrupt", () => {
+    const old = v1();
+    delete old.settings;
+    expect(parseObj(old).status).toBe("corrupt");
   });
 });

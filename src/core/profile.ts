@@ -9,6 +9,7 @@ import {
 import type { RosterEntry } from "./battle/state";
 import type { Rng } from "./rng";
 import { levelPrice } from "./stats";
+import type { Settings } from "./settings";
 import type { ContentIndex, Difficulty, StageDef } from "./types";
 
 export interface GearInstance {
@@ -25,7 +26,7 @@ export interface HeroLoadout {
 }
 
 export interface Profile {
-  version: 1;
+  version: 2;
   gold: number;
   heroes: Record<string, { level: number }>;
   units: Record<string, { level: number }>;
@@ -33,7 +34,7 @@ export interface Profile {
   loadouts: Record<string, HeroLoadout>;
   cards: Record<string, number>;
   stages: Record<string, Difficulty>;
-  settings: { volume: number };
+  settings: Settings;
   nextUid: number;
 }
 
@@ -65,7 +66,7 @@ function grantHero(p: Profile, c: ContentIndex, heroId: string): void {
 
 export function newProfile(content: ContentIndex): Profile {
   const p: Profile = {
-    version: 1,
+    version: 2,
     gold: 0,
     heroes: {},
     units: {},
@@ -73,7 +74,8 @@ export function newProfile(content: ContentIndex): Profile {
     loadouts: {},
     cards: {},
     stages: {},
-    settings: { volume: 1 },
+    // the same values as defaultSettings() (settings.ts imports this module)
+    settings: { volume: 1, reducedMotion: "auto" },
     nextUid: 1,
   };
   for (const id of content.giftHeroIds) grantHero(p, content, id);

@@ -9,6 +9,9 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 - Lò rèn trong Hub: chọn món cần rèn và tối đa 5 nguyên liệu, xem tỷ lệ thành công và phí, rèn bằng búa trên đe với hiệu ứng thành công/thất bại.
 - Buff địa hình hiện rõ ở màn chuẩn bị, trên bản đồ, thanh trên của trận và Doanh trại: anh hùng và lính ★ hợp địa hình nào, mạnh thêm bao nhiêu.
 - Lính nhanh hơn ×1,6 và anh hùng ×2, cân bằng lại cả chương 1.
+- Tab Cài đặt trong Hub: giảm chuyển động (theo máy / bật / tắt, lưu trong save), danh sách phím, và xóa dữ liệu có bước xác nhận ngay trong game.
+- Màn trùm cho biết trùm có thể rơi gì; thắng thì bảng kết quả hiện món rơi, cấp cường hóa và dấu "Mới!" nếu chưa có.
+- Địa hình Sông: lính đứng trên bè tre nổi trên nước; màn 1-6 đánh ở Sông.
 
 ## Chạy thử
 

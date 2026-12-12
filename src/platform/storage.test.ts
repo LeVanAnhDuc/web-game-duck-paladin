@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { content } from "../content";
 import { newProfile } from "../core/profile";
 import { serialize } from "../core/save";
-import { loadProfile, localSaveStorage, resetSessionProfile, saveProfile } from "./storage";
+import { backupBeforeReset, loadProfile, localSaveStorage, RESET_BACKUP_KEY, resetSessionProfile, SAVE_KEY, saveProfile } from "./storage";
 
 function fakeStorage(blocked = false): { data: Map<string, string>; api: Storage } {
   const data = new Map<string, string>();
@@ -131,5 +131,26 @@ describe("blocked localStorage", () => {
     saveProfile({ ...newProfile(content), gold: 9 });
     f.data.set("duck-paladin.save", serialize({ ...newProfile(content), gold: 42 }));
     expect(loadProfile(content).profile.gold).toBe(42);
+  });
+});
+
+describe("backupBeforeReset", () => {
+  it("copies the raw save to the reset backup, overwriting only that key", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    f.data.set(SAVE_KEY, "current");
+    f.data.set(`${SAVE_KEY}.backup`, "unreadable-old");
+    f.data.set(RESET_BACKUP_KEY, "older-reset");
+    backupBeforeReset();
+    expect(f.data.get(RESET_BACKUP_KEY)).toBe("current");
+    expect(f.data.get(`${SAVE_KEY}.backup`)).toBe("unreadable-old");
+    expect(f.data.get(SAVE_KEY)).toBe("current");
+  });
+
+  it("writes nothing when there is no save", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    backupBeforeReset();
+    expect(f.data.has(RESET_BACKUP_KEY)).toBe(false);
   });
 });

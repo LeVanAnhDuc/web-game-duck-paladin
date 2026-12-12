@@ -80,6 +80,30 @@ describe("mapTerrainBuff (chapter map)", () => {
 
   it("is null on a terrain no hero favours", () => {
     expect(mapTerrainBuff(content, "village")).toBeNull();
+    expect(mapTerrainBuff(content, "river")).toBeNull();
+  });
+});
+
+describe("river (Sông)", () => {
+  /** Chapter 1 has no river hero; a later chapter's hero (data only) must be named the same way. */
+  const withRiverHero = {
+    ...content,
+    heroes: { ...content.heroes, giong: { ...content.heroes["giong"]!, affinity: "river" as const } },
+  };
+
+  it("chapter 1: no hero is buffed on the river, and every text says so", () => {
+    expect(terrainHeroIds(content, "river")).toEqual([]);
+    expect(terrainBuff(content, "river", "giong").active).toBe(false);
+    expect(describeTerrainBuff(content, "river", "giong", ["giong"])).toBe("Không có buff địa hình ở màn này");
+    expect(heroTerrainBuffLabel(content.heroes["giong"]!, "river")).toBeNull();
+  });
+
+  it("a river hero gets the same lines as any other terrain", () => {
+    expect(describeTerrainBuff(withRiverHero, "river", "giong", ["giong"])).toBe(
+      `Sông: Thánh Gióng +${PCT}% máu, +${PCT}% công · Lính ★ (Ngựa sắt, Đội tre) +${PCT}% máu, +${PCT}% công`,
+    );
+    expect(mapTerrainBuff(withRiverHero, "river")).toBe(`★ Thánh Gióng +${PCT}% máu, công`);
+    expect(favouredTerrainLabel(withRiverHero, "ngua_sat")).toBe(`Mạnh hơn ở Sông: +${PCT}% máu, công`);
   });
 });
 

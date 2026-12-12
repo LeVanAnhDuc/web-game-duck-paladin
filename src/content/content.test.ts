@@ -36,8 +36,10 @@ describe("chapter 1 content: counts", () => {
     expect(content.heroes.sontinh?.price).toBeGreaterThan(0);
     expect(content.stages.map((s) => s.terrain)).toEqual([
       "village", "plain", "bamboo", "plain", "mountain",
-      "village", "bamboo", "mountain", "plain", "mountain",
+      "river", "bamboo", "mountain", "plain", "mountain",
     ]);
+    // the river stage swapped a village one: no chapter 1 hero favours either, so no buff moved
+    expect(Object.values(content.heroes).some((h) => h.affinity === "village" || h.affinity === "river")).toBe(false);
     const last = content.stages[9];
     expect(last?.boss).toBe(true);
     expect(last?.bossId).toBe("an_tuong");

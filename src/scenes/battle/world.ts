@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { SCENERY_KEYS, trimmedFrame } from "../../art/loadArt";
 import { TOKENS } from "../../art/tokens";
-import { WALKABLE_Y } from "../../art/terrain";
+import { groundUnderToken, WALKABLE_Y } from "../../art/terrain";
 import type { StageDef } from "../../core/types";
 import { GAME_H, GAME_W } from "../../platform/device";
 import { flash, shatter } from "./fx";
@@ -106,7 +106,7 @@ export class BattleWorld {
     const top = GROUND_Y - WALKABLE_Y;
     // under the strip, down to the screen edge (the HUD panel covers most of it)
     this.scene.add
-      .rectangle(this.bounds.x, top + h - 2, this.bounds.width, GAME_H - (top + h) + 2, color.goLo)
+      .rectangle(this.bounds.x, top + h - 2, this.bounds.width, GAME_H - (top + h) + 2, color[groundUnderToken(this.stage.terrain)])
       .setOrigin(0, 0)
       .setDepth(DEPTH.ground);
     const tiles = farTiles({ tileW: w, viewW: GAME_W, worldW: this.bounds.width, worldX0: this.bounds.x, factor: 1, mirror: false });

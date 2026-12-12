@@ -1,9 +1,11 @@
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
+import { dropTable } from "../../core/drops";
 import type { Profile } from "../../core/profile";
 import type { Difficulty } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
+import { describeDropPool } from "../dropText";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
@@ -294,6 +296,34 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     layer.add(u);
   });
   const startH = Math.max(76, mt);
+  // boss stage: what winning can drop, from core's drop table, between difficulty and start
+  const pool = dropTable(stage);
+  const poolText = describeDropPool(stage);
+  if (pool && poolText) {
+    const px = colA + 2 * 162 + 150 + 24;
+    const pw = area.x + area.w - 28 - 300 - 20 - px;
+    // on a phone the hint line above sits lower, so the plate starts nearer the buttons
+    const top = rowY - btnH / 2 - (compact ? 14 : 30);
+    const bottom = rowY + Math.max(btnH, mt) / 2 + 6;
+    const box = s.add.graphics();
+    cellPlate(box, px, top, pw, bottom - top, color.ngheHi, null);
+    layer.add(box);
+    const title = s.add.text(px + 12, top + 8, t("ui.drops.title"), textStyleFor(s, "display", 18, css.sonLo)).setOrigin(0, 0);
+    layer.add(clampText(title, pw - 24, 1));
+    let ty = title.y + title.height + 2;
+    if (!compact) {
+      // one small icon per piece in the pool, in table order
+      const icon = 22;
+      const step = Math.min(icon + 4, (pw - 24) / pool.entries.length);
+      pool.entries.forEach((e, i) => {
+        const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * step, ty + icon / 2, icon);
+        if (img) layer.add(img);
+      });
+      ty += icon + 2;
+    }
+    const line = s.add.text(px + 12, ty, poolText, textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0);
+    layer.add(clampText(line, pw - 24, 2));
+  }
   drawButton(s, layer, {
     x: area.x + area.w - 28 - 150,
     y: rowY,

@@ -3,7 +3,7 @@ import { svgDataUrl, trimmedFrame, unitTextureKey } from "../../art/loadArt";
 import { iconSvg } from "../../art/icons";
 import { TOKENS } from "../../art/tokens";
 import type { SkillSlot } from "../../core/battle/skills";
-import { GAME_H, GAME_W } from "../../platform/device";
+import { GAME_H, GAME_W, prefersReducedMotion } from "../../platform/device";
 import type { InputMapper } from "../../scenes/battle/input";
 import { PANEL_H } from "../../scenes/battle/layout";
 import { Bar, fontPx, greyFilter, keyBadge, NUMBER_CSS_MIN, textStyle, textStyleFor } from "./draw";
@@ -496,6 +496,8 @@ export class ControlPanel {
 
   /** The 2 px / 80 ms press of MASTER §7. */
   private press(target: Phaser.GameObjects.Container, y: number): void {
+    // reduced motion: the command still fires, the cell just does not dip
+    if (prefersReducedMotion()) return;
     this.scene.tweens.add({ targets: target, y: y + 2, duration: 80, yoyo: true, onComplete: () => (target.y = y) });
   }
 }

@@ -3,7 +3,7 @@ import { queueUnitArt, trimmedFrame, unitTextureKey } from "../art/loadArt";
 import { TOKENS } from "../art/tokens";
 import { content } from "../content";
 import { t } from "../i18n";
-import { GAME_H, GAME_W, isTouch, minTouchLogical } from "../platform/device";
+import { GAME_H, GAME_W, isTouch, minTouchLogical, setMotionPreference } from "../platform/device";
 import { loadProfile, localSaveStorage, type LoadedProfile } from "../platform/storage";
 import { textStyleFor } from "../ui/hud/draw";
 import { drawButton, drawHint, drawPanel } from "../ui/launcher";
@@ -33,6 +33,8 @@ export class LauncherScene extends Phaser.Scene {
     const probe = localSaveStorage();
     this.storageAvailable = probe.available;
     this.loaded = loadProfile(content, probe);
+    // the saved reduced-motion choice holds from the title screen on
+    setMotionPreference(this.loaded.profile.settings.reducedMotion);
     if (!import.meta.env.DEV) this.registry.set(HUB_REGISTRY.preset, "save");
     this.layer = undefined;
 
