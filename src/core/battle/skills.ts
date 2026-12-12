@@ -1,0 +1,94 @@
+import { trySpend, addEnergy } from "../energy";
+import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
+import { dealDamage } from "./combat";
+import { advanceMissions } from "./missions";
+import { addCombatant, type BattleState } from "./state";
+
+export type SkillSlot = 0 | 1 | 2 | "sig";
+
+/** Power multiplier: 1 + plus * plusPct + every `power` modifier targeting this skill. */
+export function skillPower(def: SkillDef, plus: number, mods: Modifier[]): number {
+  let bonus = 0;
+  for (const m of mods) {
+    if (m.stat !== "power" || typeof m.target !== "object") continue;
+    if ("skillId" in m.target && m.target.skillId === def.id) bonus += m.pct;
+  }
+  return 1 + plus * def.plusPct + bonus;
+}
+
+function damageFoes(s: BattleState, centre: number, radius: number, amount: number): void {
+  for (const u of s.units) {
+    if (u.side !== "enemy" || u.hp <= 0) continue;
+    if (Math.abs(u.x - centre) <= radius) dealDamage(u, amount);
+  }
+}
+
+function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: number): void {
+  const heroX = s.hero.x;
+  // walls are stationary blockers: buffs and heals go to units, not to them
+  const allies = s.units.filter((u) => u.side === "player" && u.hp > 0 && !u.stationary);
+  switch (e.kind) {
+    case "damage":
+      damageFoes(s, heroX + e.offset, e.radius, e.amount * power);
+      return;
+    case "heal":
+      for (const u of allies) u.hp = Math.min(u.maxHp, u.hp + e.amount * power);
+      return;
+    case "shield":
+      for (const u of allies) {
+        u.shield = e.amount * power;
+        u.shieldMs = e.durationMs;
+      }
+      return;
+    case "unitEnergy":
+      addEnergy(s.energy.unit, e.amount * power);
+      return;
+    case "haste":
+      for (const u of allies) {
+        if (u.isHero) continue;
+        u.hastePct = e.pct * power;
+        u.hasteMs = e.durationMs;
+      }
+      return;
+    case "wall": {
+      const hp = e.hp * power;
+      // a synthetic unit definition: the wall is not content, only a blocker
+      const def: UnitDef = {
+        id: skillId,
+        side: "player",
+        unitClass: "shield",
+        cost: 0,
+        cooldownMs: 0,
+        stats: { hp, atk: 0, atkIntervalMs: 1000, range: 0, speed: 0, size: 1 },
+      };
+      const wall = addCombatant(s, "player", def, def.stats, heroX);
+      wall.stationary = true;
+      wall.lifeMs = e.durationMs;
+      damageFoes(s, heroX, e.radius, e.damage * power);
+      return;
+    }
+  }
+}
+
+/**
+ * Casts the skill in a slot (or the signature) at the hero's current x. Costs skill energy
+ * and starts the skill's own cooldown. False if the slot is empty, cooling down or unaffordable.
+ */
+export function castSkill(s: BattleState, slot: SkillSlot): boolean {
+  const entry =
+    slot === "sig" ? { def: s.cfg.skills.signature, plus: 0 } : s.cfg.skills.slots[slot];
+  if (!entry) return false;
+  const { def, plus } = entry;
+  if ((s.cooldowns.skills[def.id] ?? 0) > 0) return false;
+  if (!trySpend(s.energy.skill, def.cost)) return false;
+  s.cooldowns.skills[def.id] = def.cooldownMs;
+
+  const power = skillPower(def, plus, s.cfg.mods);
+  const repeats = s.cfg.specials.some((b) => b.kind === "repeatSkill" && b.skillId === def.id)
+    ? 2
+    : 1;
+  for (let i = 0; i < repeats; i++) applyEffect(s, def.id, def.effect, power);
+  s.events.push({ type: "skillCast", skillId: def.id, x: s.hero.x });
+  advanceMissions(s, "cast");
+  return true;
+}

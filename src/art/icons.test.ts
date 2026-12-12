@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { content } from "../content";
+import { hasIcon, iconSvg } from "./icons";
+import { TOKENS } from "./tokens";
+
+const EMOJI = /\p{Extended_Pictographic}/u;
+const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
+const ids = [...Object.keys(content.skills), ...Object.keys(content.items)];
+
+describe("iconSvg", () => {
+  it("has 14 content ids to cover", () => {
+    expect(ids.length).toBe(14);
+  });
+
+  it.each(ids)("%s has a 128x128 icon with palette colours only", (id) => {
+    const svg = iconSvg(id);
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg.trimEnd().endsWith("</svg>")).toBe(true);
+    expect(svg).toMatch(/width="128"/);
+    expect(svg).toMatch(/height="128"/);
+    expect(svg).not.toMatch(/<text/);
+    expect(EMOJI.test(svg)).toBe(false);
+    expect(svg.length).toBeLessThan(20_000);
+    for (const m of svg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+      expect(allowed.has(m[0].toLowerCase())).toBe(true);
+    }
+  });
+
+  it.each(ids)("%s has a dedicated pictogram (not the fallback)", (id) => {
+    expect(hasIcon(id)).toBe(true);
+    expect(iconSvg(id)).not.toBe(iconSvg("__unknown__"));
+  });
+
+  it("clip ids are unique per icon", () => {
+    const clips = ids.map((id) => /clipPath id="([^"]+)"/.exec(iconSvg(id))?.[1]);
+    expect(new Set(clips).size).toBe(ids.length);
+  });
+
+  it("icons are distinct from each other", () => {
+    expect(new Set(ids.map(iconSvg)).size).toBe(ids.length);
+  });
+
+  it("falls back to a valid generic icon for unknown ids", () => {
+    expect(iconSvg("nope").startsWith("<svg")).toBe(true);
+  });
+});

@@ -1,0 +1,83 @@
+import type { DropEntry, StageDef, TerrainId } from "../../core/types";
+
+const TERRAINS: TerrainId[] = [
+  "village",
+  "plain",
+  "bamboo",
+  "plain",
+  "mountain",
+  "village",
+  "bamboo",
+  "mountain",
+  "plain",
+  "mountain",
+];
+
+/**
+ * Normal win reward per stage. Sized so the expected profile (src/sim/expectedProfile.ts:
+ * each stage cleared REPLAY_FACTOR = 2 times, gold spent as it arrives) unlocks every
+ * common unit and still levels its army about one level per stage, without grinding.
+ * Rises fastest early, when each shop visit also pays for an unlock.
+ */
+const GOLD = [150, 250, 300, 350, 425, 475, 500, 525, 550, 600];
+
+const P5 = ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"];
+const P6 = [...P5, "an_thuchien"];
+
+/**
+ * Enemy pool per stage. The AI picks uniformly from the list, so a repeated id is a
+ * weight. The extra weights are each stage's difficulty dial, searched with `pnpm sim`
+ * against the win-rate bands (docs/specs/chapter-1/balance-sim.md). an_cung is the
+ * deadliest monster for the cheap-spear army a normal player fields and an_khien the
+ * mildest; past that one extra id moves a stage by 10-30 points, not always the way its
+ * stats suggest, so treat these as tuned rather than designed. Stage 7 has no an_phuthuy:
+ * the 900-gold drum unlock just before it leaves the army a stage of levels behind.
+ */
+const POOLS: string[][] = [
+  ["an_giao", "an_giao", "an_khien", "an_cung"],
+  ["an_giao", "an_cung", "an_khien"],
+  ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"],
+  [...P5, "an_cung", "an_phuthuy"],
+  P6,
+  [...P6, "an_cung", "an_khien", "an_phuthuy"],
+  ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_thuchien"],
+  P5,
+  [...P6, "an_giao", "an_cung", "an_cung", "an_khien", "an_phuthuy"],
+  [...P6, "an_khien", "an_khien"],
+];
+
+function roundsFor(index: number): [number, number] {
+  if (index <= 3) return [3, 4];
+  if (index <= 6) return [3, 5];
+  return [4, 6];
+}
+
+const BOSS_DROPS: DropEntry[] = [
+  ...["hoi_mau", "mua_ten", "khien", "com_nam", "sam_set", "trong_tran"].map(
+    (defId): DropEntry => ({ kind: "skill", defId, plus: [0, 2], weight: 1 }),
+  ),
+  ...["giap_sat", "kiem_dong", "ngoc_trai", "bao_gao", "bua_ho_menh", "cung_dai"].map(
+    (defId): DropEntry => ({ kind: "item", defId, plus: [0, 2], weight: 1 }),
+  ),
+];
+
+export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
+  const index = i + 1;
+  const isBoss = index === 10;
+  return {
+    id: `c1s${index}`,
+    chapter: 1,
+    index,
+    terrain,
+    length: 2400 + Math.round(((index - 1) * 800) / 9),
+    rounds: roundsFor(index),
+    quotaPerRound: 120 + (index - 1) * 20,
+    boss: isBoss,
+    enemyPool: [...(POOLS[i] as string[])],
+    eliteId: "an_tinhnhue",
+    ...(isBoss ? { bossId: "an_tuong" } : {}),
+    goldReward: GOLD[i] as number,
+    missions: isBoss ? 2 : 1,
+    ...(isBoss ? { drops: BOSS_DROPS } : {}),
+  };
+});

@@ -1,0 +1,30 @@
+{
+  "name": "web-game-duck-paladin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "sim": "tsx scripts/sim.ts",
+    "art:import": "tsx scripts/import-art.ts",
+    "art:preview": "tsx scripts/preview-art.ts",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "phaser": "^4.3.0"
+  }
+}

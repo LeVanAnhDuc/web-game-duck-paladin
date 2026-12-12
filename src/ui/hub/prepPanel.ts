@@ -1,0 +1,292 @@
+import { TOKENS } from "../../art/tokens";
+import { content } from "../../content";
+import type { Profile } from "../../core/profile";
+import type { Difficulty } from "../../core/types";
+import { t, tf } from "../../i18n";
+import { iconImage } from "../cardPick";
+import { clampText, compactLayout, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
+import { drawButton } from "../launcher";
+import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
+import type { HubContext } from "./panel";
+import { paginate } from "./shopModel";
+import { DIFFICULTY_COLOR } from "./stageMap";
+import { cellPlate, drawPager, tap } from "./widgets";
+
+const { color, css } = TOKENS;
+
+export type SlotRef = { kind: "skill" | "item"; index: number };
+
+/** Prep choices that outlive a re-render; owned by the Hub scene. */
+export interface PrepState {
+  stageIndex: number;
+  heroId: string;
+  difficulty: Difficulty;
+  /** The loadout slot the gear list fills. */
+  slot: SlotRef;
+  /** The last refused equip, already translated; cleared by the next change. */
+  error: string | null;
+  /** Page of the owned gear list (clamped on draw). */
+  gearPage: number;
+}
+
+const CELL = 88;
+const CELL_GAP = 12;
+/** Owned-gear grid per layout: on a phone fewer, wider cells keep names at the 12 px floor. */
+const GEAR_GRID = {
+  wide: { cell: 92, gap: 10, cols: 4, rows: 3 },
+  compact: { cell: 120, gap: 10, cols: 3, rows: 2 },
+} as const;
+
+/**
+ * The battle prep panel: owned heroes, the hero's ★ skill plus 3 skill and 2 item slots,
+ * the owned gear for the selected slot (equip / unequip through core `equip`, refusals
+ * shown in Vietnamese), the difficulty and "Vào trận". `profile` is the saved profile, or
+ * the expected one under the dev preset, where the loadout is read-only.
+ */
+export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profile, readonly: boolean): void {
+  const { scene: s, layer, area, mt } = ctx;
+  const stage = content.stages.find((st) => st.index === state.stageIndex);
+  if (!stage) return;
+  const model = prepModel(profile, content, state.heroId);
+  state.heroId = model.heroId;
+  const compact = compactLayout(s);
+  const gearGrid = compact ? GEAR_GRID.compact : GEAR_GRID.wide;
+  const GEAR_CELL = gearGrid.cell;
+  const GEAR_GAP = gearGrid.gap;
+  const GEAR_COLS = gearGrid.cols;
+  const GEAR_ROWS = gearGrid.rows;
+
+  const plate = s.add.graphics();
+  paperPlate(plate, area.x, area.y, area.w, area.h);
+  layer.add(plate);
+
+  // header: back to the map, and the stage being prepared
+  const headH = Math.max(52, mt);
+  drawButton(s, layer, {
+    x: area.x + 20 + 80,
+    y: area.y + 16 + headH / 2,
+    w: 160,
+    h: headH,
+    minTouch: mt,
+    label: `‹ ${t("ui.prep.back")}`,
+    fontSize: 22,
+    onClick: () => ctx.goTab("map"),
+  });
+  layer.add(
+    s.add
+      .text(area.x + area.w / 2, area.y + 16 + headH / 2, tf("ui.prep.title", { stage: t(stage.id), terrain: t(stage.terrain) }), textStyleFor(s, "display", 32, css.goLo))
+      .setOrigin(0.5),
+  );
+
+  const y0 = area.y + 28 + headH + 16;
+  const label = (x: number, y: number, text: string): void => {
+    layer.add(s.add.text(x, y, text, textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5));
+  };
+
+  // -- heroes
+  const colA = area.x + 28;
+  label(colA, y0, t("ui.prep.hero"));
+  model.heroIds.forEach((id, i) => {
+    const w = 128;
+    const h = compact ? 184 : 168;
+    const x = colA + i * (w + 14);
+    const y = y0 + 22;
+    const selected = id === model.heroId;
+    const g = s.add.graphics();
+    cellPlate(g, x, y, w, h, selected ? color.ngheHi : color.da, selected ? color.son : null);
+    layer.add(g);
+    // stacked from the top: portrait, name (up to two lines), level under the name
+    const picSize = compact ? 76 : 96;
+    const img = iconImage(s, { kind: "unit", id }, x + w / 2, y + 8 + picSize / 2, picSize);
+    if (img) layer.add(img);
+    const heroName = s.add.text(x + w / 2, y + 12 + picSize, t(id), { ...textStyleFor(s, "display", 20, css.ink), align: "center" }).setOrigin(0.5, 0);
+    layer.add(clampText(heroName, w - 8, 2));
+    layer.add(
+      s.add
+        .text(x + w / 2, Math.max(heroName.y + heroName.height, y + 140), tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyleFor(s, "body", 14, css.goLo, "700"))
+        .setOrigin(0.5, 0),
+    );
+    if (!selected) {
+      tap(s, layer, x, y, w, h, mt, () => {
+        state.heroId = id;
+        state.error = null;
+        ctx.refresh();
+      });
+    }
+  });
+
+  // -- loadout: ★ skill (fixed) + 3 skill slots, then 2 item slots
+  const colB = area.x + 316;
+  const slotCell = (slot: PrepSlot, kind: "skill" | "item", x: number, y: number): void => {
+    const selected = !readonly && state.slot.kind === kind && state.slot.index === slot.index;
+    const g = s.add.graphics();
+    cellPlate(g, x, y, CELL, CELL, slot.gear ? color.paper : color.paperDot, selected ? color.son : null);
+    layer.add(g);
+    if (slot.gear) {
+      const img = iconImage(s, { kind: "icon", id: slot.gear.defId }, x + CELL / 2, y + CELL / 2, CELL - 14);
+      if (img) layer.add(img);
+      if (slot.gear.plus > 0) {
+        layer.add(s.add.text(x + 6, y + 4, `+${slot.gear.plus}`, { ...textStyleFor(s, "display", 15, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
+      }
+    } else {
+      layer.add(s.add.text(x + CELL / 2, y + CELL / 2, t("ui.prep.empty"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0.5));
+    }
+    layer.add(s.add.text(x + CELL / 2, y + CELL + 14, tf("ui.prep.slotN", { n: slot.index + 1 }), textStyleFor(s, "body", 13, css.goLo, "700")).setOrigin(0.5));
+    if (!readonly && !selected) {
+      tap(s, layer, x, y, CELL, CELL, mt, () => {
+        if (state.slot.kind !== kind) state.gearPage = 0;
+        state.slot = { kind, index: slot.index };
+        state.error = null;
+        ctx.refresh();
+      });
+    }
+  };
+
+  label(colB, y0, t("ui.prep.skills"));
+  const rowS = y0 + 24;
+  if (model.signatureSkillId) {
+    const g = s.add.graphics();
+    cellPlate(g, colB, rowS, CELL, CELL, color.nghe, null);
+    layer.add(g);
+    const img = iconImage(s, { kind: "icon", id: model.signatureSkillId }, colB + CELL / 2, rowS + CELL / 2, CELL - 14);
+    if (img) layer.add(img);
+    layer.add(s.add.text(colB + CELL / 2, rowS + CELL + 14, `★ ${t("ui.prep.signature")}`, textStyleFor(s, "body", 13, css.sonLo, "700")).setOrigin(0.5));
+  }
+  model.skillSlots.forEach((slot, i) => slotCell(slot, "skill", colB + (i + 1) * (CELL + CELL_GAP), rowS));
+
+  const rowI = rowS + CELL + 66;
+  label(colB, rowI - 24, t("ui.prep.items"));
+  model.itemSlots.forEach((slot, i) => slotCell(slot, "item", colB + i * (CELL + CELL_GAP), rowI));
+
+  const selectedSlot = (state.slot.kind === "skill" ? model.skillSlots : model.itemSlots)[state.slot.index];
+  const equip = (uid: string | null): void => {
+    const r = equipInPrep(profile, content, model.heroId, state.slot, uid);
+    if (r.ok) {
+      state.error = null;
+      ctx.commit(r.profile);
+    } else {
+      state.error = t(r.messageKey);
+      ctx.refresh();
+    }
+  };
+  if (!readonly && selectedSlot?.gear) {
+    // right after the last slot of the selected kind, so it reads as "take this one off"
+    const bh = Math.max(48, mt);
+    const slotsInRow = state.slot.kind === "skill" ? model.skillSlots.length + 1 : model.itemSlots.length;
+    const unequipW = 90;
+    drawButton(s, layer, {
+      x: colB + slotsInRow * (CELL + CELL_GAP) + unequipW / 2,
+      y: (state.slot.kind === "skill" ? rowS : rowI) + CELL / 2,
+      w: unequipW,
+      h: bh,
+      minTouch: mt,
+      label: t("ui.prep.unequip"),
+      fontSize: 22,
+      onClick: () => equip(null),
+    });
+  }
+
+  // -- owned gear for the selected slot
+  const colC = area.x + area.w - 28 - (GEAR_COLS * GEAR_CELL + (GEAR_COLS - 1) * GEAR_GAP);
+  const errorY = rowI + CELL + 56;
+  const hintW = colC - 16 - colB;
+  if (readonly) {
+    layer.add(
+      s.add
+        .text(colC, y0 + 24, t("ui.prep.readonly"), { ...textStyleFor(s, "body", 16, css.sonLo, "700"), wordWrap: { width: GEAR_COLS * (GEAR_CELL + GEAR_GAP) } })
+        .setOrigin(0, 0),
+    );
+  } else {
+    const list: OwnedGear[] = state.slot.kind === "skill" ? model.skills : model.items;
+    label(colC, y0, t(state.slot.kind === "skill" ? "ui.prep.ownedSkills" : "ui.prep.ownedItems"));
+    if (list.length === 0) {
+      layer.add(
+        s.add
+          .text(colC, y0 + 30, t(state.slot.kind === "skill" ? "ui.prep.noSkills" : "ui.prep.noItems"), {
+            ...textStyleFor(s, "body", 16, css.ink, "500"),
+            wordWrap: { width: GEAR_COLS * (GEAR_CELL + GEAR_GAP) },
+          })
+          .setOrigin(0, 0),
+      );
+    }
+    const paged = paginate(list, state.gearPage, GEAR_COLS * GEAR_ROWS);
+    state.gearPage = paged.page;
+    // the pager sits in the header row: below the grid the start button needs the room
+    drawPager(ctx, area.x + area.w - 28, area.y + 16 + headH / 2, paged.page, paged.pages, (page) => {
+      state.gearPage = page;
+      ctx.refresh();
+    });
+    paged.items.forEach((o, i) => {
+      const x = colC + (i % GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
+      const y = y0 + 24 + Math.floor(i / GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
+      const here = o.equippedBy === model.heroId;
+      const inSelected = here && o.slot === state.slot.index;
+      const g = s.add.graphics();
+      cellPlate(g, x, y, GEAR_CELL, GEAR_CELL, inSelected ? color.ngheHi : color.da, inSelected ? color.son : null);
+      layer.add(g);
+      const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + GEAR_CELL / 2, y + GEAR_CELL * 0.41, GEAR_CELL * 0.63);
+      if (img) layer.add(img);
+      const gearName = s.add.text(x + GEAR_CELL / 2, y + GEAR_CELL - 4, t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
+      layer.add(clampText(gearName, GEAR_CELL - 8, 1));
+      if (o.gear.plus > 0) {
+        layer.add(s.add.text(x + 5, y + 4, `+${o.gear.plus}`, { ...textStyleFor(s, "display", 14, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
+      }
+      if (o.equippedBy !== null && o.slot !== null) {
+        const tag = here ? tf("ui.prep.slotN", { n: o.slot + 1 }) : t(o.equippedBy);
+        const tagText = s.add
+          .text(x + GEAR_CELL - 4, y + 4, tag, { ...textStyleFor(s, "body", 11, here ? css.paper : css.ink, "700"), backgroundColor: here ? css.son : css.daLo, padding: { x: 4, y: 1 } })
+          .setOrigin(1, 0);
+        layer.add(clampText(tagText, GEAR_CELL - 36, 1));
+      }
+      // tapping the gear that already fills the selected slot takes it off again
+      tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid));
+    });
+    if (list.length > 0 && !state.error) {
+      const hint = s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyleFor(s, "body", 15, css.goLo, "500")).setOrigin(0, 0.5);
+      layer.add(clampText(hint, hintW, 2));
+    }
+  }
+  if (state.error) {
+    const err = s.add.text(colB, errorY, state.error, textStyleFor(s, "body", 18, css.son, "700")).setOrigin(0, 0.5);
+    layer.add(clampText(err, hintW, 2));
+  }
+
+  // -- difficulty and start
+  const btnH = Math.max(60, mt);
+  const rowY = area.y + area.h - 24 - Math.max(76, mt) / 2;
+  label(colA, rowY - btnH / 2 - 16, t("ui.prep.difficulty"));
+  DIFFICULTIES.forEach((d, i) => {
+    drawButton(s, layer, {
+      x: colA + 75 + i * 162,
+      y: rowY + 6,
+      w: 150,
+      h: btnH,
+      minTouch: mt,
+      label: t(`ui.difficulty.${d}`),
+      selected: d === state.difficulty,
+      fontSize: 24,
+      onClick: () => {
+        state.difficulty = d;
+        ctx.refresh();
+      },
+    });
+    // a coloured underline keys each difficulty to the map's best-difficulty pills
+    const u = s.add.graphics();
+    u.fillStyle(DIFFICULTY_COLOR[d], 1);
+    u.fillRect(colA + 75 + i * 162 - 40, rowY + 6 + btnH / 2 - 9, 80, 4);
+    layer.add(u);
+  });
+  const startH = Math.max(76, mt);
+  drawButton(s, layer, {
+    x: area.x + area.w - 28 - 150,
+    y: rowY,
+    w: 300,
+    h: startH,
+    minTouch: mt,
+    label: t("ui.prep.start"),
+    selected: true,
+    fontSize: 36,
+    onClick: () =>
+      ctx.startBattle({ stageIndex: state.stageIndex, heroId: model.heroId, difficulty: state.difficulty, preset: ctx.preset }),
+  });
+}
