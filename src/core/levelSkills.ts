@@ -54,15 +54,20 @@ export type ResolvedSkill =
   | { kind: "stun"; ms: number }
   | { kind: "stoneskin"; pct: number };
 
-/** The effect at `level`, whether or not the skill is unlocked there. */
-export function skillAt(e: LevelSkillEffect, level: number): ResolvedSkill {
+/**
+ * The effect at `level`, whether or not the skill is unlocked there. `smooth` (monsters,
+ * ADR-0012) interpolates the counts too, so a fractional count ramps from level 8 to 15
+ * instead of stepping at 15.
+ */
+export function skillAt(e: LevelSkillEffect, level: number, smooth = false): ResolvedSkill {
+  const count = (pair: SkillPair): number => (smooth ? lerpPair(pair, level) : stepPair(pair, level));
   switch (e.kind) {
     case "reflect":
       return { kind: "reflect", pct: lerpPair(e.pct, level) };
     case "pierce":
-      return { kind: "pierce", extra: stepPair(e.extra, level), pct: e.pct, depth: e.depth };
+      return { kind: "pierce", extra: count(e.extra), pct: e.pct, depth: e.depth };
     case "volley":
-      return { kind: "volley", every: stepPair(e.every, level), arrows: e.arrows, pct: e.pct };
+      return { kind: "volley", every: count(e.every), arrows: e.arrows, pct: e.pct };
     case "crowd":
       return { kind: "crowd", perAlly: lerpPair(e.perAlly, level), max: lerpPair(e.max, level), radius: e.radius };
     case "surge":
@@ -72,7 +77,7 @@ export function skillAt(e: LevelSkillEffect, level: number): ResolvedSkill {
     case "knockback":
       return { kind: "knockback", distance: lerpPair(e.distance, level) };
     case "cleave":
-      return { kind: "cleave", targets: stepPair(e.targets, level) };
+      return { kind: "cleave", targets: count(e.targets) };
     case "stun":
       return { kind: "stun", ms: lerpPair(e.ms, level) };
     case "stoneskin":
@@ -81,9 +86,9 @@ export function skillAt(e: LevelSkillEffect, level: number): ResolvedSkill {
 }
 
 /** The skill as it fights at `level`, or null while it is still locked (or there is none). */
-export function resolveLevelSkill(skill: LevelSkillDef | undefined, level: number): ResolvedSkill | null {
+export function resolveLevelSkill(skill: LevelSkillDef | undefined, level: number, smooth = false): ResolvedSkill | null {
   if (!skill || skillTier(level) === 0) return null;
-  return skillAt(skill.effect, level);
+  return skillAt(skill.effect, level, smooth);
 }
 
 /**

@@ -247,7 +247,7 @@ export class BattleScene extends Phaser.Scene {
             const def = own[i % own.length]!;
             const stats = side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
             const x = side === "player" ? 150 + i * 20 : live.bases.enemy.x - 150 - i * 20;
-            addCombatant(live, side, def, stats, x, side === "enemy" ? live.enemyLevel : 1);
+            addCombatant(live, side, def, stats, x, side === "enemy" ? live.enemyLevel : 1, side === "enemy" ? { level: live.enemySkillLevel, smooth: true } : undefined);
           }
         }
       };
@@ -270,7 +270,7 @@ export class BattleScene extends Phaser.Scene {
         const stats = def.side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
         for (let i = 0; i < n; i++) {
           const at = x ?? (def.side === "player" ? live.hero.x - 60 : live.hero.x + 420);
-          addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24), def.side === "enemy" ? live.enemyLevel : level);
+          addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24), def.side === "enemy" ? live.enemyLevel : level, def.side === "enemy" ? { level: live.enemySkillLevel, smooth: true } : undefined);
         }
       };
       window.__duck = { state, loop: this.loop, session: this.session, debug: { win, crowd, skillReady, spawn, fx: this.fx } };

@@ -61,8 +61,11 @@ export interface Combatant {
   block: number;
   /** a guard with a foe in range: its shield is up (recomputed every tick) */
   blocking: boolean;
-  /** damage reduction from allied auras this tick */
+  /** shares from allied auras this tick: attack, walk speed, damage reduction, attack speed */
+  auraAtk: number;
+  auraSpeed: number;
   auraDef: number;
+  auraTempo: number;
   /** the unlocked level skill at this unit's level, null while locked */
   skill: ResolvedSkill | null;
   /** attacks landed so far (volley counts them) */
@@ -86,7 +89,10 @@ export function statusDefaults(): Pick<
   | "defense"
   | "block"
   | "blocking"
+  | "auraAtk"
+  | "auraSpeed"
   | "auraDef"
+  | "auraTempo"
   | "skill"
   | "shots"
   | "skillTimerMs"
@@ -103,7 +109,10 @@ export function statusDefaults(): Pick<
     defense: 0,
     block: 0,
     blocking: false,
+    auraAtk: 0,
+    auraSpeed: 0,
     auraDef: 0,
+    auraTempo: 0,
     skill: null,
     shots: 0,
     skillTimerMs: 0,
@@ -203,6 +212,8 @@ export interface BattleState {
   pendingCommands: Command[];
   /** every monster's level this battle: the stage's enemyLevel at this difficulty (ADR-0012) */
   enemyLevel: number;
+  /** the level monsters' skills resolve at: the stage's Normal level, whatever the difficulty */
+  enemySkillLevel: number;
 }
 
 /** Modifier target matcher for a unit: 'units', its class, or its id. */
@@ -238,8 +249,11 @@ export function barrierX(s: BattleState): number {
 }
 
 /**
- * Puts a combatant on the field at x with full hp and emits `spawned`. `level` sets its role
- * numbers: the heal / aura strength and the level skill (locked below SKILL_LEVELS.unlock).
+
+ * Puts a combatant on the field at x with full hp and emits `spawned`. `level` sets its heal /
+ * aura strength; `skill` says at which level its level skill resolves (locked below
+ * SKILL_LEVELS.unlock) and whether counts ramp smoothly. Monsters pass the stage's Normal
+ * level there (s.enemySkillLevel), so difficulty moves their stats, not their skills.
  */
 export function addCombatant(
   s: BattleState,
@@ -248,8 +262,9 @@ export function addCombatant(
   stats: CombatStats,
   x: number,
   level = 1,
+  skillAt: { level: number; smooth: boolean } = { level, smooth: false },
 ): Combatant {
-  const skill = resolveLevelSkill(def.levelSkill, level);
+  const skill = resolveLevelSkill(def.levelSkill, skillAt.level, skillAt.smooth);
   const c: Combatant = {
     id: s.nextId++,
     side,
@@ -346,6 +361,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     accMs: 0,
     pendingCommands: [],
     enemyLevel,
+    enemySkillLevel: enemyLevelFor(stage, "normal"),
   };
   spawnHero(s);
   return s;

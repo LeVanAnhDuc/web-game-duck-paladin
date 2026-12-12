@@ -24,6 +24,8 @@ export const ENEMY_LEVEL = {
   speedCap: 0.2,
   sizePerLevel: 0.03,
   sizeCap: 0.25,
+  /** Easy/Hard move the level by at least their offset, or this share of it (3 from level 17) */
+  offsetPct: 0.15,
 };
 
 /** Level skills (unit-roles design §2) switch on at `unlock` and reach full strength at `strong`. */

@@ -227,17 +227,29 @@ describe("level skills in battle", () => {
     expect(l15[2]).toBeCloseTo(6);
   });
 
-  it("tên chùm: every 5th shot looses 3 arrows at 50% over the nearest foes", () => {
+  it("tên chùm: every 5th shot looses one 50% arrow per distinct foe (up to 3)", () => {
     const s = bare();
     const a = put(s, "player", skilled({ kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 }, { id: "arch", unitClass: "archer" }, { ...still, range: 220, atk: 10 }), 100, 8);
     const near = put(s, "enemy", foeDef, 200, 1, { speed: 0, atk: 0, hp: 1e6 });
     const far = put(s, "enemy", foeDef, 250, 1, { speed: 0, atk: 0, hp: 1e6 });
     const events = run(s, secs(4.5));
-    // 5 shots: 4 plain hits of 10 on the nearest, then 3 arrows of 5 (near, far, near)
-    expect(near.maxHp - near.hp).toBeCloseTo(4 * 10 * 1.5 + 2 * 5 * 1.5); // archer counters infantry
+    // 5 shots: 4 plain hits of 10 on the nearest, then one arrow of 5 on each of the 2 foes
+    expect(near.maxHp - near.hp).toBeCloseTo(4 * 10 * 1.5 + 5 * 1.5); // archer counters infantry
     expect(far.maxHp - far.hp).toBeCloseTo(5 * 1.5);
     expect(events.filter((e) => e.type === "unitSkill" && e.skill === "volley")).toHaveLength(1);
     void a;
+  });
+
+  it("tên chùm waits with a single foe in range: every shot stays a full one", () => {
+    const s = bare();
+    put(s, "player", skilled({ kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 }, { id: "arch", unitClass: "archer" }, { ...still, range: 220, atk: 10 }), 100, 8);
+    const foe = put(s, "enemy", foeDef, 200, 1, { speed: 0, atk: 0, hp: 1e6 });
+    const events = run(s, secs(6.5));
+    expect(events.some((e) => e.type === "unitSkill" && e.skill === "volley")).toBe(false);
+    expect(foe.maxHp - foe.hp).toBeCloseTo(7 * 10 * 1.5);
+    // a second foe arrives: the waiting volley goes off on the next shot
+    put(s, "enemy", foeDef, 210, 1, { speed: 0, atk: 0, hp: 1e6 });
+    expect(run(s, secs(1)).some((e) => e.type === "unitSkill" && e.skill === "volley")).toBe(true);
   });
 
   it("đông người: +3% atk per nearby same-kind ally, at most 15%", () => {
@@ -294,6 +306,104 @@ describe("level skills in battle", () => {
     const s = bare();
     const st = put(s, "player", skilled({ kind: "stoneskin", pct: [0.15, 0.25] }, { id: "stone" }), 100, 8);
     expect(dealDamage(st, 100)).toBeCloseTo(85);
+  });
+});
+
+describe("knockback and stun spare walls and the hero", () => {
+  const horse = (): UnitDef =>
+    skilled({ kind: "knockback", distance: [40, 70] }, { id: "horse", side: "enemy", unitClass: "cavalry", ability: { kind: "charge", bonusPct: 0.5 } }, { ...still, atk: 10 });
+
+  it("a wall is never shoved", () => {
+    const s = bare();
+    put(s, "enemy", horse(), 140, 8);
+    const wall = put(s, "player", unit({ id: "wall" }, { ...still, atk: 0, hp: 1e6 }), 120);
+    wall.stationary = true;
+    const events = run(s, 1);
+    expect(wall.x).toBe(120);
+    expect(events.some((e) => e.type === "unitSkill")).toBe(false);
+  });
+
+  it("the hero is never shoved or stunned", () => {
+    const s = bare();
+    const hero = put(s, "player", unit({ id: "hero" }, { ...still, atk: 0, hp: 1e6 }), 120);
+    hero.isHero = true;
+    put(s, "enemy", horse(), 140, 8);
+    put(
+      s,
+      "enemy",
+      skilled({ kind: "stun", ms: [1000, 1500] }, { id: "ele", side: "enemy", unitClass: "cavalry", ability: { kind: "charge", bonusPct: 0.4 } }, { ...still, atk: 10 }),
+      145,
+      8,
+    );
+    run(s, 1);
+    expect(hero.x).toBe(120);
+    expect(hero.stunMs).toBe(0);
+  });
+});
+
+describe("smooth monster skills (ADR-0012)", () => {
+  it("a fractional cleave hits the last foe for its share", () => {
+    const s = bare();
+    const beast: UnitDef = { ...foeDef, id: "beast", levelSkill: { id: "x", effect: { kind: "cleave", targets: [2, 3] } } };
+    addCombatant(s, "enemy", beast, { ...foeDef.stats, speed: 0, atk: 10, range: 70 }, 300, 1, { level: 11.5, smooth: true });
+    const foes = [250, 240, 235].map((x) => put(s, "player", unit({ id: "f" }), x, 1, { ...still, atk: 0, hp: 1000 }));
+    run(s, 1);
+    const dmg = foes.map((f) => 1000 - f.hp);
+    expect(dmg[0]).toBeCloseTo(10);
+    expect(dmg[1]).toBeCloseTo(10);
+    expect(dmg[2]).toBeCloseTo(5);
+  });
+
+  it("monster skills resolve at the Normal level of the stage: Hard moves stats, not the skill", () => {
+    const def: UnitDef = { ...foeDef, levelSkill: { id: "x", effect: { kind: "cleave", targets: [2, 3] } } };
+    const content = { ...testContent, units: { ...testContent.units, bandit: def, wolfRider: { ...testContent.units.wolfRider!, levelSkill: def.levelSkill } } };
+    const first = (difficulty: "easy" | "hard"): Combatant => {
+      const s = createBattle(makeConfig({ content, difficulty, stage: { ...testContent.stages[0]!, enemyLevel: 9 } }));
+      s.bases.player.hp = 1e9;
+      for (let i = 0; i < 600 && !s.units.some((u) => u.side === "enemy" && u.unitId !== "anElite"); i++) step(s, []);
+      return s.units.find((u) => u.side === "enemy" && u.unitId !== "anElite")!;
+    };
+    const easy = first("easy");
+    const hard = first("hard");
+    expect(easy.level).toBe(7);
+    expect(hard.level).toBe(11);
+    expect(easy.skill).toEqual(hard.skill);
+    expect(easy.skill).toMatchObject({ kind: "cleave", targets: expect.closeTo(2 + 1 / 7) });
+  });
+});
+
+describe("support hold line: home floor, the hero, falling back", () => {
+  const healer = (speed = 200): UnitDef => unit({ id: "healer", role: "healer" }, { atk: 0, speed });
+
+  it("never holds nearer its gate than the home spot, even with the front line at the gate", () => {
+    const s = bare();
+    put(s, "player", unit({ id: "front" }), 20, 1, still);
+    const h = put(s, "player", healer(), 0);
+    run(s, secs(2));
+    expect(h.x).toBeCloseTo(s.bases.player.x + ROLES.supportHomeOffset);
+  });
+
+  it("holds behind the hero when the hero is the only front line", () => {
+    const s = bare();
+    const hero = put(s, "player", unit({ id: "hero" }, still), 500);
+    hero.isHero = true;
+    const h = put(s, "player", healer(), 0);
+    run(s, secs(4));
+    expect(h.x).toBeCloseTo(500 - ROLES.supportHoldOffset);
+  });
+
+  it("walks back at its own pace when the front line falls back", () => {
+    const s = bare();
+    const front = put(s, "player", unit({ id: "front" }, still), 500);
+    const h = put(s, "player", healer(60), 0);
+    run(s, secs(12));
+    expect(h.x).toBeCloseTo(460);
+    front.x = 300;
+    run(s, 1);
+    // one tick of its own speed, not a jump
+    expect(460 - h.x).toBeCloseTo((60 * TICK_MS) / 1000);
+    run(s, secs(4));
+    expect(h.x).toBeCloseTo(260);
   });
 });
 

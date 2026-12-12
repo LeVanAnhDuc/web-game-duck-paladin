@@ -50,6 +50,10 @@ describe("enemyLevelMultiplier (ADR-0012)", () => {
     expect(enemyLevelFor({ enemyLevel: 10 }, "hard")).toBe(10 + DIFFICULTY.hard.enemyLevelOffset);
     expect(enemyLevelFor({ enemyLevel: 1 }, "easy")).toBe(1);
     expect(enemyLevelFor({}, "normal")).toBe(1);
+    // higher up a level is a smaller step: the offset grows to 3 from level 17
+    expect(enemyLevelFor({ enemyLevel: 16 }, "hard")).toBe(18);
+    expect(enemyLevelFor({ enemyLevel: 17 }, "hard")).toBe(20);
+    expect(enemyLevelFor({ enemyLevel: 20 }, "easy")).toBe(17);
   });
 });
 describe("levelPrice", () => {

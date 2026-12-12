@@ -13,7 +13,11 @@ export function levelMultiplier(level: number): number {
  * absent) shifted by the difficulty's offset, never below ENEMY_LEVEL.min.
  */
 export function enemyLevelFor(stage: Pick<StageDef, "enemyLevel">, d: Difficulty): number {
-  return Math.max(ENEMY_LEVEL.min, Math.floor(stage.enemyLevel ?? 1) + DIFFICULTY[d].enemyLevelOffset);
+  const base = Math.floor(stage.enemyLevel ?? 1);
+  const off = DIFFICULTY[d].enemyLevelOffset;
+  // a level is a smaller step higher up the curve: from level 17 the offset grows to 3
+  const shift = off === 0 ? 0 : Math.sign(off) * Math.max(Math.abs(off), Math.round(base * ENEMY_LEVEL.offsetPct));
+  return Math.max(ENEMY_LEVEL.min, base + shift);
 }
 
 /**
