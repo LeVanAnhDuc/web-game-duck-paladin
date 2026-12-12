@@ -6,11 +6,12 @@ import { expectedProfileAt, SIM_HERO_ID } from "./expectedProfile";
 import { simulateStage, type SimResult } from "./simulate";
 
 /**
- * Seeds (1..SEEDS) per difficulty. 20 seeds move a rate in 5% steps with a standard error
- * near 7%, too coarse for a 12-point easy band; 50 keeps the test close to the 100-seed
- * table in docs/specs/chapter-1/balance-sim.md.
+ * Seeds (1..SEEDS) per difficulty: the same 100 seeds as the table in
+ * docs/specs/chapter-1/balance-sim.md. Since the card offers follow the battle seed (lần 4),
+ * the first 50 seeds alone strayed up to 10 points from the 100-seed rate, so a band test on
+ * 50 seeds disagreed with the table it is meant to guard.
  */
-export const SEEDS = 50;
+export const SEEDS = 100;
 /**
  * Win-rate band per difficulty for the expected profile, every stage. Normal: a normal
  * player usually clears a stage, but not every time (spec section 2). Easy is not an
@@ -21,7 +22,7 @@ export const BANDS: Record<Difficulty, [number, number]> = {
   normal: [0.6, 0.8],
   hard: [0.25, 0.5],
 };
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 180_000;
 
 /**
  * Balance tests for one stage. Each stage lives in its own test file so vitest runs the
@@ -30,10 +31,10 @@ const TIMEOUT_MS = 60_000;
  */
 export function describeStageBalance(stageIndex: number): void {
   const stage = content.stages.find((s) => s.index === stageIndex) as StageDef;
-  const profile = expectedProfileAt(content, stageIndex);
   const results = (d: Difficulty, seeds: number): SimResult[] =>
     Array.from({ length: seeds }, (_, i) =>
-      simulateStage(buildBattleConfig(profile, content, stage, d, SIM_HERO_ID, i + 1)),
+      // the card offers follow the battle seed: the rate averages over the cards dealt
+      simulateStage(buildBattleConfig(expectedProfileAt(content, stageIndex, undefined, i + 1), content, stage, d, SIM_HERO_ID, i + 1)),
     );
 
   const expectBand = (d: Difficulty, seeds: number): void => {

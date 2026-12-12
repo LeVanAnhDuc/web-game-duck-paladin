@@ -5,6 +5,7 @@ import { cardOwnership, meetsCardRequires } from "../core/cards";
 import { levelHero, levelUnit, newProfile, unlockUnit, type Profile } from "../core/profile";
 import type { CardDef, StageDef } from "../core/types";
 import {
+  botCardPick,
   expectedProfileAt,
   expectedSpendAt,
   goldBudgetAt,
@@ -86,15 +87,20 @@ describe("expectedProfileAt", () => {
     for (const u of commons) expect(u.id in expectedProfileAt(content, stageCount).units, u.id).toBe(true);
   });
 
-  it("spends 2 * (stage - 1) card levels evenly, only on cards the profile may be offered", () => {
+  it("picks 2 * (stage - 1) card levels, only cards the profile may be offered, never losing one", () => {
     for (let i = 1; i <= content.stages.length; i++) {
       const p = expectedProfileAt(content, i);
       const levels = Object.values(p.cards);
       expect(levels.reduce((a, b) => a + b, 0), `stage ${i}`).toBe(2 * (i - 1));
-      if (levels.length > 0) expect(Math.max(...levels) - Math.min(...levels)).toBeLessThanOrEqual(1);
       const owned = cardOwnership(p, content);
-      for (const id of Object.keys(p.cards)) {
+      for (const [id, lv] of Object.entries(p.cards)) {
         expect(meetsCardRequires(content.cards[id] as CardDef, owned), `${id} at stage ${i}`).toBe(true);
+        expect(lv, id).toBeLessThanOrEqual((content.cards[id] as CardDef).maxLevel);
+      }
+      if (i > 1) {
+        for (const [id, lv] of Object.entries(expectedProfileAt(content, i - 1).cards)) {
+          expect(p.cards[id] ?? 0, `${id} at stage ${i}`).toBeGreaterThanOrEqual(lv);
+        }
       }
     }
     // no gear: common-skill cards are never picked
@@ -102,8 +108,27 @@ describe("expectedProfileAt", () => {
   });
 });
 
+describe("botCardPick", () => {
+  it("takes the offered card worth most to a unit-spamming bot", () => {
+    expect(botCardPick(content, {}, ["card_gold", "card_unit_regen", "card_hero_speed"])).toBe("card_unit_regen");
+    expect(botCardPick(content, {}, ["card_gold", "card_unit_cooldown"])).toBe("card_unit_cooldown");
+    expect(botCardPick(content, {}, ["card_skill_regen", "card_spear_atk"])).toBe("card_spear_atk");
+  });
+
+  it("values the diminishing steps past level 10 less", () => {
+    // +3% unit regen beats +4% spear atk; +1.5% past the knee does not
+    expect(botCardPick(content, { card_unit_regen: 5 }, ["card_spear_atk", "card_unit_regen"])).toBe("card_unit_regen");
+    expect(botCardPick(content, { card_unit_regen: 12 }, ["card_spear_atk", "card_unit_regen"])).toBe("card_spear_atk");
+  });
+
+  it("returns null for an empty offer and skips maxed cards", () => {
+    expect(botCardPick(content, {}, [])).toBeNull();
+    expect(botCardPick(content, { card_unit_regen: 20 }, ["card_unit_regen", "card_gold"])).toBe("card_gold");
+  });
+});
+
 describe("simulateStage", () => {
-  it("is deterministic for a seed", () => {
+  it("is deterministic for a seed", { timeout: 30_000 }, () => {
     const p = expectedProfileAt(content, 1);
     for (const seed of [3, 11]) {
       const a = simulateStage(buildBattleConfig(p, content, stage1, "normal", SIM_HERO_ID, seed));

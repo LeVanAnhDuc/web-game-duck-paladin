@@ -22,11 +22,11 @@ interface Row {
 function runStage(stageIndex: number, seeds: number, ds: Difficulty[]): Row {
   const stage = content.stages.find((s) => s.index === stageIndex);
   if (!stage) throw new Error(`no stage ${stageIndex}`);
-  const p = expectedProfileAt(content, stageIndex);
   const counts = {} as Row["counts"];
   for (const d of ds) {
     const c: Record<SimResult, number> = { won: 0, lost: 0, timeout: 0 };
     for (let seed = 1; seed <= seeds; seed++) {
+      const p = expectedProfileAt(content, stageIndex, undefined, seed); // offers follow the seed
       c[simulateStage(buildBattleConfig(p, content, stage, d, SIM_HERO_ID, seed))] += 1;
     }
     counts[d] = c;

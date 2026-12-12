@@ -1,8 +1,9 @@
 import { LEVEL } from "../core/balance";
-import { cardOwnership, meetsCardRequires } from "../core/cards";
+import { cardLevelPct, cardOwnership, rollCardOffer } from "../core/cards";
 import { newProfile, stageReward, type Profile } from "../core/profile";
+import { createRng } from "../core/rng";
 import { levelPrice } from "../core/stats";
-import type { ContentIndex } from "../core/types";
+import type { ContentIndex, Modifier } from "../core/types";
 
 /**
  * The hero the simulation plays. Son Tinh costs more than a normal player has spare by
@@ -57,7 +58,12 @@ export interface ExpectedProfile {
  * shop charges (`unlockPrice`, `levelPrice`), deducted for real, so spending never exceeds
  * the budget, and a later stage's profile only adds to an earlier one's.
  */
-export function expectedSpendAt(c: ContentIndex, stageIndex: number): ExpectedProfile {
+export function expectedSpendAt(
+  c: ContentIndex,
+  stageIndex: number,
+  pick: CardPicker = botCardPick,
+  cardSeed = CARD_SEED,
+): ExpectedProfile {
   const p = newProfile(c);
   let gold = 0;
   let budget = 0;
@@ -105,8 +111,16 @@ export function expectedSpendAt(c: ContentIndex, stageIndex: number): ExpectedPr
     return bought;
   };
 
+  // one offer stream for the whole run: the profile of stage n is a prefix of stage n + 1's
+  const cardRng = createRng(cardSeed);
   for (const s of c.stages) {
     if (s.index >= stageIndex) continue;
+    // the cards come from the missions of this stage's battles, before the shop visit
+    for (let i = 0; i < CARD_LEVELS_PER_STAGE; i++) {
+      const offer = rollCardOffer(cardRng, c, cardOwnership(p, c));
+      const id = pick(c, p.cards, offer);
+      if (id !== null) p.cards[id] = (p.cards[id] ?? 0) + 1;
+    }
     const earned = REPLAY_FACTOR * stageReward(c, s, "normal", true, 0);
     budget += earned;
     gold += earned;
@@ -115,37 +129,95 @@ export function expectedSpendAt(c: ContentIndex, stageIndex: number): ExpectedPr
     }
   }
 
-  placeCards(p, c, CARD_LEVELS_PER_STAGE * Math.max(0, stageIndex - 1));
   return { profile: p, budget, spent: budget - gold, purchases };
 }
 
+/** How the simulated player takes one card from an offer; null when the offer is empty. */
+export type CardPicker = (
+  c: ContentIndex,
+  levels: Readonly<Record<string, number>>,
+  offer: readonly string[],
+) => string | null;
+
 /**
- * Spreads `levels` card levels round-robin (content order) over the cards whose `requires`
- * the profile meets (`meetsCardRequires`, the rule card offers use). No gear, so
- * common-skill cards are never picked.
+ * A player who ignores what the cards do: a uniformly random card of each offer (its own
+ * seeded stream). Only for the balance check that the bands do not need a clever picker.
  */
-function placeCards(p: Profile, c: ContentIndex, levels: number): void {
-  const owned = cardOwnership(p, c);
-  const eligible = Object.values(c.cards).filter((card) => meetsCardRequires(card, owned));
-  let left = levels;
-  while (left > 0) {
-    let placed = false;
-    for (const card of eligible) {
-      if (left === 0) break;
-      const lv = p.cards[card.id] ?? 0;
-      if (lv >= card.maxLevel) continue;
-      p.cards[card.id] = lv + 1;
-      left--;
-      placed = true;
+export function randomCardPicker(seed = 7): CardPicker {
+  const rng = createRng(seed);
+  return (_c, _levels, offer) => (offer.length === 0 ? null : (offer[rng.int(0, offer.length - 1)] as string));
+}
+
+/**
+ * Default seed of the card offers the expected profile is dealt. The balance suite and
+ * `pnpm sim` pass the battle seed instead, so a win rate averages over the cards a normal
+ * player might have been offered, not one lucky or unlucky stream.
+ */
+export const CARD_SEED = 1;
+
+/**
+ * How much the simulated player wants one point of percent of each stat on a card. The bot
+ * spams cheap units, so unit energy and summon cooldown come first, then the stats of its
+ * units; gold is worth little because the expected budget ignores goldGain anyway.
+ */
+export const CARD_VALUE: Partial<Record<Modifier["stat"], number>> = {
+  unitEnergyRegen: 1,
+  unitCooldown: 0.6,
+  atk: 0.5,
+  hp: 0.5,
+  power: 0.3,
+  skillEnergyRegen: 0.4,
+  skillCooldown: 0.3,
+  baseHp: 0.3,
+  respawnMs: 0.2,
+  speed: 0.1,
+  goldGain: 0.1,
+};
+/** Hero cards count for less: one hero against a stream of units. */
+const HERO_FACTOR = 0.6;
+/** What landing on a card's max level adds to its pick value (its bonus switches on). */
+const MAX_BONUS_VALUE = 0.02;
+
+/** The value of raising `cardId` one level from `from`: weighted size of the step. */
+function cardPickValue(c: ContentIndex, cardId: string, from: number): number {
+  const def = c.cards[cardId];
+  if (!def || from >= def.maxLevel) return -Infinity;
+  const step = cardLevelPct(def, from + 1) - cardLevelPct(def, from);
+  const weight = (CARD_VALUE[def.perLevel.stat] ?? 0) * (def.perLevel.target === "hero" ? HERO_FACTOR : 1);
+  return weight * Math.abs(step) + (from + 1 >= def.maxLevel ? MAX_BONUS_VALUE : 0);
+}
+
+/**
+ * The card a simple player takes from an offer: the highest `cardPickValue` (ties: offer
+ * order). null for an empty offer (the game pays gold instead, which the budget ignores).
+ */
+export function botCardPick(
+  c: ContentIndex,
+  levels: Readonly<Record<string, number>>,
+  offer: readonly string[],
+): string | null {
+  let best: string | null = null;
+  let bestValue = -Infinity;
+  for (const id of offer) {
+    const v = cardPickValue(c, id, levels[id] ?? 0);
+    if (v > bestValue) {
+      best = id;
+      bestValue = v;
     }
-    if (!placed) break;
   }
+  return best;
 }
 
 /**
  * The "normal player" profile on arrival at a stage: goldBudgetAt spent by the
- * expectedSpendAt policy, plus 2 * (stage - 1) card levels.
+ * expectedSpendAt policy, plus 2 * (stage - 1) card levels, each the `botCardPick` of a
+ * seeded `rollCardOffer` dealt with the ownership of that moment.
  */
-export function expectedProfileAt(c: ContentIndex, stageIndex: number): Profile {
-  return expectedSpendAt(c, stageIndex).profile;
+export function expectedProfileAt(
+  c: ContentIndex,
+  stageIndex: number,
+  pick?: CardPicker,
+  cardSeed?: number,
+): Profile {
+  return expectedSpendAt(c, stageIndex, pick, cardSeed).profile;
 }
