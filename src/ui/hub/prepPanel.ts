@@ -35,6 +35,8 @@ export interface PrepState {
   gearScroll: number;
   /** "Quân địch" (the stage's enemy roster, FR-46) or "Trang bị" (hero and loadout). */
   view: PrepView;
+  /** Scroll offset of the enemy roster grid (FR-46, FR-43 list). */
+  enemyScroll: number;
 }
 
 export const PREP_VIEWS = ["enemies", "loadout"] as const;
@@ -133,7 +135,14 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   };
 
   if (state.view === "enemies") {
-    drawEnemyStep(ctx, stage, state.difficulty, y0 - 10, area.y + area.h - 24 - Math.max(76, mt) / 2 - Math.max(60, mt) / 2 - 44);
+    drawEnemyStep(ctx, stage, state.difficulty, y0 - 10, area.y + area.h - 24 - Math.max(76, mt) / 2 - Math.max(60, mt) / 2 - 44, {
+      get scroll() {
+        return state.enemyScroll;
+      },
+      set scroll(v: number) {
+        state.enemyScroll = v;
+      },
+    });
     footer();
     return;
   }

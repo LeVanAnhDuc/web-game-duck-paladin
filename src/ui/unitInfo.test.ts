@@ -68,8 +68,11 @@ describe("enemyRoster (prep Quân địch step)", () => {
     const st = stage("c1s6");
     expect(enemyRoster(content, st, "hard")[0]?.level).toBe(enemyLevelFor(st, "hard"));
     expect(enemyRoster(content, st, "easy")[0]?.level).toBe(enemyLevelFor(st, "easy"));
-    expect(enemyRoster(content, st, "easy").some((e) => e.skill?.unlocked)).toBe(false);
-    expect(enemyRoster(content, st, "normal").every((e) => e.skill?.unlocked)).toBe(true);
+    // skills follow the Normal level of the stage (ADR-0012): Easy lowers stats only
+    expect(st.enemyLevel).toBeGreaterThanOrEqual(8);
+    expect(enemyRoster(content, st, "easy").every((e) => e.skill?.unlocked)).toBe(true);
+    const low = content.stages.find((s) => (s.enemyLevel ?? 0) < 6) as StageDef;
+    expect(enemyRoster(content, low, "hard").some((e) => e.skill?.unlocked)).toBe(false);
   });
 
   it("ends a boss stage with the boss", () => {

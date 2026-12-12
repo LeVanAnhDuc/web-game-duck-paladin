@@ -6,9 +6,10 @@ import type { Difficulty, StageDef } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
 import { clampText, compactLayout, textStyleFor } from "../hud/draw";
-import { unitTier } from "../tiers";
+import { tierStyle, unitTier, type Tier } from "../tiers";
 import { describeUnit, enemyRoster, roleLine } from "../unitInfo";
 import type { HubContext } from "./panel";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
 import { tap, tierPlate } from "./widgets";
 
 const { color, css, stroke } = TOKENS;
@@ -51,11 +52,12 @@ export function skillBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container,
  * how often it comes, and its level skill (badge once unlocked). Hover or hold a cell for the
  * unit popover (FR-40's card). Drawn between `top` and `bottom`.
  */
-export function drawEnemyStep(ctx: HubContext, stage: StageDef, difficulty: Difficulty, top: number, bottom: number): void {
+export function drawEnemyStep(ctx: HubContext, stage: StageDef, difficulty: Difficulty, top: number, bottom: number, scroll: { scroll: number }): void {
   const { scene: s, layer, area, mt } = ctx;
   const roster = enemyRoster(content, stage, difficulty);
   const level = roster[0]?.level ?? 1;
-  const grid = compactLayout(s) ? GRID.compact : GRID.wide;
+  const compact = compactLayout(s);
+  const grid = compact ? GRID.compact : GRID.wide;
   const left = area.x + 28;
 
   const title = s.add
@@ -65,39 +67,44 @@ export function drawEnemyStep(ctx: HubContext, stage: StageDef, difficulty: Diff
   const hint = s.add.text(left, title.y + title.height + 2, t("ui.prep.enemies.hint"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0, 0);
   layer.add(clampText(hint, area.w - 56, 1));
 
+  // the grid scrolls (FR-43's list) when a stage fields more kinds than fit
   const gridTop = hint.y + hint.height + 12;
+  const rowsInView = compact ? 2 : 1;
+  const h = Math.max(110, Math.min(grid.h, (bottom - gridTop - (rowsInView - 1) * grid.gap) / rowsInView));
+  const gridW = grid.cols * grid.w + (grid.cols - 1) * grid.gap;
+  const view = { x: left - LIST_PAD, y: gridTop - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: rowsInView * (h + grid.gap) - grid.gap + 2 * LIST_PAD };
+  const scroller = new ScrollList(ctx, view, scroll);
   const rows = Math.ceil(roster.length / grid.cols);
-  const h = Math.max(110, Math.min(grid.h, (bottom - gridTop - (rows - 1) * grid.gap) / rows));
+  scroller.setContentHeight(rows * (h + grid.gap) - grid.gap + 2 * LIST_PAD);
+  const list = scroller.layer;
   roster.forEach((e, i) => {
     const x = left + (i % grid.cols) * (grid.w + grid.gap);
     const y = gridTop + Math.floor(i / grid.cols) * (h + grid.gap);
+    const tier = unitTier(e.level);
     const g = s.add.graphics();
-    tierPlate(g, x, y, grid.w, h, unitTier(e.level), "unit", e.kind === "pool" ? null : e.kind === "boss" ? color.son : color.dich);
-    layer.add(g);
-    const compact = grid === GRID.compact;
+    tierPlate(g, x, y, grid.w, h, tier, "unit", e.kind === "pool" ? null : e.kind === "boss" ? color.son : color.dich);
+    list.add(g);
     const pic = Math.min(grid.pic, h * 0.42);
     const img = iconImage(s, { kind: "unit", id: e.id }, compact ? x + 8 + pic / 2 : x + grid.w / 2, y + 8 + pic / 2, pic);
-    if (img) layer.add(img);
+    if (img) list.add(img);
     // text column: under the portrait (wide) or beside it (phone)
     const tx = compact ? x + 16 + pic : x + 8;
     const tw = compact ? grid.w - pic - 24 : grid.w - 16;
     let ty = compact ? y + 8 : y + 14 + pic;
-    const line = (text: string, role: "display" | "body", size: number, fill: string, weight?: "500" | "700"): Phaser.GameObjects.Text => {
-      const tx2 = s.add.text(compact ? tx : x + grid.w / 2, ty, text, { ...textStyleFor(s, role, size, fill, weight), align: compact ? "left" : "center" }).setOrigin(compact ? 0 : 0.5, 0);
-      clampText(tx2, tw, 1);
-      layer.add(tx2);
+    const line = (text: string, role: "display" | "body", size: number, fill: string, weight?: "500" | "700", lines = 1): void => {
+      const tx2 = s.add
+        .text(compact ? tx : x + grid.w / 2, ty, text, { ...textStyleFor(s, role, size, fill, weight), align: compact ? "left" : "center" })
+        .setOrigin(compact ? 0 : 0.5, 0);
+      clampText(tx2, tw, lines);
+      list.add(tx2);
       ty = tx2.y + tx2.height + 1;
-      return tx2;
     };
     line(t(e.id), "display", 17, css.ink);
+    // one level colour everywhere: the edge colour of the level's tier (FR-41)
+    line(tf("ui.prep.enemies.level", { n: e.level }), "display", 16, tierCss(tier));
     const unlocked = e.skill?.unlocked === true;
-    if (unlocked) skillBadge(s, layer, x + grid.w - 16, y + 16, e.skill?.tier === 2, 11);
-    if (compact) {
-      // a phone cell has room for three lines: level with the skill, then role and range
-      line(unlocked ? `${tf("ui.prep.enemies.level", { n: e.level })} · ${e.skill?.name}` : tf("ui.prep.enemies.level", { n: e.level }), "display", 15, unlocked ? css.lucLo : css.sonLo);
-      line(roleLine(e.def, e.stats.range), "body", 12, css.goLo, "700");
-    } else {
-      line(tf("ui.prep.enemies.level", { n: e.level }), "display", 16, css.sonLo);
+    if (unlocked) skillBadge(s, list, x + grid.w - 16, y + 16, e.skill?.tier === 2, 11);
+    if (!compact) {
       line(roleLine(e.def, e.stats.range), "body", 13, css.goLo, "700");
       line(
         e.kind === "boss" ? t("ui.prep.enemies.boss") : e.kind === "elite" ? t("ui.prep.enemies.elite") : tf("ui.prep.enemies.share", { pct: Math.round(e.share * 100) }),
@@ -106,8 +113,14 @@ export function drawEnemyStep(ctx: HubContext, stage: StageDef, difficulty: Diff
         css.goLo,
         "500",
       );
-      if (e.skill) line(unlocked ? e.skill.name : tf("ui.prep.enemies.noSkill", { n: SKILL_LEVELS.unlock }), "body", 13, unlocked ? css.lucLo : css.goLo, "700");
     }
-    tap(s, layer, x, y, grid.w, h, mt, null, () => describeUnit(e.def, e.level, e.stats));
+    // the full skill name, wrapping to a second line rather than cut
+    if (e.skill) line(unlocked ? e.skill.name : tf("ui.prep.enemies.noSkill", { n: SKILL_LEVELS.unlock }), "body", 13, unlocked ? css.ink : css.goLo, "700", 2);
+    tap(s, list, x, y, grid.w, h, mt, null, () => describeUnit(e.def, e.level, e.stats, e.skill));
   });
+}
+
+/** A tier's edge colour as CSS: the text colour of a level in that tier. */
+function tierCss(tier: Tier): string {
+  return `#${tierStyle(tier, "unit").border.toString(16).padStart(6, "0")}`;
 }

@@ -437,7 +437,7 @@
   "ui.prep.tab.loadout": "Trang bị",
   "ui.prep.tab.enemies": "Quân địch",
   "ui.prep.enemies.title": "Quân địch · cấp {n} ở độ khó {difficulty}",
-  "ui.prep.enemies.hint": "Rê chuột hoặc giữ một quân để xem kỹ năng. Dễ: cấp −2, Khó: cấp +2.",
+  "ui.prep.enemies.hint": "Rê chuột hoặc giữ một quân để xem kỹ năng. Dễ hạ, Khó nâng 2 cấp (3 cấp từ cấp 17).",
   "ui.prep.enemies.share": "{pct}% lượt ra",
   "ui.prep.enemies.elite": "Tinh nhuệ, round cuối",
   "ui.prep.enemies.boss": "Trùm, round cuối",
