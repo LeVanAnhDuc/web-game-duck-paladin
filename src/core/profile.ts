@@ -7,6 +7,7 @@ import {
   SKILL_SLOTS,
 } from "./balance";
 import type { RosterEntry } from "./battle/state";
+import { grantChapterGifts, heroAvailable } from "./campaign";
 import type { Rng } from "./rng";
 import { levelPrice } from "./stats";
 import type { Settings } from "./settings";
@@ -90,6 +91,8 @@ export function buyHero(p: Profile, c: ContentIndex, heroId: string): Result {
   const hero = c.heroes[heroId];
   if (!hero) return fail("invalid");
   if (p.heroes[heroId]) return fail("alreadyOwned");
+  // a later chapter's hero is not on sale before that chapter opens
+  if (!heroAvailable(p, c, heroId)) return fail("invalid");
   if (p.gold < hero.price) return fail("insufficientGold");
   const next = structuredClone(p);
   next.gold -= hero.price;
@@ -226,11 +229,12 @@ export function applyStageResult(
   won: boolean,
   rng: Rng,
   goldGainPct: number,
-): { profile: Profile; gold: number; drop: GearInstance | null } {
+): { profile: Profile; gold: number; drop: GearInstance | null; gifts: string[] } {
   const profile = structuredClone(p);
   const gold = stageReward(c, stage, d, won, goldGainPct);
   profile.gold += gold;
   let drop: GearInstance | null = null;
+  let gifts: string[] = [];
   if (won) {
     const best = profile.stages[stage.id];
     if (best === undefined || DIFFICULTY_ORDER[d] > DIFFICULTY_ORDER[best]) profile.stages[stage.id] = d;
@@ -240,8 +244,10 @@ export function applyStageResult(
       profile.nextUid += 1;
       profile.gear.push(drop);
     }
+    // a chapter boss win opens the next chapter, whose gift hero joins at once
+    gifts = grantChapterGifts(profile, c);
   }
-  return { profile, gold, drop };
+  return { profile, gold, drop, gifts };
 }
 
 export function chooseCard(p: Profile, c: ContentIndex, cardId: string): Result {

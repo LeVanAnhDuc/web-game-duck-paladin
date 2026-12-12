@@ -1,4 +1,4 @@
-import { LEVEL, STAGE_SCALING, TERRAIN_BUFF_PCT } from "./balance";
+import { CHAPTER_SCALING, LEVEL, STAGE_SCALING, TERRAIN_BUFF_PCT } from "./balance";
 import type { CombatStats, ModTarget, Modifier, StageDef, StatKey } from "./types";
 
 const clampLevel = (level: number): number =>
@@ -8,10 +8,15 @@ export function levelMultiplier(level: number): number {
   return 1 + (clampLevel(level) - 1) * LEVEL.statPctPerLevel;
 }
 
+/** Chapter part of the enemy hp/atk multiplier: 1 in chapter 1, ×(1 + hpAtkPerChapter) per later chapter. */
+export function chapterMultiplier(chapter: number): number {
+  return (1 + CHAPTER_SCALING.hpAtkPerChapter) ** Math.max(0, Math.floor(chapter) - 1);
+}
+
 export function stageMultiplier(stage: StageDef): { hpAtk: number; speed: number; size: number } {
   const n = Math.max(0, stage.index - 1);
   return {
-    hpAtk: (1 + STAGE_SCALING.hpAtkPerStage) ** n,
+    hpAtk: (1 + STAGE_SCALING.hpAtkPerStage) ** n * chapterMultiplier(stage.chapter ?? 1),
     speed: 1 + Math.min(STAGE_SCALING.speedCap, n * STAGE_SCALING.speedPerStage),
     size: 1 + Math.min(STAGE_SCALING.sizeCap, n * STAGE_SCALING.sizePerStage),
   };

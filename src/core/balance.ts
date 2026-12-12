@@ -14,6 +14,12 @@ export const STAGE_SCALING = {
   sizeCap: 0.25,
 };
 
+/**
+ * Enemy hp/atk multiplier per chapter past the first, on top of STAGE_SCALING, which
+ * restarts at each chapter's stage 1 (ADR-0008). Chapter N: (1 + hpAtkPerChapter)^(N - 1).
+ */
+export const CHAPTER_SCALING = { hpAtkPerChapter: 0.25 };
+
 export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
 
 export const TERRAIN_BUFF_PCT = 0.15;

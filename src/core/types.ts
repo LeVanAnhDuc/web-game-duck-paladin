@@ -54,7 +54,14 @@ export type SkillEffect =
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }
   | { kind: "haste"; pct: number; durationMs: number }
-  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number };
+  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number }
+  /** every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs` */
+  | { kind: "rally"; pct: number; durationMs: number }
+  /**
+   * a charge down the lane: every foe from the hero to `length` ahead takes `amount` and
+   * is shoved `knockback` back towards its own side
+   */
+  | { kind: "trample"; amount: number; length: number; knockback: number };
 
 export interface SkillDef {
   id: string;
@@ -155,6 +162,18 @@ export interface StageDef {
   drops?: DropEntry[];
 }
 
+/**
+ * One chapter of the campaign. Chapter N opens when the last stage of chapter N-1 is won;
+ * opening it gifts `giftHeroIds` and puts its other heroes on sale (chapters-2-5 design §1).
+ */
+export interface ChapterDef {
+  id: number;
+  /** Every hero this chapter introduces, gifted or sold. */
+  heroIds: string[];
+  /** Heroes granted for free the moment the chapter opens. */
+  giftHeroIds: string[];
+}
+
 export interface ContentIndex {
   units: Record<string, UnitDef>;
   heroes: Record<string, HeroDef>;
@@ -165,4 +184,9 @@ export interface ContentIndex {
   missionTemplates: MissionTemplate[];
   giftHeroIds: string[];
   starterUnitIds: string[];
+  /**
+   * The campaign's chapters. Absent means a single chapter: no hero is chapter-gated and
+   * every stage is chapter 1's (the shape test fixtures use).
+   */
+  chapters?: ChapterDef[];
 }

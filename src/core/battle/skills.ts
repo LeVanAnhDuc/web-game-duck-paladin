@@ -50,6 +50,25 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
         u.hasteMs = e.durationMs;
       }
       return;
+    case "rally":
+      for (const u of allies) {
+        if (u.isHero) continue;
+        u.rallyPct = e.pct * power;
+        u.rallyMs = e.durationMs;
+      }
+      return;
+    case "trample": {
+      // a shoved foe lands no further back than its own base
+      const limit = s.bases.enemy.x;
+      for (const u of s.units) {
+        if (u.side !== "enemy" || u.hp <= 0) continue;
+        const ahead = u.x - heroX;
+        if (ahead < 0 || ahead > e.length) continue;
+        dealDamage(u, e.amount * power);
+        u.x = Math.min(limit, u.x + e.knockback);
+      }
+      return;
+    }
     case "wall": {
       const hp = e.hp * power;
       // a synthetic unit definition: the wall is not content, only a blocker

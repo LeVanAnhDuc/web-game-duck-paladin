@@ -43,6 +43,9 @@ export interface Combatant {
   /** speed bonus (fraction) while `hasteMs` > 0 */
   hasteMs: number;
   hastePct: number;
+  /** attack bonus (fraction) from a `rally` skill while `rallyMs` > 0; absent = none */
+  rallyMs?: number;
+  rallyPct?: number;
   /** never moves or attacks (a wall) but still blocks and can be destroyed */
   stationary: boolean;
   /** remaining lifetime for a temporary combatant (a wall); undefined = permanent */

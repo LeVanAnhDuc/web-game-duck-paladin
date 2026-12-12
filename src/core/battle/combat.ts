@@ -72,7 +72,8 @@ function baseHittable(s: BattleState, side: Side): boolean {
 
 /** Raw hit damage before the class counter: atk with aura and a pending charge. */
 function hitDamage(u: Combatant, aura: AuraBonus): number {
-  let dmg = u.stats.atk * (1 + aura.atk);
+  const rally = (u.rallyMs ?? 0) > 0 ? (u.rallyPct ?? 0) : 0;
+  let dmg = u.stats.atk * (1 + aura.atk + rally);
   if (u.chargeReady && u.ability?.kind === "charge") dmg *= 1 + u.ability.bonusPct;
   return dmg;
 }
@@ -117,6 +118,10 @@ function tickStatus(u: Combatant, dtMs: number): void {
   if (u.hasteMs > 0) {
     u.hasteMs = countdown(u.hasteMs, dtMs);
     if (u.hasteMs === 0) u.hastePct = 0;
+  }
+  if (u.rallyMs !== undefined && u.rallyMs > 0) {
+    u.rallyMs = countdown(u.rallyMs, dtMs);
+    if (u.rallyMs === 0) u.rallyPct = 0;
   }
   if (u.lifeMs !== undefined) {
     u.lifeMs = countdown(u.lifeMs, dtMs);
