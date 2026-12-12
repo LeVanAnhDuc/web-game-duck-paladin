@@ -142,6 +142,7 @@ export function buyGear(
 ): Result {
   const def = kind === "skill" ? c.skills[defId] : c.items[defId];
   if (!def || !Number.isInteger(plus) || plus < 0) return fail("invalid");
+  if (kind === "skill" && c.skills[defId]?.signature) return fail("invalid");
   const price = Math.round(def.price * (1 + plus * GEAR_PLUS_PRICE_STEP));
   if (p.gold < price) return fail("insufficientGold");
   const next = structuredClone(p);

@@ -112,6 +112,7 @@ describe("gear", () => {
   it("rejects poverty and unknown defs", () => {
     expect(buyGear(newProfile(c), c, "item", "bronzeHelm")).toEqual({ ok: false, reason: "insufficientGold" });
     expect(buyGear(rich(), c, "item", "nope")).toEqual({ ok: false, reason: "invalid" });
+    expect(buyGear(rich(), c, "skill", "ironWhip")).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("moves an item to another hero, removing it from the first", () => {

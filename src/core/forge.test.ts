@@ -139,6 +139,14 @@ describe("enhance", () => {
     expect(p).toEqual(snapshot);
   });
 
+  it("rejects signature skills and unknown defs as targets", () => {
+    const p = withGear([gear("sig", 0, "ironWhip"), gear("bad", 0, "ghostDef"), gear("m", 0)]);
+    for (const uid of ["sig", "bad"]) {
+      expect(enhance(p, c, uid, ["m"], createRng(1))).toEqual({ ok: false, reason: "invalid" });
+      expect(previewEnhance(p, c, uid, ["m"])).toEqual({ ok: false, reason: "invalid" });
+    }
+  });
+
   it("accepts exactly 5 materials", () => {
     const p = withGear([gear("t", 0), ...["a", "b", "c", "d", "e"].map((u) => gear(u, 0))]);
     expect(ok(enhance(p, c, "t", ["a", "b", "c", "d", "e"], createRng(1))).profile.gear).toHaveLength(1);

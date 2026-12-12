@@ -29,6 +29,9 @@ type Plan = { target: GearInstance; materials: GearInstance[]; rate: number; fil
 function plan(p: Profile, c: ContentIndex, targetUid: string, materialUids: string[]): Plan | Fail {
   const target = p.gear.find((g) => g.uid === targetUid);
   if (!target) return fail("invalid");
+  const targetDef = target.kind === "skill" ? c.skills[target.defId] : c.items[target.defId];
+  if (!targetDef) return fail("invalid");
+  if (target.kind === "skill" && c.skills[target.defId]?.signature) return fail("invalid");
   if (target.plus >= ENHANCE.maxPlus) return fail("maxLevel");
   if (materialUids.length < 1 || materialUids.length > ENHANCE.maxMaterials) return fail("invalid");
   if (new Set(materialUids).size !== materialUids.length) return fail("invalid");
