@@ -55,13 +55,14 @@ describe("ART_MANIFEST", () => {
 });
 
 describe("RIG_MANIFEST", () => {
-  it("holds content ids with their template's part names, files under art/parts and anchors in 0..1", () => {
+  it("holds content ids with their template's part names, one atlas under art/parts and anchors in 0..1", () => {
     for (const [id, rig] of Object.entries(RIG_MANIFEST)) {
       expect(contentIds.has(id), id).toBe(true);
       expect(rig.template, id).toBe(RIG_TEMPLATE[id]);
+      expect(rig.atlas).toBe(`art/parts/${id}/atlas.png`);
       for (const [name, p] of Object.entries(rig.parts)) {
         expect(TEMPLATE_PARTS[rig.template], `${id}/${name}`).toContain(name);
-        expect(p.file).toBe(`art/parts/${id}/${name}.png`);
+        expect(p.x >= 0 && p.y >= 0).toBe(true);
         expect(p.w > 0 && p.h > 0).toBe(true);
         for (const a of p.anchor) expect(a >= 0 && a <= 1, `${id}/${name}`).toBe(true);
       }
@@ -150,17 +151,18 @@ describe("queueUnitArt", () => {
     expect(units[1]?.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
   });
 
-  it("also loads every rig part of an id that has a part sheet, once", () => {
+  it("also loads the one rig atlas of an id that has a part sheet, once", () => {
     const { scene, calls } = fakeScene();
     queueUnitArt(scene, ["danbinh", "danbinh"]);
-    const parts = calls.filter((c) => c.key.startsWith("rig:danbinh:"));
-    const rig = RIG_MANIFEST.danbinh;
-    expect(parts).toHaveLength(rig ? Object.keys(rig.parts).length : 0);
-    for (const c of parts) expect(c).toMatchObject({ fn: "image", url: expect.stringMatching(/art\/parts\/danbinh\/\w+\.png$/) });
+    const parts = calls.filter((c) => c.key.startsWith("rig:"));
+    expect(parts).toHaveLength(RIG_MANIFEST.danbinh ? 1 : 0);
+    for (const c of parts) {
+      expect(c).toMatchObject({ fn: "image", key: "rig:danbinh", url: expect.stringMatching(/art\/parts\/danbinh\/atlas\.png$/) });
+    }
   });
 
   it("skips textures already cached", () => {
-    const rigKeys = Object.keys(RIG_MANIFEST.danbinh?.parts ?? {}).map((p) => `rig:danbinh:${p}`);
+    const rigKeys = RIG_MANIFEST.danbinh ? ["rig:danbinh"] : [];
     const { scene, calls } = fakeScene(["unit:danbinh", ...rigKeys]);
     queueUnitArt(scene, ["danbinh"]);
     expect(calls).toEqual([]);

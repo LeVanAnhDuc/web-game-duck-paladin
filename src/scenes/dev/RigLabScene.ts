@@ -5,11 +5,11 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import { GAME_W } from "../../platform/device";
 import { skeletonFor } from "../battle/rig/config";
-import { attackStyleFor, type Clip } from "../battle/rig/poses";
+import { attackStyleFor, attackWeight, type Clip } from "../battle/rig/poses";
 import { rigScale } from "../battle/rig/skeleton";
 import { RigView, rigTexturesReady, type RigFrame } from "../battle/rig/RigView";
 
-/** DEV only (`/?riglab`): every rig next to its full-body art, playing or frozen on one clip. */
+/** DEV only (`/?riglab`): every rig (right) beside its full-body art (left) at the same size, playing or frozen on one clip. */
 export interface RigLabControl {
   /** clip to show; t in 0..1 freezes it there, null plays it on a loop. */
   set(opts: { clip?: Clip; t?: number | null; flip?: boolean }): void;
@@ -24,9 +24,9 @@ declare global {
 }
 
 const PERIOD: Record<Clip, number> = { idle: 1200, walk: 900, attack: 900, hit: 400, die: 900 };
-const CELL_W = 210;
-const ROW_H = 230;
-const HEIGHT = 150;
+const CELL_W = 256;
+const ROW_H = 175;
+const HEIGHT = 120;
 
 export class RigLabScene extends Phaser.Scene {
   private ids: string[] = [];
@@ -56,21 +56,20 @@ export class RigLabScene extends Phaser.Scene {
       const y = Math.floor(i / perRow) * ROW_H + ROW_H - 30;
       this.add.rectangle(x, y, CELL_W - 10, 2, TOKENS.color.ink, 0.4);
       const key = unitTextureKey(id);
-      const full = this.add.image(x - 45, y, key, trimmedFrame(this, key)).setOrigin(0.5, 1);
+      const full = this.add.image(x - 60, y, key, trimmedFrame(this, key)).setOrigin(0.5, 1);
       const beast = RIG_MANIFEST[id]!.template !== "humanoid";
       full.setScale(beast ? (HEIGHT * 1.1) / full.width : HEIGHT / full.height);
-      full.setAlpha(0.35);
       const skel = skeletonFor(id);
-      if (!skel || !rigTexturesReady(this, id, RIG_MANIFEST[id]!)) return;
+      if (!skel || !rigTexturesReady(this, id)) return;
       const def = content.units[id];
       const style = attackStyleFor(id, def?.unitClass ?? "infantry", def?.ability?.kind, skel.template);
       const fit = beast ? { by: "width" as const, px: full.displayWidth } : { by: "height" as const, px: full.displayHeight };
       const view = new RigView(this, id, skel, rigScale(skel, fit, full.width, full.height), style);
-      view.container.setPosition(x + 30, y);
+      view.container.setPosition(x + 60, y);
       this.add.text(x - CELL_W / 2 + 8, y + 4, `${id} · ${style}`, { fontSize: "13px", color: TOKENS.css.ink });
       this.rigs.push({
         view,
-        frame: { walkPhase: 0, walk: 0, breath: 0, attack: null, hit: null, die: null, wheelAngle: 0 },
+        frame: { walkPhase: 0, walk: 0, breath: 0, attack: null, attackW: 0, hit: null, die: null, wheelAngle: 0 },
       });
     });
     window.__rigLab = {
@@ -91,6 +90,7 @@ export class RigLabScene extends Phaser.Scene {
       f.walkPhase = t;
       f.breath = this.clip === "idle" ? t : 0;
       f.attack = this.clip === "attack" ? t : null;
+      f.attackW = f.attack === null ? 0 : attackWeight(f.attack);
       f.hit = this.clip === "hit" ? t : null;
       f.die = this.clip === "die" ? t : null;
       f.wheelAngle = this.clip === "walk" ? t * Math.PI * 2 : 0;

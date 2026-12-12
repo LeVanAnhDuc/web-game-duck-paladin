@@ -154,7 +154,7 @@ describe("pose", () => {
         const p = at(template, "hit", t);
         for (const n of BONES[template]) expect(Math.abs(p[n]!.x) + Math.abs(p[n]!.rot)).toBeLessThan(1e-9);
       }
-      expect(at(template, "hit", 0.25).root!.x).toBeCloseTo(-6, 6);
+      expect(at(template, "hit", 0.25).root!.x).toBeCloseTo(-4, 6);
     }
   });
 

@@ -176,13 +176,15 @@ export interface RigOverride {
    * -90 for a forearm drawn pointing forward. The rig turns it back.
    */
   rotate: Record<string, number>;
+  /** Size tweak of a part on the rig (1 = as sliced), for matching the full-body art. */
+  scale: Record<string, number>;
 }
 
 /**
  * Reads `<id>_rig.json`:
  * `{ "anchors": { "<part>": [ax, ay] }, "keepWhite": ["<part>"], "cells": { "<part>": [col, row] },
- *    "rotate": { "<part>": deg } }`, anchors 0..1 of the part image, every key optional. Throws
- * naming the bad key so a typo is not silently lost.
+ *    "rotate": { "<part>": deg }, "scale": { "<part>": factor } }`, anchors 0..1 of the part
+ * image, every key optional. Throws naming the bad key so a typo is not silently lost.
  */
 export function parseRigOverride(text: string): RigOverride {
   const json = JSON.parse(text.replace(/^﻿/, "")) as {
@@ -190,6 +192,7 @@ export function parseRigOverride(text: string): RigOverride {
     keepWhite?: unknown;
     cells?: Record<string, unknown>;
     rotate?: Record<string, unknown>;
+    scale?: Record<string, unknown>;
   };
   const anchors: Record<string, Anchor> = {};
   for (const [part, v] of Object.entries(json.anchors ?? {})) {
@@ -223,7 +226,14 @@ export function parseRigOverride(text: string): RigOverride {
     }
     rotate[part] = v;
   }
-  return { anchors, keepWhite, cells, rotate };
+  const scale: Record<string, number> = {};
+  for (const [part, v] of Object.entries(json.scale ?? {})) {
+    if (typeof v !== "number" || !(v >= 0.3 && v <= 3)) {
+      throw new Error(`rig override: scale of "${part}" must be a factor in 0.3..3`);
+    }
+    scale[part] = v;
+  }
+  return { anchors, keepWhite, cells, rotate, scale };
 }
 
 /**
@@ -240,6 +250,7 @@ export function rigOverrideProblems(o: RigOverride, template: RigTemplate): stri
   check("keepWhite", o.keepWhite);
   check("cells", Object.keys(o.cells));
   check("rotate", Object.keys(o.rotate));
+  check("scale", Object.keys(o.scale));
   // where every part ends up: its remap, else its own cell
   const seen = new Map<string, string>();
   TEMPLATE_PARTS[template].forEach((name, i) => {
@@ -255,7 +266,9 @@ export function rigOverrideProblems(o: RigOverride, template: RigTemplate): stri
 /** Content of `public/art/parts/<id>/rig.json`. */
 export interface RigJson {
   template: RigTemplate;
-  parts: Record<string, { w: number; h: number; anchor: Anchor; rot?: number }>;
+  /** Size of `atlas.png`, every part packed into one image. */
+  atlas: { w: number; h: number };
+  parts: Record<string, { w: number; h: number; anchor: Anchor; x: number; y: number; rot?: number; scale?: number }>;
 }
 
 /** Body lines of `RIG_MANIFEST` in manifest.generated.ts, one block per id. */
@@ -265,10 +278,11 @@ export function rigManifestSource(rigs: Record<string, RigJson>): string {
       const parts = Object.entries(rig.parts)
         .map(
           ([name, p]) =>
-            `    ${name}: { file: "art/parts/${id}/${name}.png", w: ${p.w}, h: ${p.h}, anchor: [${p.anchor[0]}, ${p.anchor[1]}]${p.rot ? `, rot: ${p.rot}` : ""} },`,
+            `    ${name}: { x: ${p.x}, y: ${p.y}, w: ${p.w}, h: ${p.h}, anchor: [${p.anchor[0]}, ${p.anchor[1]}]` +
+            `${p.rot ? `, rot: ${p.rot}` : ""}${p.scale !== undefined && p.scale !== 1 ? `, scale: ${p.scale}` : ""} },`,
         )
         .join("\n");
-      return `  ${id}: { template: "${rig.template}", parts: {\n${parts}\n  } },`;
+      return `  ${id}: { template: "${rig.template}", atlas: "art/parts/${id}/atlas.png", parts: {\n${parts}\n  } },`;
     })
     .join("\n");
 }

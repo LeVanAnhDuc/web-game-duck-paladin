@@ -14,13 +14,13 @@ export const RIG_OPTIONS: Readonly<Record<string, RigOptions>> = {
   an_phuthuy: { mount: "back" },
   an_tinhnhue: { mount: "back" },
   an_tuong: { mount: "back" },
-  // shields in the back hand
+  // shields on the near forearm, the weapon in the far hand
   an_giao: { mount: "shield" },
   khienmay: { mount: "shield" },
   an_khien: { mount: "shield" },
-  // a skirt, a drum and a herb basket
+  // a skirt, a drum worn at the chest and a herb basket
   sontinh: { mount: "waist" },
-  trongdong: { mount: "hip" },
+  trongdong: { mount: "chest" },
   thaylang: { mount: "hip" },
   // the moss tuft of the rock soldier
   son_binh: { mount: "head" },

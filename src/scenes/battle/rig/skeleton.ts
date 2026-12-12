@@ -18,6 +18,8 @@ export interface PartSpec {
   anchor: readonly [number, number];
   /** Degrees the part is drawn turned from the contract (limb down, joint on top). */
   rot?: number;
+  /** Size tweak from `<id>_rig.json` "scale" (1 = as sliced). */
+  scale?: number;
 }
 
 export interface RigSpec {
@@ -27,10 +29,10 @@ export interface RigSpec {
 
 /**
  * Where a humanoid's or beast's `accessory` hangs: a cape or quiver on the back, a shield in
- * the back hand, a skirt at the waist, a drum or basket at the hip, a tuft on the head, a
+ * the near forearm, a drum at the chest, a skirt at the waist, a basket at the hip, a tuft on the head, a
  * saddle on a beast, or `fx` — a breath effect at the mouth shown only while attacking.
  */
-export type AccessoryMount = "back" | "shield" | "waist" | "hip" | "head" | "saddle" | "fx";
+export type AccessoryMount = "back" | "shield" | "chest" | "waist" | "hip" | "head" | "saddle" | "fx";
 
 export interface RigOptions {
   mount?: AccessoryMount;
@@ -53,8 +55,90 @@ export interface Bone {
   imageRot: number;
   /** Draw the image mirrored. */
   flip: boolean;
-  /** The pose rotation is a world aim angle (relative to the root), not a joint angle. */
+  /**
+   * The pose rotation is a world angle relative to the root, not a joint angle: the weapon's
+   * aim (minus its drawn tip angle), or a shield kept upright on a moving forearm.
+   */
   aim: boolean;
+  /** Image scale on the rig (chibi proportions, `scale` overrides); sy runs along a limb. */
+  sx: number;
+  sy: number;
+}
+
+/** A part at its size on the rig: w/h already multiplied by sx/sy. */
+export interface ScaledPart extends PartSpec {
+  sx: number;
+  sy: number;
+}
+
+/**
+ * Chibi proportion targets of a humanoid, relative to the torso's visible height (neck to
+ * hips): the full-body art has a big head, a short torso and short legs (about 50 / 30 / 20%
+ * of the height); AI part sheets draw limbs at adult length. Limbs are shortened along their
+ * length (and a little in width) to meet the targets, never lengthened; the head grows up to
+ * 2x; the torso is drawn a little broader. Per-id `scale` overrides apply last.
+ */
+export const CHIBI = { head: 1.7, leg: 0.62, arm: 0.75, torsoWidth: 1.12, beastLeg: 0.95 } as const;
+
+const HUMAN_LEGS = ["thighFront", "shinFront", "thighBack", "shinBack"];
+const HUMAN_ARMS = ["upperArmFront", "forearmFront", "upperArmBack", "forearmBack"];
+const BEAST_LEGS = [
+  "frontUpperNear", "frontLowerNear", "frontUpperFar", "frontLowerFar",
+  "backUpperNear", "backLowerNear", "backUpperFar", "backLowerFar",
+];
+const HORSE_LEGS = ["horseLegFrontNear", "horseLegFrontFar", "horseLegBackNear", "horseLegBackFar"];
+
+const clampN = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/** Parts resized for the rig: the chibi targets, then per-part `scale` overrides on top. */
+export function proportion(spec: RigSpec, mirrored: (name: string) => boolean = () => false): Record<string, ScaledPart> {
+  const out: Record<string, ScaledPart> = {};
+  for (const [name, p] of Object.entries(spec.parts)) if (p) out[name] = { ...p, sx: 1, sy: 1 };
+  /** Shrinks a group of limbs along their length by f (width by sqrt f, so they read stubby). */
+  const shrink = (names: readonly string[], f: number): void => {
+    for (const n of names) {
+      const p = out[n];
+      if (!p || f >= 1) continue;
+      // a part drawn turned (rot) has its length on the other image axis: scale it evenly
+      const along = f;
+      const across = p.rot ? f : Math.sqrt(f);
+      out[n] = { ...p, w: p.w * across, h: p.h * along, sx: p.sx * across, sy: p.sy * along };
+    }
+  };
+  const t = out.torso ?? out.body ?? out.horseBody;
+  if (!t) return out;
+  if (spec.template === "humanoid") {
+    const T = 0.77 * t.h; // neck (8%) to hips (85%)
+    const legNow =
+      span(out.thighFront, mirrored("thighFront"), T * 0.5) + reach(out.shinFront, mirrored("shinFront"), T * 0.5);
+    shrink(HUMAN_LEGS, clampN((CHIBI.leg * T) / Math.max(1, legNow), 0.35, 1));
+    const armNow =
+      span(out.upperArmFront, mirrored("upperArmFront"), T * 0.5) +
+      handReach(out.forearmFront, mirrored("forearmFront"), T * 0.5);
+    shrink(HUMAN_ARMS, clampN((CHIBI.arm * T) / Math.max(1, armNow), 0.4, 1));
+    const head = out.head;
+    if (head) {
+      const f = clampN((CHIBI.head * T) / head.h, 0.8, 2);
+      out.head = { ...head, w: head.w * f, h: head.h * f, sx: head.sx * f, sy: head.sy * f };
+    }
+    // the painted chibi is seen from the front, broader than the side-on torso part
+    const torso = out.torso;
+    if (torso) out.torso = { ...torso, w: torso.w * CHIBI.torsoWidth, sx: torso.sx * CHIBI.torsoWidth };
+  } else if (spec.template === "quadruped") {
+    const legNow =
+      span(out.frontUpperNear, mirrored("frontUpperNear"), t.h * 0.5) +
+      reach(out.frontLowerNear, mirrored("frontLowerNear"), t.h * 0.5);
+    shrink(BEAST_LEGS, clampN((CHIBI.beastLeg * t.h) / Math.max(1, legNow), 0.35, 1));
+  } else {
+    const legNow = reach(out.horseLegFrontNear, mirrored("horseLegFrontNear"), t.h);
+    shrink(HORSE_LEGS, clampN((CHIBI.beastLeg * t.h) / Math.max(1, legNow), 0.35, 1));
+  }
+  // per-part `scale` overrides from <id>_rig.json: the final word, on top of the targets
+  for (const [name, p] of Object.entries(out)) {
+    const s = spec.parts[name]?.scale ?? 1;
+    if (s !== 1) out[name] = { ...p, w: p.w * s, h: p.h * s, sx: p.sx * s, sy: p.sy * s };
+  }
+  return out;
 }
 
 export interface Skeleton {
@@ -78,6 +162,8 @@ export interface Skeleton {
   weaponAngle: number;
   /** The accessory is an attack effect (breath at the mouth), hidden at rest. */
   fx: boolean;
+  /** Which arm holds the weapon: the far one when the near arm carries a shield. */
+  weaponArm: "front" | "back";
 }
 
 export interface BoneXform {
@@ -115,7 +201,9 @@ function axisOf(p: PartSpec, flip: boolean): Axis {
     if (sy < -1e-6) t = Math.min(t, (ay * p.h) / -sy);
     return t === Infinity ? 0 : t;
   };
-  return { reach: Math.max(0, along(dx, dy) - PAD), back: Math.max(0, along(-dx, -dy) - PAD) };
+  // the slicer's transparent margin, at the part's size on the rig
+  const pad = PAD * ((p as Partial<ScaledPart>).sy ?? 1);
+  return { reach: Math.max(0, along(dx, dy) - pad), back: Math.max(0, along(-dx, -dy) - pad) };
 }
 
 /** Joint-to-joint span of an upper limb: ball joints of the same radius at both ends. */
@@ -159,10 +247,10 @@ interface Builder {
  * knee one upper-limb span below its joint, the weapon in the forearm's hand.
  */
 export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
-  const parts = spec.parts;
   const mirrored = (name: string): boolean =>
     opts.mirror === "all" ? true : (opts.mirror ?? []).includes(name);
-  const has = (name: string): PartSpec | undefined => parts[name];
+  const parts = proportion(spec, mirrored);
+  const has = (name: string): ScaledPart | undefined => parts[name];
 
   const bones: Bone[] = [];
   const index: Record<string, number> = {};
@@ -184,6 +272,8 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
         imageRot: p ? -(flip ? -(p.rot ?? 0) : (p.rot ?? 0)) * DEG : 0,
         flip,
         aim,
+        sx: p?.sx ?? 1,
+        sy: p?.sy ?? 1,
       });
     },
   };
@@ -200,6 +290,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
   let stride = 0;
   let wheelRadius = 0;
   let weaponAngle = -Math.PI / 2;
+  let weaponArm: "front" | "back" = "front";
   const mount = opts.mount ?? defaultMount(spec.template);
 
   if (spec.template === "humanoid") {
@@ -212,7 +303,10 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     const armSpan = span(has("upperArmFront"), mirrored("upperArmFront"), t.h * 0.4);
     const armSpanB = span(has("upperArmBack"), mirrored("upperArmBack"), armSpan);
     const hand = handReach(has("forearmFront"), mirrored("forearmFront"), t.h * 0.4);
+    const handB = handReach(has("forearmBack"), mirrored("forearmBack"), hand);
     const thighB = span(has("thighBack"), mirrored("thighBack"), thigh);
+    // a shield bearer holds the shield on the near arm and the weapon in the far hand
+    weaponArm = mount === "shield" ? "back" : "front";
 
     b.add("root", null, 0, 0);
     b.add("hip", "root", 0, 0);
@@ -222,20 +316,28 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     b.add("forearmBack", "upperArmBack", 0, armSpanB);
     b.add("upperArmFront", "torso", ...at(0.06, 0.2));
     b.add("forearmFront", "upperArmFront", 0, armSpan);
-    b.add("weapon", "forearmFront", 0, hand, undefined, true);
+    if (weaponArm === "back") b.add("weapon", "forearmBack", 0, handB, undefined, true);
+    else b.add("weapon", "forearmFront", 0, hand, undefined, true);
     b.add("thighBack", "hip", -0.1 * t.w, 0);
     b.add("shinBack", "thighBack", 0, thighB);
     b.add("thighFront", "hip", 0.1 * t.w, 0);
     b.add("shinFront", "thighFront", 0, thigh);
     weaponAngle = weaponAngleOf(has("weapon"), mirrored("weapon"));
 
-    const acc = humanoidAccessory(mount, has("head"), t, pelvisY);
+    const acc = humanoidAccessory(mount, has("head"), t, pelvisY, hand * 0.55);
     const accPart = has("accessory");
-    b.add("accessory", acc.parent, acc.x, acc.y, accPart ? accessoryOrigin(accPart, acc.origin) : acc.origin);
+    b.add(
+      "accessory",
+      acc.parent,
+      acc.x,
+      acc.y,
+      accPart ? accessoryOrigin(accPart, acc.origin) : acc.origin,
+      mount === "shield",
+    );
     const back = mount === "back" ? ["accessory"] : [];
-    const mid = mount === "waist" || mount === "hip" ? ["accessory"] : [];
+    const mid = mount === "waist" || mount === "hip" || mount === "chest" ? ["accessory"] : [];
     const top = mount === "head" ? ["accessory"] : [];
-    const front = mount === "shield" ? ["accessory"] : [];
+    const onArm = mount === "shield" ? ["accessory"] : [];
     draw = [
       ...back,
       "forearmBack", "upperArmBack",
@@ -245,9 +347,11 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
       ...mid,
       "head",
       ...top,
-      ...front,
-      "weapon",
+      // a shield bearer's weapon (far hand) is drawn over the shield so it still reads
+      ...(onArm.length ? [] : ["weapon"]),
       "forearmFront", "upperArmFront",
+      ...onArm,
+      ...(onArm.length ? ["weapon"] : []),
     ];
     stride = 4 * (thigh + shin) * Math.sin(THIGH_SWING * DEG);
   } else if (spec.template === "quadruped") {
@@ -341,6 +445,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     shin,
     wheelRadius,
     weaponAngle,
+    weaponArm,
     fx: mount === "fx" && spec.template !== "chariot",
   };
   // stand it on the ground: the lowest body part touches y = 0
@@ -369,11 +474,15 @@ function humanoidAccessory(
   head: PartSpec | undefined,
   t: PartSpec,
   pelvisY: number,
+  forearmMid: number,
 ): { parent: string; x: number; y: number; origin: [number, number] } {
   switch (mount) {
     case "shield":
-      // carried on the far arm, held up before the chest (that hand is hidden behind it)
-      return { parent: "torso", x: 0.12 * t.w, y: 0.5 * t.h - pelvisY, origin: [0.5, 0.5] };
+      // strapped to the near forearm (the weapon is in the far hand)
+      return { parent: "forearmFront", x: 0, y: forearmMid, origin: [0.5, 0.5] };
+    case "chest":
+      // a drum hung in front of the chest, where the stick can reach it
+      return { parent: "torso", x: 0.3 * t.w, y: 0.5 * t.h - pelvisY, origin: [0.35, 0.5] };
     case "waist":
       return { parent: "hip", x: 0, y: -0.12 * t.h, origin: [0.5, 0.1] };
     case "hip":
@@ -410,11 +519,14 @@ function restBounds(skel: Skeleton, parts: RigSpec["parts"]): { top: number; bot
     const r = xf[i]!.rot + bone.imageRot;
     const c = Math.cos(r);
     const s = Math.sin(r);
+    // the drawn content, inside the slicer's transparent margin
+    const mx = (PAD * bone.sx) / p.w;
+    const my = (PAD * bone.sy) / p.h;
     for (const [u, v] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
+      [mx, my],
+      [1 - mx, my],
+      [mx, 1 - my],
+      [1 - mx, 1 - my],
     ] as const) {
       const lx = (u - bone.origin[0]) * p.w;
       const ly = (v - bone.origin[1]) * p.h;
@@ -427,7 +539,7 @@ function restBounds(skel: Skeleton, parts: RigSpec["parts"]): { top: number; bot
     }
   }
   if (!Number.isFinite(top)) return { top: 0, bottom: 0, width: 0 };
-  return { top: top + PAD, bottom: bottom - PAD, width: right - left - 2 * PAD };
+  return { top, bottom, width: right - left };
 }
 
 /**
@@ -470,7 +582,8 @@ export function solve(skel: Skeleton, pose: Pose, out: BoneXform[]): void {
     const s = Math.sin(p.rot);
     o.x = p.x + c * lx - s * ly;
     o.y = p.y + s * lx + c * ly;
-    // a weapon aims in the root's frame: its rotation does not depend on the arm chain
-    o.rot = bone.aim && root ? out[0]!.rot + lr - skel.weaponAngle : p.rot + lr;
+    // a weapon aims in the root's frame (its rotation does not depend on the arm chain); a
+    // shield stays upright the same way
+    o.rot = bone.aim && root ? out[0]!.rot + lr - (bone.name === "weapon" ? skel.weaponAngle : 0) : p.rot + lr;
   }
 }

@@ -7,9 +7,10 @@ import type { ContentIndex } from "../../core/types";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
-import { rigScale } from "./rig/skeleton";
+import { approach, attackBlend, restartsRecoil } from "./rig/frame";
 import { DIE_MS, HIT_MS, attackStyleFor, attackT } from "./rig/poses";
 import { RigView, rigTexturesReady, type RigFrame } from "./rig/RigView";
+import { rigScale } from "./rig/skeleton";
 
 const { color, stroke } = TOKENS;
 
@@ -19,11 +20,19 @@ const BOB_PX = 5;
 const LUNGE_PX = 16;
 const HP_W = 52;
 const HP_H = 7;
+/** Drawn x follows core x with this time constant: core steps at 60 Hz, frames do not. */
+const FOLLOW_MS = 45;
+/** Farther than this (a respawn, a knock-back) the drawn x jumps instead of gliding. */
+const SNAP_PX = 80;
+/** Walking fades in and out over about this long. */
+const WALK_FADE_MS = 90;
 
 /**
  * One combatant on screen: a container at the unit's feet holding its shadow, the hero's
- * focus ring, a "rig" (the art, moved procedurally: breathing, walk bob, lunge, fall) and
- * a small hp bar that shows only once the unit is hurt.
+ * focus ring, the art — a skeletal rig when the id has a part sheet, otherwise the full-body
+ * image moved procedurally ("rig-lite": breathing, walk bob, lunge, fall) — and a small hp
+ * bar that shows only once the unit is hurt. Every time-based effect reads the one `now`
+ * the scene passes in.
  */
 export class UnitView {
   readonly root: Phaser.GameObjects.Container;
@@ -39,6 +48,10 @@ export class UnitView {
   private flashTimer?: Phaser.Time.TimerEvent;
   private dying = false;
   private lastHpRatio = 1;
+  /** Core x (target) and drawn x, world px. */
+  private targetX: number;
+  private drawnX: number;
+  private lastNow = -1;
   /** Skeletal rig (a part sheet exists for this id); otherwise `body` is moved as one image. */
   private skeletal?: RigView;
   private readonly frame: RigFrame = {
@@ -46,6 +59,7 @@ export class UnitView {
     walk: 0,
     breath: 0,
     attack: null,
+    attackW: 0,
     hit: null,
     die: null,
     wheelAngle: 0,
@@ -53,9 +67,12 @@ export class UnitView {
   private atkIntervalMs = 1000;
   private atkTimerMs = 0;
   private moving = false;
-  /** Scene time of the last strike / hit, -1 = none yet. */
+  private engaged = false;
+  /** Scene times (ms) of the last strike, recoil, flash and the attack clip's first frame; -1 = none. */
   private strikeAt = -1;
-  private hitAt = -1;
+  private recoilAt = -1;
+  private flashAt = -1;
+  private attackShownAt = -1;
   private flashing = false;
 
   constructor(
@@ -66,7 +83,9 @@ export class UnitView {
     this.dir = c.side === "player" ? 1 : -1;
     this.phase = (c.id * 397) % BREATH_MS;
     const lane = laneOffset(c.id);
-    this.root = scene.add.container(worldX(c.x), GROUND_Y + lane);
+    this.targetX = worldX(c.x);
+    this.drawnX = this.targetX;
+    this.root = scene.add.container(this.drawnX, GROUND_Y + lane);
     this.root.setDepth(GROUND_Y + lane + (c.isHero ? 0.5 : 0));
     this.rig = scene.add.container(0, 0);
 
@@ -80,8 +99,7 @@ export class UnitView {
       this.root.add(ring);
     }
 
-    const rigEntry = RIG_MANIFEST[c.unitId];
-    const skel = rigEntry && rigTexturesReady(scene, c.unitId, rigEntry) ? skeletonFor(c.unitId) : undefined;
+    const skel = RIG_MANIFEST[c.unitId] && rigTexturesReady(scene, c.unitId) ? skeletonFor(c.unitId) : undefined;
     if (c.stationary) {
       this.heightPx = 110;
       this.rig.add(drawWall(scene));
@@ -117,22 +135,16 @@ export class UnitView {
     this.root.add(this.hpBar);
   }
 
-  /** Position and hp bar from core state; dx is how far the unit walked since last frame. */
-  syncFrom(c: Combatant, dx = 0): void {
+  /**
+   * Core state of this frame: position, whether it walked (dx since last frame) and whether
+   * it has something in reach to strike (layout.engagedNow), plus the hp bar.
+   */
+  syncFrom(c: Combatant, dx = 0, engaged = false): void {
     if (this.dying) return;
-    this.root.x = worldX(c.x);
-    const step = Math.abs(worldX(dx));
-    this.moving = step > 0.01;
-    this.walkPhase += (step * Math.PI) / STRIDE_PX;
-    // walking fades in/out over a few frames so a stop does not snap the bob to zero
-    this.walkAmount = Phaser.Math.Linear(this.walkAmount, this.moving ? 1 : 0, 0.25);
+    this.targetX = worldX(c.x);
+    this.moving = Math.abs(worldX(dx)) > 0.01;
+    this.engaged = engaged;
     this.atkTimerMs = c.atkTimerMs;
-    const rig = this.skeletal;
-    if (rig) {
-      // the cycle advances with the ground actually covered, so the feet do not slide
-      this.frame.walkPhase += step / Math.max(1, rig.stridePx);
-      if (rig.wheelRadiusPx > 0) this.frame.wheelAngle += step / rig.wheelRadiusPx;
-    }
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
       this.lastHpRatio = ratio;
@@ -140,33 +152,55 @@ export class UnitView {
     }
   }
 
-  /** Per-frame procedural pose: breathing while idle, a bob while walking, plus the lunge. */
-  animate(timeMs: number): void {
+  /** Per-frame motion at scene time `now` (ms): glide to the core x, then pose the art. */
+  animate(now: number): void {
     if (this.dying) return;
+    const dt = this.lastNow < 0 ? 0 : Math.min(100, now - this.lastNow);
+    this.lastNow = now;
+    const prevX = this.drawnX;
+    // core moves units in 60 Hz steps that beat against the display rate: glide, do not jump
+    this.drawnX =
+      Math.abs(this.targetX - this.drawnX) > SNAP_PX ? this.targetX : approach(this.drawnX, this.targetX, dt, FOLLOW_MS);
+    this.root.x = this.drawnX;
+    const step = Math.abs(this.drawnX - prevX);
+    this.walkAmount = approach(this.walkAmount, this.moving ? 1 : 0, dt, WALK_FADE_MS);
+
     const rig = this.skeletal;
-    if (rig) {
-      const f = this.frame;
-      f.breath = (timeMs + this.phase) / BREATH_MS;
-      f.walk = this.walkAmount;
-      f.attack = attackT(
-        this.strikeAt < 0 ? null : timeMs - this.strikeAt,
-        this.atkTimerMs,
-        this.atkIntervalMs,
-        rig.style,
-        !this.moving,
-      );
-      const sinceHit = this.hitAt < 0 ? -1 : (timeMs - this.hitAt) / HIT_MS;
-      f.hit = sinceHit >= 0 && sinceHit < 1 ? sinceHit : null;
-      f.die = null;
-      const white = this.hitAt >= 0 && timeMs - this.hitAt < FLASH_MS;
-      if (white !== this.flashing) {
-        this.flashing = white;
-        rig.flash(white);
-      }
-      rig.render(f);
+    if (!rig) {
+      this.walkPhase += (step * Math.PI) / STRIDE_PX;
+      this.animateLite(now);
       return;
     }
-    const breath = Math.sin(((timeMs + this.phase) / BREATH_MS) * Math.PI * 2);
+    const f = this.frame;
+    // the cycle advances with the ground actually covered, so the feet do not slide
+    f.walkPhase += step / Math.max(1, rig.stridePx);
+    if (rig.wheelRadiusPx > 0) f.wheelAngle += step / rig.wheelRadiusPx;
+    f.breath = (now + this.phase) / BREATH_MS;
+    f.walk = this.walkAmount;
+    f.attack = attackT(
+      this.strikeAt < 0 ? null : now - this.strikeAt,
+      this.atkTimerMs,
+      this.atkIntervalMs,
+      rig.style,
+      !this.moving && this.engaged,
+    );
+    if (f.attack === null) this.attackShownAt = -1;
+    else if (this.attackShownAt < 0) this.attackShownAt = now;
+    f.attackW = f.attack === null ? 0 : attackBlend(f.attack, now - this.attackShownAt);
+    const sinceRecoil = this.recoilAt < 0 ? -1 : (now - this.recoilAt) / HIT_MS;
+    f.hit = sinceRecoil >= 0 && sinceRecoil < 1 ? sinceRecoil : null;
+    f.die = null;
+    const white = this.flashAt >= 0 && now - this.flashAt < FLASH_MS;
+    if (white !== this.flashing) {
+      this.flashing = white;
+      rig.flash(white);
+    }
+    rig.render(f);
+  }
+
+  /** Rig-lite: the whole image breathes, bobs while walking and lunges. */
+  private animateLite(now: number): void {
+    const breath = Math.sin(((now + this.phase) / BREATH_MS) * Math.PI * 2);
     const bob = Math.abs(Math.sin(this.walkPhase)) * BOB_PX * this.walkAmount;
     const idle = 1 - this.walkAmount;
     this.rig.setScale(1 - 0.012 * breath * idle, 1 + 0.025 * breath * idle);
@@ -175,11 +209,12 @@ export class UnitView {
     this.rig.angle = Math.sin(this.walkPhase) * 2.5 * this.walkAmount * this.dir;
   }
 
-  playAttack(): void {
+  /** Core struck (or healed) this frame, at scene time `now`. */
+  playAttack(now: number): void {
     if (this.dying) return;
     if (this.skeletal) {
       // the clip is pinned to this moment: the blow frame lands now
-      this.strikeAt = this.scene.time.now;
+      this.strikeAt = now;
       return;
     }
     this.scene.tweens.killTweensOf(this.lunge);
@@ -194,12 +229,13 @@ export class UnitView {
     });
   }
 
-  playHit(): void {
+  /** The unit lost hp this frame, at scene time `now`. */
+  playHit(now: number): void {
     if (this.dying) return;
-    const rig = this.skeletal;
     if (this.skeletal) {
-      // recoil and flash are driven from animate() by this timestamp
-      this.hitAt = this.scene.time.now;
+      // every hit flashes; the recoil restarts at most every RECOIL_GAP_MS (focus fire)
+      this.flashAt = now;
+      if (restartsRecoil(this.recoilAt, now)) this.recoilAt = now;
       return;
     }
     if (!this.body) return;
@@ -219,12 +255,13 @@ export class UnitView {
     const rig = this.skeletal;
     if (rig) {
       rig.flash(false);
-      // the views map has already dropped this unit, so the death clip drives itself
+      // the views map has already dropped this unit, so the death clip drives itself; it
+      // starts from the pose the unit was in
+      rig.beginDeath();
       const f = this.frame;
       f.attack = null;
       f.hit = null;
       f.die = 0;
-      rig.render(f);
       this.scene.tweens.add({
         targets: f,
         die: 1,

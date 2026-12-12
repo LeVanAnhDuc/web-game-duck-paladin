@@ -3,9 +3,12 @@ import { RIG_MANIFEST } from "../../../art/manifest";
 import { TEMPLATE_PARTS, type RigTemplate } from "../../../art/rig/templates";
 import { skeletonFor } from "./config";
 import { DEFAULT_PARAMS, createPose, pose } from "./poses";
-import { buildSkeleton, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
+import { CHIBI, buildSkeleton, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
 
-/** A synthetic sheet: limbs 40x100 with the joint 15 px under the top, the rest centred. */
+/**
+ * A synthetic sheet: limbs 40x100 with the joint 15 px under the top, the rest centred. The
+ * humanoid torso is tall enough that the chibi targets leave the limbs at full length.
+ */
 function synthetic(template: RigTemplate, over: Record<string, PartSpec> = {}): RigSpec {
   const parts: Record<string, PartSpec> = {};
   for (const name of TEMPLATE_PARTS[template]) {
@@ -13,6 +16,7 @@ function synthetic(template: RigTemplate, over: Record<string, PartSpec> = {}): 
     parts[name] = limb ? { w: 40, h: 100, anchor: [0.5, 0.15] } : { w: 120, h: 120, anchor: [0.5, 0.5] };
   }
   parts.head = { w: 100, h: 90, anchor: [0.5, 0.95] };
+  if (template === "humanoid") parts.torso = { w: 120, h: 400, anchor: [0.5, 0.5] };
   return { template, parts: { ...parts, ...over } };
 }
 
@@ -45,8 +49,8 @@ describe("buildSkeleton (humanoid)", () => {
 
   it("puts the head above the torso and the shoulders in its upper part", () => {
     const torso = at(s, xf, "torso");
-    expect(at(s, xf, "head").y).toBeLessThan(torso.y - 80);
-    expect(at(s, xf, "upperArmFront").y).toBeLessThan(torso.y - 60);
+    expect(at(s, xf, "head").y).toBeLessThan(torso.y - 250);
+    expect(at(s, xf, "upperArmFront").y).toBeLessThan(torso.y - 200);
     expect(at(s, xf, "upperArmFront").x).toBeGreaterThan(at(s, xf, "upperArmBack").x);
   });
 
@@ -82,10 +86,15 @@ describe("buildSkeleton (humanoid)", () => {
   });
 
   it("follows the accessory mount", () => {
+    // a shield rides the near forearm, drawn over it; the weapon moves to the far hand
     const shield = buildSkeleton(synthetic("humanoid"), { mount: "shield" });
-    expect(shield.bones[shield.index.accessory!]!.parent).toBe(shield.index.torso);
+    expect(shield.bones[shield.index.accessory!]!.parent).toBe(shield.index.forearmFront);
+    expect(shield.bones[shield.index.weapon!]!.parent).toBe(shield.index.forearmBack);
+    expect(shield.weaponArm).toBe("back");
     const order = shield.draw.map((i) => shield.bones[i]!.name);
-    expect(order.indexOf("accessory")).toBeGreaterThan(order.indexOf("torso"));
+    expect(order.slice(-2)).toEqual(["accessory", "weapon"]);
+    const drum = buildSkeleton(synthetic("humanoid"), { mount: "chest" });
+    expect(drum.bones[drum.index.accessory!]!.parent).toBe(drum.index.torso);
     const cape = buildSkeleton(synthetic("humanoid"), { mount: "back" });
     expect(cape.draw.map((i) => cape.bones[i]!.name)[0]).toBe("accessory");
   });
@@ -149,6 +158,52 @@ describe("buildSkeleton (beasts)", () => {
       expect(s.height, id).toBeGreaterThan(50);
       expect(s.draw.length, id).toBeGreaterThan(8);
     }
+  });
+});
+
+describe("proportion (chibi targets)", () => {
+  // an adult-length sheet: torso 120 tall (77% visible = 92 px), legs and arms 100 px per segment
+  const spec: RigSpec = {
+    template: "humanoid",
+    parts: {
+      ...synthetic("humanoid").parts,
+      torso: { w: 120, h: 120, anchor: [0.5, 0.5] },
+      head: { w: 100, h: 90, anchor: [0.5, 0.95] },
+    },
+  };
+  const T = 0.77 * 120;
+
+  it("shortens the legs to the chibi leg length, keeping them stubby rather than thin", () => {
+    const s = buildSkeleton(spec);
+    expect(s.thigh + s.shin).toBeCloseTo(CHIBI.leg * T, 0);
+    const thigh = s.bones[s.index.thighFront!]!;
+    expect(thigh.sy).toBeLessThan(1);
+    expect(thigh.sx).toBeGreaterThan(thigh.sy);
+  });
+
+  it("enlarges the head towards the chibi head size, within limits", () => {
+    const head = buildSkeleton(spec).bones[buildSkeleton(spec).index.head!]!;
+    expect(head.sx).toBeCloseTo(Math.min(2, (CHIBI.head * T) / 90), 6);
+    expect(head.sx).toBe(head.sy);
+  });
+
+  it("applies a per-part scale override from the rig file on top of the targets", () => {
+    const p = proportion({ ...spec, parts: { ...spec.parts, weapon: { w: 200, h: 20, anchor: [0.3, 0.5], scale: 1.5 } } });
+    expect(p.weapon!.w).toBe(300);
+    expect(p.weapon!.sx).toBe(1.5);
+    const plain = proportion(spec).head!;
+    const smaller = proportion({ ...spec, parts: { ...spec.parts, head: { ...spec.parts.head!, scale: 0.8 } } }).head!;
+    expect(smaller.sx).toBeCloseTo(plain.sx * 0.8, 9);
+  });
+
+  it("never lengthens limbs that are already short", () => {
+    const short = proportion({ ...spec, parts: { ...spec.parts, torso: { w: 120, h: 600, anchor: [0.5, 0.5] } } });
+    expect(short.thighFront!.sy).toBe(1);
+  });
+
+  it("shortens beast legs to about the body's height", () => {
+    const s = buildSkeleton(synthetic("quadruped"));
+    expect(s.thigh + s.shin).toBeCloseTo(CHIBI.beastLeg * 120, 0);
   });
 });
 

@@ -123,11 +123,12 @@ describe("parseRigOverride", () => {
       keepWhite: ["torso"],
       cells: {},
       rotate: {},
+      scale: {},
     });
     expect(() => parseRigOverride('{ "anchors": { "weapon": [0.3] } }')).toThrow(/weapon/);
     expect(() => parseRigOverride('{ "anchors": { "weapon": [2, 0] } }')).toThrow(/weapon/);
     expect(() => parseRigOverride('{ "keepWhite": "torso" }')).toThrow(/keepWhite/);
-    expect(parseRigOverride("{}")).toEqual({ anchors: {}, keepWhite: [], cells: {}, rotate: {} });
+    expect(parseRigOverride("{}")).toEqual({ anchors: {}, keepWhite: [], cells: {}, rotate: {}, scale: {} });
   });
 
   it("reads cell remaps and part rotations, and rejects malformed ones", () => {
@@ -137,17 +138,19 @@ describe("parseRigOverride", () => {
     expect(() => parseRigOverride('{ "cells": { "tail": [4, 0] } }')).toThrow(/tail/);
     expect(() => parseRigOverride('{ "cells": { "tail": [1.5, 0] } }')).toThrow(/tail/);
     expect(() => parseRigOverride('{ "rotate": { "head": "x" } }')).toThrow(/head/);
+    expect(parseRigOverride('{ "scale": { "head": 1.2 } }').scale).toEqual({ head: 1.2 });
+    expect(() => parseRigOverride('{ "scale": { "head": 9 } }')).toThrow(/head/);
   });
 });
 
 describe("rigOverrideProblems", () => {
-  const empty = { anchors: {}, keepWhite: [], cells: {}, rotate: {} };
+  const empty = { anchors: {}, keepWhite: [], cells: {}, rotate: {}, scale: {} };
   it("accepts known part names and a swap of two cells", () => {
     expect(rigOverrideProblems({ ...empty, cells: { tail: [3, 0], accessory: [2, 0] } }, "quadruped")).toEqual([]);
   });
   it("names unknown parts per key and cells read twice", () => {
     const p = rigOverrideProblems(
-      { anchors: { hed: [0.5, 0.5] }, keepWhite: ["cape"], cells: { tail: [3, 0] }, rotate: { arm: 10 } },
+      { anchors: { hed: [0.5, 0.5] }, keepWhite: ["cape"], cells: { tail: [3, 0] }, rotate: { arm: 10 }, scale: {} },
       "quadruped",
     );
     expect(p).toEqual([
@@ -162,11 +165,11 @@ describe("rigOverrideProblems", () => {
 describe("rigManifestSource", () => {
   it("renders rig.json data as manifest entries with file paths", () => {
     const src = rigManifestSource({
-      giong: { template: "humanoid", parts: { head: { w: 10, h: 12, anchor: [0.5, 1] } } },
+      giong: { template: "humanoid", atlas: { w: 20, h: 20 }, parts: { head: { w: 10, h: 12, anchor: [0.5, 1], x: 2, y: 0, scale: 1.2 } } },
     });
     expect(src).toBe(
-      '  giong: { template: "humanoid", parts: {\n' +
-        '    head: { file: "art/parts/giong/head.png", w: 10, h: 12, anchor: [0.5, 1] },\n' +
+      '  giong: { template: "humanoid", atlas: "art/parts/giong/atlas.png", parts: {\n' +
+        '    head: { x: 2, y: 0, w: 10, h: 12, anchor: [0.5, 1], scale: 1.2 },\n' +
         "  } },",
     );
   });

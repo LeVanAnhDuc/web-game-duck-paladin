@@ -9,14 +9,16 @@
  * backgrounds its paper background, on the way) and regenerates src/art/manifest.generated.ts.
  *
  * Part sheets <ART_INCOMING>/parts/<id>_parts.png (4x3 grid, see src/art/rig/templates.ts)
- * are sliced into public/art/parts/<id>/<part>.png + rig.json and listed in RIG_MANIFEST.
+ * are sliced and packed into public/art/parts/<id>/atlas.png (one image per unit) + rig.json
+ * (frame, size and anchor of every part) and listed in RIG_MANIFEST.
  * Anchors are computed per part; to correct one, drop <ART_INCOMING>/parts/<id>_rig.json
  *   { "anchors": { "weapon": [0.3, 0.5], "head": [0.5, 0.95] }, "keepWhite": ["torso"] }
  * (anchors 0..1 of the part image, [0,0] = top-left; keepWhite lists parts whose large
  * enclosed white areas are white cloth rather than see-through gaps) and run the import again.
  * Two more optional keys: "cells": { "tail": [3, 0] } reads a part from another grid cell
  * ([col, row], 0-based) when the sheet was drawn out of order, and "rotate": { "forearmFront": -90 }
- * says a part is drawn turned that many degrees from the contract (limb down, joint on top).
+ * says a part is drawn turned that many degrees from the contract (limb down, joint on top);
+ * "scale": { "head": 1.1 } resizes a part on the rig to match the full-body art.
  * An override naming a part the template does not have fails that id (warning, exit code 1);
  * its previously imported parts are kept.
  * ART_INCOMING comes from .env and defaults to ../../assets/incoming relative to this worktree.
@@ -39,6 +41,7 @@ import {
   type RigJson,
   type RigOverride,
 } from "../src/art/importPlan";
+import { packAtlas } from "../src/art/rig/atlas";
 import { slicePartSheet } from "../src/art/rig/slice";
 import { TEMPLATE_PARTS } from "../src/art/rig/templates";
 import { stripBackground } from "../src/art/stripBackground";
@@ -105,7 +108,7 @@ const partsPlan = planParts(partFiles, ids);
 const partsOut = join(outRoot, "parts");
 let rigFailures = 0;
 for (const e of partsPlan.entries) {
-  let override: RigOverride = { anchors: {}, keepWhite: [], cells: {}, rotate: {} };
+  let override: RigOverride = { anchors: {}, keepWhite: [], cells: {}, rotate: {}, scale: {} };
   if (e.rig) {
     // a bad override fails this id only: its previously imported parts stay as they were
     try {
@@ -131,14 +134,22 @@ for (const e of partsPlan.entries) {
   const dir = join(outRoot, e.destDir);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const rig: RigJson = { template: e.template, parts: {} };
+  // every part of the id goes into one atlas.png (one texture per unit on screen)
+  const layout = packAtlas(sliced.map((p) => ({ name: p.name, w: p.w, h: p.h })));
+  const atlas = new PNG({ width: layout.w, height: layout.h });
+  atlas.data.fill(0);
+  const rig: RigJson = { template: e.template, atlas: { w: layout.w, h: layout.h }, parts: {} };
   for (const p of sliced) {
-    const out = new PNG({ width: p.w, height: p.h });
-    out.data = Buffer.from(p.image.data);
-    writeFileSync(join(dir, `${p.name}.png`), PNG.sync.write(out));
+    const { x, y } = layout.frames[p.name]!;
+    for (let row = 0; row < p.h; row++) {
+      const from = row * p.w * 4;
+      atlas.data.set(p.image.data.subarray(from, from + p.w * 4), ((y + row) * layout.w + x) * 4);
+    }
     const rot = override.rotate[p.name];
-    rig.parts[p.name] = { w: p.w, h: p.h, anchor: p.anchor, ...(rot ? { rot } : {}) };
+    const scale = override.scale[p.name];
+    rig.parts[p.name] = { w: p.w, h: p.h, anchor: p.anchor, x, y, ...(rot ? { rot } : {}), ...(scale ? { scale } : {}) };
   }
+  writeFileSync(join(dir, "atlas.png"), PNG.sync.write(atlas));
   writeFileSync(join(dir, "rig.json"), JSON.stringify(rig, null, 2) + "\n");
   const missing = TEMPLATE_PARTS[e.template].filter((n) => !rig.parts[n]);
   console.log(`sliced ${e.sheet}: ${sliced.length} part(s)${missing.length ? `, empty: ${missing.join(", ")}` : ""}`);
@@ -173,17 +184,23 @@ ${body}
 };
 
 export interface GeneratedRigPart {
-  file: string;
+  /** Frame of the part in the rig's atlas. */
+  x: number;
+  y: number;
   w: number;
   h: number;
   /** Pivot, normalised to the part image (0..1). */
   anchor: [number, number];
   /** Degrees the part is drawn turned from the sheet contract (limb down, joint on top). */
   rot?: number;
+  /** Size tweak on the rig (from <id>_rig.json "scale"). */
+  scale?: number;
 }
 
 export interface GeneratedRig {
   template: "humanoid" | "quadruped" | "chariot";
+  /** Every part packed into one image, under the site root. */
+  atlas: string;
   parts: Record<string, GeneratedRigPart>;
 }
 

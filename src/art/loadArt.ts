@@ -33,23 +33,33 @@ export function artRequestFor(id: string): ArtRequest {
   return { kind: "placeholder", url: svgDataUrl(svg) };
 }
 
-/** Texture key of one sliced rig part (`public/art/parts/<id>/<part>.png`). */
-export const rigPartKey = (id: string, part: string): string => `rig:${id}:${part}`;
+/** Texture key of a rig's atlas (`public/art/parts/<id>/atlas.png`); its frames are part names. */
+export const rigAtlasKey = (id: string): string => `rig:${id}`;
 
-/** Part files to load for `id`'s skeletal rig; empty when it has no part sheet. */
+/** The atlas to load for `id`'s skeletal rig; empty when it has no part sheet. */
 export function rigPartRequests(id: string): Array<{ key: string; url: string }> {
   const rig = RIG_MANIFEST[id];
   if (!rig) return [];
-  return Object.entries(rig.parts).map(([part, p]) => ({
-    key: rigPartKey(id, part),
-    url: `${import.meta.env.BASE_URL}${p.file}`,
-  }));
+  return [{ key: rigAtlasKey(id), url: `${import.meta.env.BASE_URL}${rig.atlas}` }];
+}
+
+/**
+ * True once `id`'s atlas is loaded; adds a frame per part (named after it) the first time.
+ * A failed file leaves the unit on its full-body art.
+ */
+export function ensureRigFrames(scene: Phaser.Scene, id: string): boolean {
+  const rig = RIG_MANIFEST[id];
+  const key = rigAtlasKey(id);
+  if (!rig || !scene.textures.exists(key)) return false;
+  const tex = scene.textures.get(key);
+  for (const [part, p] of Object.entries(rig.parts)) if (!tex.has(part)) tex.add(part, 0, p.x, p.y, p.w, p.h);
+  return true;
 }
 
 /**
  * Queue the textures for `ids` on the scene's loader (call inside preload, or before
  * `scene.load.start()`). Texture key is `unit:<id>`. SVGs are rasterised at 256x256, PNGs
- * are loaded as-is. Ids with a part sheet also get their rig parts (`rig:<id>:<part>`); the
+ * are loaded as-is. Ids with a part sheet also get their rig atlas (`rig:<id>`); the
  * full-body art is still loaded (it sizes the rig and is the fallback). Cached keys are skipped.
  */
 export function queueUnitArt(scene: Phaser.Scene, ids: string[]): void {

@@ -4,6 +4,7 @@ import type { Combatant } from "../../core/battle/state";
 import {
   GROUND_Y,
   diffUnits,
+  engagedNow,
   farTiles,
   fitScale,
   laneOffset,
@@ -141,5 +142,28 @@ describe("farTiles", () => {
   it("can tile without flipping (seamless art)", () => {
     const tiles = farTiles({ tileW: 1000, viewW: 1280, worldW: 3000, factor: 0.3, mirror: false });
     expect(tiles.every((t) => !t.flip)).toBe(true);
+  });
+});
+
+describe("engagedNow", () => {
+  const bases = { player: { x: 0 }, enemy: { x: 1000 } };
+  it("is true with a living foe ahead within range, false for one behind or out of range", () => {
+    const me = unit({ id: 1, x: 500 });
+    const ahead = unit({ id: 2, side: "enemy", x: 525 });
+    expect(engagedNow(me, { units: [me, ahead], bases, barrierUp: true })).toBe(true);
+    const behind = unit({ id: 3, side: "enemy", x: 480 });
+    const far = unit({ id: 4, side: "enemy", x: 560 });
+    const dead = unit({ id: 5, side: "enemy", x: 510, hp: 0 });
+    expect(engagedNow(me, { units: [me, behind, far, dead], bases, barrierUp: true })).toBe(false);
+  });
+  it("counts the foe base, the enemy one only once the barrier is down; healers never", () => {
+    const me = unit({ x: 980 });
+    expect(engagedNow(me, { units: [me], bases, barrierUp: true })).toBe(false);
+    expect(engagedNow(me, { units: [me], bases, barrierUp: false })).toBe(true);
+    const foe = unit({ side: "enemy", x: 20 });
+    expect(engagedNow(foe, { units: [foe], bases, barrierUp: true })).toBe(true);
+    const healer = unit({ x: 500, ability: { kind: "heal", amount: 5, radius: 100 } });
+    const ahead = unit({ id: 2, side: "enemy", x: 510 });
+    expect(engagedNow(healer, { units: [healer, ahead], bases, barrierUp: true })).toBe(false);
   });
 });

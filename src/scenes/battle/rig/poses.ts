@@ -78,9 +78,19 @@ export interface PoseParams {
   wheelAngle: number;
   /** The accessory is an attack effect (hidden at rest). */
   fx: boolean;
+  /** Arm that holds the weapon (humanoid): the far one when the near arm bears a shield. */
+  weaponArm: "front" | "back";
 }
 
-export const DEFAULT_PARAMS: PoseParams = { style: "slash", unit: 1, thigh: 80, shin: 90, wheelAngle: 0, fx: false };
+export const DEFAULT_PARAMS: PoseParams = {
+  style: "slash",
+  unit: 1,
+  thigh: 80,
+  shin: 90,
+  wheelAngle: 0,
+  fx: false,
+  weaponArm: "front",
+};
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -141,67 +151,82 @@ export function addPose(out: Pose, add: Pose): Pose {
 
 // ---- humanoid upper body keyframes --------------------------------------------------------
 
-/** [t, torso, head, upperArmFront, forearmFront, upperArmBack, forearmBack, aim, lunge(screen px)] */
+/**
+ * [t, torso, head, upperArm W, forearm W, upperArm O, forearm O, aim, lunge(screen px)] where
+ * W is the weapon arm and O the other one (see `PoseParams.weaponArm`).
+ */
 type Upper = readonly [number, number, number, number, number, number, number, number, number];
+type HumanStyle = "thrust" | "slash" | "bow" | "staff" | "drum" | "heal";
 
-const REST_AIM: Record<AttackStyle, number> = {
-  thrust: -72,
-  slash: -55,
-  bow: -90,
-  staff: -82,
-  drum: -60,
-  heal: -80,
-  bite: 0,
-  ram: 0,
+/**
+ * How each weapon is carried at rest: a spear level at chest height pointing forward, a
+ * sword or axe held up, a bow upright at arm's length with the other hand at the string, a
+ * staff upright at the side, a drumstick over the drum, a gourd held before the chest.
+ */
+const REST: Record<HumanStyle, Upper> = {
+  thrust: [0, 0, 0, -25, -65, 8, -18, 0, 0],
+  slash: [0, 0, 0, -15, -95, 8, -18, -75, 0],
+  bow: [0, 0, 0, -80, -5, -55, 75, -90, 0],
+  staff: [0, 0, 0, -12, -40, 8, -18, -90, 0],
+  drum: [0, 0, 0, -20, -75, 8, -18, -50, 0],
+  heal: [0, 0, 0, -15, -55, 8, -18, -80, 0],
 };
+const at = (k: Upper, t: number, uaW = k[3]): Upper => [t, k[1], k[2], uaW, k[4], k[5], k[6], k[7], k[8]];
 
-const rest = (style: AttackStyle, t: number, uaF = -10): Upper => [t, 0, 0, uaF, -28, 8, -18, REST_AIM[style], 0];
-
-const HUMANOID_ATTACK: Record<"thrust" | "slash" | "bow" | "staff" | "drum" | "heal", readonly Upper[]> = {
+const HUMANOID_ATTACK: Record<HumanStyle, readonly Upper[]> = {
+  // pull back, then drive the point straight forward
   thrust: [
-    rest("thrust", 0),
-    [0.3, -6, -2, 28, -78, 12, -20, -8, -4],
-    [0.5, 10, 4, -72, -14, -22, -30, 0, 10],
-    [0.66, 8, 3, -66, -18, -18, -28, -2, 8],
-    rest("thrust", 1),
+    REST.thrust,
+    [0.3, -6, -2, 15, -100, 10, -20, -4, -4],
+    [0.5, 10, 4, -80, -8, -20, -30, 0, 10],
+    [0.66, 8, 3, -74, -12, -16, -28, 0, 8],
+    at(REST.thrust, 1),
   ],
+  // raise it up behind the head, arc it down in front (the arm goes over the top)
   slash: [
-    rest("slash", 0),
+    REST.slash,
     [0.35, -8, -4, 150, -30, 22, -20, -130, -3],
     [0.5, 12, 6, 300, -18, -12, -30, 40, 8],
     [0.62, 10, 4, 306, -14, -10, -28, 46, 7],
-    rest("slash", 1, 350),
+    at(REST.slash, 1, 345),
   ],
+  // the string hand draws to the chest, holds, releases
   bow: [
-    rest("bow", 0),
-    [0.3, -2, 0, -84, -4, -78, 140, -90, 0],
-    [0.5, -3, 0, -88, -2, -84, 152, -90, -1],
+    REST.bow,
+    [0.3, -2, 0, -84, -4, -80, 145, -90, 0],
+    [0.5, -3, 0, -88, -2, -86, 158, -90, -1],
     [0.55, 2, 0, -86, -2, -40, 118, -90, 0],
-    [0.7, 1, 0, -80, -6, -30, 90, -90, 0],
-    rest("bow", 1),
+    [0.7, 1, 0, -82, -4, -45, 95, -90, 0],
+    at(REST.bow, 1),
   ],
+  // raise the staff overhead, then point it at the foe
   staff: [
-    rest("staff", 0),
+    REST.staff,
     [0.35, -6, -6, -160, -12, 10, -20, -100, -2],
-    [0.5, 8, 4, -110, -8, -16, -26, -12, 6],
-    [0.66, 6, 3, -106, -8, -14, -24, -14, 5],
-    rest("staff", 1),
+    [0.5, 8, 4, -110, -8, -16, -26, -15, 6],
+    [0.66, 6, 3, -106, -8, -14, -24, -15, 5],
+    at(REST.staff, 1),
   ],
+  // lift the stick high, beat it down onto the drum at the chest
   drum: [
-    rest("drum", 0),
-    [0.35, -4, -4, -160, -40, 10, -20, -120, 0],
-    [0.5, 6, 4, -40, -55, -8, -24, 70, 2],
-    [0.62, 4, 2, -46, -50, -6, -22, 60, 1],
-    rest("drum", 1),
+    REST.drum,
+    [0.35, -4, -4, -150, -40, 10, -20, -120, 0],
+    [0.5, 6, 4, -35, -85, -8, -24, 110, 2],
+    [0.62, 4, 2, -38, -80, -6, -22, 100, 1],
+    at(REST.drum, 1),
   ],
+  // raise the gourd high
   heal: [
-    rest("heal", 0),
+    REST.heal,
     [0.35, -5, -10, -165, -10, 10, -20, -90, 0],
     [0.5, -7, -12, -172, -4, 14, -24, -90, 0],
     [0.7, -6, -10, -168, -6, 12, -22, -90, 0],
-    rest("heal", 1),
+    at(REST.heal, 1),
   ],
 };
+
+/** The near arm of a shield bearer: forearm level before the chest, shield in front. */
+const GUARD = { upper: -45, fore: -65, push: -15 } as const;
 
 /** [t, lunge(screen px), body rot, head rot] */
 type Beast = readonly [number, number, number, number];
@@ -239,8 +264,8 @@ export function attackKeyTimes(template: RigTemplate, style: AttackStyle): numbe
   return HUMANOID_ATTACK[humanStyle(style)].map((k) => k[0]);
 }
 
-function humanStyle(s: AttackStyle): keyof typeof HUMANOID_ATTACK {
-  return s === "bite" || s === "ram" ? "thrust" : s;
+function humanStyle(s: AttackStyle): HumanStyle {
+  return s === "bite" || s === "ram" ? "slash" : s;
 }
 
 /** Interpolates keyframes (smoothstep per segment) into `out`; returns it. */
@@ -271,15 +296,24 @@ export function pose(template: RigTemplate, clip: Clip, t01: number, params: Pos
   return out;
 }
 
-function setUpper(out: Pose, k: readonly number[], unit: number): void {
+/** Writes an upper-body keyframe, routing the weapon/other arm channels to the right arms. */
+function setUpper(out: Pose, k: readonly number[], p: PoseParams): void {
+  const back = p.weaponArm === "back";
   out.torso!.rot = k[1]! * DEG;
   out.head!.rot = k[2]! * DEG;
-  out.upperArmFront!.rot = k[3]! * DEG;
-  out.forearmFront!.rot = k[4]! * DEG;
-  out.upperArmBack!.rot = k[5]! * DEG;
-  out.forearmBack!.rot = k[6]! * DEG;
+  out[back ? "upperArmBack" : "upperArmFront"]!.rot = k[3]! * DEG;
+  out[back ? "forearmBack" : "forearmFront"]!.rot = k[4]! * DEG;
+  if (back) {
+    // the shield arm stays on guard and pushes the shield forward with the blow
+    const push = clamp01(k[8]! / 10);
+    out.upperArmFront!.rot = (GUARD.upper + GUARD.push * push) * DEG;
+    out.forearmFront!.rot = GUARD.fore * DEG;
+  } else {
+    out.upperArmBack!.rot = k[5]! * DEG;
+    out.forearmBack!.rot = k[6]! * DEG;
+  }
   out.weapon!.rot = k[7]! * DEG;
-  out.root!.x = k[8]! * unit;
+  out.root!.x = k[8]! * p.unit;
 }
 
 const HUMAN_LEGS = [
@@ -292,22 +326,28 @@ const legDrop = (lt: number, ls: number, a: number, b: number): number => lt * M
 
 function humanoid(clip: Clip, t: number, p: PoseParams, out: Pose): void {
   const u = p.unit;
-  const restK = rest(p.style === "bite" || p.style === "ram" ? "slash" : p.style, 0);
+  const style = humanStyle(p.style);
+  const restK = REST[style];
+  // a free hand swings with the stride; a hand holding a weapon or shield barely does
+  const swingW = style === "bow" ? 5 : 8;
+  const swingO = p.weaponArm === "back" ? 5 : style === "bow" ? 6 : 18;
+  const wUpper = p.weaponArm === "back" ? "upperArmBack" : "upperArmFront";
+  const oUpper = p.weaponArm === "back" ? "upperArmFront" : "upperArmBack";
   switch (clip) {
     case "idle": {
       const b = Math.sin(t * TAU);
-      setUpper(out, restK, u);
+      setUpper(out, restK, p);
       out.hip!.y = (0.5 + 0.5 * b) * 1.2 * u;
       out.torso!.rot += 0.8 * DEG * b;
       out.head!.rot += -1.4 * DEG * b;
-      out.upperArmFront!.rot += 2 * DEG * b;
-      out.upperArmBack!.rot -= 2 * DEG * b;
+      out[wUpper]!.rot += 1.5 * DEG * b;
+      out[oUpper]!.rot -= 2 * DEG * b;
       out.weapon!.rot += 1.5 * DEG * b;
       break;
     }
     case "walk": {
       const ph = t * TAU;
-      setUpper(out, restK, u);
+      setUpper(out, restK, p);
       let maxDrop = 0;
       for (const [thigh, shin, off] of HUMAN_LEGS) {
         const f = ph + off;
@@ -320,27 +360,29 @@ function humanoid(clip: Clip, t: number, p: PoseParams, out: Pose): void {
       // the lower foot stays planted on the ground: the hip drops by what the legs lost
       out.hip!.y = p.thigh + p.shin - maxDrop;
       out.torso!.rot += 3 * DEG;
-      out.upperArmFront!.rot += 18 * DEG * Math.sin(ph);
-      out.upperArmBack!.rot += -18 * DEG * Math.sin(ph);
+      // arms against the legs on their side (front arm back while the front leg is forward)
+      const s = Math.sin(ph);
+      out[wUpper]!.rot += (wUpper === "upperArmFront" ? 1 : -1) * swingW * DEG * s;
+      out[oUpper]!.rot += (oUpper === "upperArmFront" ? 1 : -1) * swingO * DEG * s;
       out.head!.rot += 1.5 * DEG * Math.sin(2 * ph);
-      out.weapon!.rot += 4 * DEG * Math.sin(ph);
+      out.weapon!.rot += 3 * DEG * s;
       break;
     }
     case "attack":
-      setUpper(out, sample(HUMANOID_ATTACK[humanStyle(p.style)], t, scratch), u);
+      setUpper(out, sample(HUMANOID_ATTACK[style], t, scratch), p);
       break;
     case "hit": {
       const k = recoil(t);
-      out.root!.x = -6 * u * k;
-      out.torso!.rot = -8 * DEG * k;
-      out.head!.rot = -10 * DEG * k;
-      out.upperArmFront!.rot = 10 * DEG * k;
-      out.upperArmBack!.rot = 10 * DEG * k;
+      out.root!.x = -4 * u * k;
+      out.torso!.rot = -6 * DEG * k;
+      out.head!.rot = -7 * DEG * k;
+      out.upperArmFront!.rot = 5 * DEG * k;
+      out.upperArmBack!.rot = 5 * DEG * k;
       break;
     }
     case "die": {
       const e = t * t;
-      setUpper(out, restK, u);
+      setUpper(out, restK, p);
       out.root!.rot = -85 * DEG * e;
       out.root!.x = -12 * u * t;
       out.head!.rot = 18 * DEG * e;
@@ -380,12 +422,17 @@ function quadruped(clip: Clip, t: number, p: PoseParams, out: Pose): void {
     }
     case "walk": {
       const ph = t * TAU;
+      let maxDrop = 0;
       for (const [upper, lower, off, sign] of QUAD_LEGS) {
         const f = ph + off;
-        out[upper]!.rot = -24 * DEG * Math.sin(f);
-        out[lower]!.rot = sign * 30 * DEG * ((1 + Math.cos(f - 0.35)) / 2) ** 2;
+        const a = -24 * DEG * Math.sin(f);
+        const bend = sign * 30 * DEG * ((1 + Math.cos(f - 0.35)) / 2) ** 2;
+        out[upper]!.rot = a;
+        out[lower]!.rot = bend;
+        maxDrop = Math.max(maxDrop, legDrop(p.thigh, p.shin, a, bend));
       }
-      out.body!.y = -2 * u * Math.abs(Math.sin(2 * ph)) + 2 * u;
+      // the planted hooves stay on the ground: the body drops by what the legs lost
+      out.body!.y = p.thigh + p.shin - maxDrop;
       out.body!.rot = 1.5 * DEG * Math.sin(ph);
       out.head!.rot = 5 * DEG * Math.sin(2 * ph);
       out.tail!.rot = 12 * DEG * Math.sin(ph);
@@ -408,9 +455,9 @@ function quadruped(clip: Clip, t: number, p: PoseParams, out: Pose): void {
     }
     case "hit": {
       const k = recoil(t);
-      out.root!.x = -6 * u * k;
-      out.body!.rot = -4 * DEG * k;
-      out.head!.rot = -12 * DEG * k;
+      out.root!.x = -4 * u * k;
+      out.body!.rot = -3 * DEG * k;
+      out.head!.rot = -9 * DEG * k;
       break;
     }
     case "die": {
@@ -450,8 +497,14 @@ function chariot(clip: Clip, t: number, p: PoseParams, out: Pose): void {
     }
     case "walk": {
       const ph = t * TAU;
-      for (const [leg, off] of HORSE_LEGS) out[leg]!.rot = -24 * DEG * Math.sin(ph + off);
-      out.horseBody!.y = 2 * u - 2 * u * Math.abs(Math.sin(2 * ph));
+      let lowest = 0;
+      for (const [leg, off] of HORSE_LEGS) {
+        const a = -24 * DEG * Math.sin(ph + off);
+        out[leg]!.rot = a;
+        lowest = Math.max(lowest, Math.cos(a));
+      }
+      // one-piece horse legs: the body drops so the planted hooves stay on the ground
+      out.horseBody!.y = p.thigh * (1 - lowest);
       out.horseHead!.rot = 5 * DEG * Math.sin(2 * ph);
       out.driverTorso!.rot = 2.5 * DEG * Math.sin(2 * ph);
       out.chariotBody!.y = 0.8 * u * Math.sin(2 * ph);
@@ -470,9 +523,9 @@ function chariot(clip: Clip, t: number, p: PoseParams, out: Pose): void {
       out.wheel!.rot = 0;
       out.driverArm!.rot = 0;
       out.weapon!.rot = 0;
-      out.root!.x = -6 * u * k;
-      out.driverTorso!.rot = -8 * DEG * k;
-      out.horseHead!.rot = -10 * DEG * k;
+      out.root!.x = -4 * u * k;
+      out.driverTorso!.rot = -6 * DEG * k;
+      out.horseHead!.rot = -8 * DEG * k;
       break;
     }
     case "die": {

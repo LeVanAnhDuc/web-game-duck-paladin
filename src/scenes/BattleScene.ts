@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import { queueSceneryArt, queueUnitArt } from "../art/loadArt";
+import { queueSceneryArt, queueUnitArt, unitTextureKey } from "../art/loadArt";
 import { content } from "../content";
-import { barrierX, type BattleEvent, type BattleState } from "../core/battle/state";
+import { addCombatant, barrierX, enemyStats, type BattleEvent, type BattleState } from "../core/battle/state";
 import type { Profile } from "../core/profile";
 import type { StageDef } from "../core/types";
 import { t } from "../i18n";
@@ -14,7 +14,7 @@ import { TOKENS } from "../art/tokens";
 import { textStyleFor } from "../ui/hud/draw";
 import { canPickNow } from "./battle/cardGrace";
 import { dust, skillRing } from "./battle/fx";
-import { GROUND_Y, PX_PER_UNIT, diffUnits, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
+import { GROUND_Y, PX_PER_UNIT, diffUnits, engagedNow, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
 import type { BattleLoop } from "./battle/loop";
 import { InputMapper } from "./battle/input";
 import { createSession, type BattleSession } from "./battle/session";
@@ -28,7 +28,12 @@ import { HUB_SCENE } from "./HubScene";
 declare global {
   interface Window {
     /** DEV only: the running battle, for the smoke test and the console. */
-    __duck?: { state: BattleState; loop: BattleLoop; session: BattleSession; debug: { win: () => void } };
+    __duck?: {
+      state: BattleState;
+      loop: BattleLoop;
+      session: BattleSession;
+      debug: { win: () => void; crowd: (perSide?: number) => void };
+    };
   }
 }
 
@@ -201,7 +206,21 @@ export class BattleScene extends Phaser.Scene {
         live.barrierUp = false;
         live.bases.enemy.hp = 0;
       };
-      window.__duck = { state, loop: this.loop, session: this.session, debug: { win } };
+      // perf check: `perSide` of every unit kind per side, spread along the lane
+      const crowd = (perSide = 30): void => {
+        const defs = Object.values(content.units);
+        for (const side of ["player", "enemy"] as const) {
+          // only kinds whose art this stage loaded
+          const own = defs.filter((d) => d.side === side && this.textures.exists(unitTextureKey(d.id)));
+          for (let i = 0; i < perSide; i++) {
+            const def = own[i % own.length]!;
+            const stats = side === "enemy" ? enemyStats(def, this.stage) : def.stats;
+            const x = side === "player" ? 150 + i * 20 : live.bases.enemy.x - 150 - i * 20;
+            addCombatant(live, side, def, stats, x);
+          }
+        }
+      };
+      window.__duck = { state, loop: this.loop, session: this.session, debug: { win, crowd } };
     }
     this.events.once("shutdown", () => this.teardown());
   }
@@ -280,9 +299,9 @@ export class BattleScene extends Phaser.Scene {
         this.views.set(u.id, view);
       }
       const ch = changes.get(u.id);
-      view.syncFrom(u, ch?.dx ?? 0);
-      if (ch?.attacked) view.playAttack();
-      if (ch?.hurt) view.playHit();
+      view.syncFrom(u, ch?.dx ?? 0, engagedNow(u, this.loop.state));
+      if (ch?.attacked) view.playAttack(time);
+      if (ch?.hurt) view.playHit(time);
     }
     for (const [id, view] of this.views) {
       if (alive.has(id)) continue;

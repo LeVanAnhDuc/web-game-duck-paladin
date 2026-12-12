@@ -59,6 +59,32 @@ export function laneOffset(id: number): number {
   return ((id * 7) % 5) * 3 - 6;
 }
 
+/** What `engagedNow` reads of the battle (a subset of BattleState). */
+export interface EngageView {
+  units: readonly Combatant[];
+  bases: { player: { x: number }; enemy: { x: number } };
+  barrierUp: boolean;
+}
+
+/**
+ * Whether `u` has something to strike right now: a living foe ahead within its range, or the
+ * foe base in range (the enemy base only once the barrier is down). Read-only mirror of core
+ * targeting, so a unit that has merely stopped does not wind up at nothing. Healers strike
+ * only when core says they healed: never "engaged" here.
+ */
+export function engagedNow(u: Combatant, s: EngageView): boolean {
+  if (u.stationary || u.ability?.kind === "heal") return false;
+  const dir = u.side === "player" ? 1 : -1;
+  for (const o of s.units) {
+    if (o.side === u.side || o.hp <= 0) continue;
+    const d = (o.x - u.x) * dir;
+    if (d >= 0 && d <= u.stats.range) return true;
+  }
+  const base = u.side === "player" ? s.bases.enemy : s.bases.player;
+  const d = (base.x - u.x) * dir;
+  return d >= 0 && d <= u.stats.range && (u.side === "enemy" || !s.barrierUp);
+}
+
 export interface UnitSnapshot {
   hp: number;
   atkTimerMs: number;
