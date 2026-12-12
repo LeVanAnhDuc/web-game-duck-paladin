@@ -1,7 +1,8 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { TICK_MS } from "../balance";
 import { testContent, makeConfig } from "../testFixtures";
-import type { SkillDef, UnitDef } from "../types";
+import type { SkillDef, SkillEffect, UnitDef } from "../types";
+import { spawnHero } from "./hero";
 import { castSkill, skillPower } from "./skills";
 import { step } from "./step";
 import { addCombatant, createBattle, type BattleState, type Combatant } from "./state";
@@ -259,5 +260,51 @@ describe("wall", () => {
     }
     expect(died).toBe(true);
     expect(s.units.some((u) => u.stationary)).toBe(false);
+  });
+});
+
+describe("who a support skill reaches", () => {
+  const wallSk = skill("wl", { kind: "wall", hp: 100, damage: 0, radius: 10, durationMs: 4000 });
+  const sup = (e: SkillEffect): BattleState => {
+    const s = setup(skill("sx", e));
+    const hero = spawnHero(s);
+    hero.hp = 10;
+    return s;
+  };
+
+  it("heal and shield include the live hero; haste excludes it", () => {
+    const s = sup({ kind: "heal", amount: 50 });
+    const hero = s.units.find((u) => u.isHero) as Combatant;
+    castSkill(s, 0);
+    expect(hero.hp).toBe(60);
+
+    const s2 = sup({ kind: "shield", amount: 40, durationMs: 1000 });
+    castSkill(s2, 0);
+    expect((s2.units.find((u) => u.isHero) as Combatant).shield).toBe(40);
+
+    const s3 = sup({ kind: "haste", pct: 0.5, durationMs: 1000 });
+    const mate = allyAt(s3, 50);
+    castSkill(s3, 0);
+    expect((s3.units.find((u) => u.isHero) as Combatant).hasteMs).toBe(0);
+    expect(mate.hasteMs).toBe(1000);
+  });
+
+  it("heal, shield and haste skip a stationary wall", () => {
+    for (const e of [
+      { kind: "heal", amount: 50 },
+      { kind: "shield", amount: 40, durationMs: 1000 },
+      { kind: "haste", pct: 0.5, durationMs: 1000 },
+    ] as SkillEffect[]) {
+      const s = setup(skill("sx", e), 0, {
+        skills: { signature: makeConfig().skills.signature, slots: [{ def: skill("sx", e), plus: 0 }, { def: wallSk, plus: 0 }, null] },
+      });
+      castSkill(s, 1);
+      const wall = s.units.find((u) => u.stationary) as Combatant;
+      wall.hp = 10;
+      castSkill(s, 0);
+      expect(wall.hp).toBe(10);
+      expect(wall.shield).toBe(0);
+      expect(wall.hasteMs).toBe(0);
+    }
   });
 });

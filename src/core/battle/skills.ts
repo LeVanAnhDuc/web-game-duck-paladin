@@ -24,7 +24,8 @@ function damageFoes(s: BattleState, centre: number, radius: number, amount: numb
 
 function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: number): void {
   const heroX = s.hero.x;
-  const allies = s.units.filter((u) => u.side === "player" && u.hp > 0);
+  // walls are stationary blockers: buffs and heals go to units, not to them
+  const allies = s.units.filter((u) => u.side === "player" && u.hp > 0 && !u.stationary);
   switch (e.kind) {
     case "damage":
       damageFoes(s, heroX + e.offset, e.radius, e.amount * power);
