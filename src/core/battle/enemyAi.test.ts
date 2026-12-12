@@ -101,8 +101,10 @@ describe("enemy ai", () => {
     step(s, []);
     expect(first.x).not.toBe(x0);
     while (s.phase === "roundPause") step(s, []);
-    expect(s.nowMs - t0).toBeGreaterThanOrEqual(ROUND_PAUSE_MS - TICK_MS);
-    expect(s.nowMs - t0).toBeLessThanOrEqual(ROUND_PAUSE_MS + TICK_MS);
+    // nowMs sums 1000/60 steps, so the difference carries float error in the last digits
+    const EPS = 1e-6;
+    expect(s.nowMs - t0).toBeGreaterThanOrEqual(ROUND_PAUSE_MS - TICK_MS - EPS);
+    expect(s.nowMs - t0).toBeLessThanOrEqual(ROUND_PAUSE_MS + TICK_MS + EPS);
   });
 
   it("final round drops barrier and spawns elite", () => {
