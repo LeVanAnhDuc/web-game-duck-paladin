@@ -1,5 +1,13 @@
 import { content } from "../content";
-import { GENERATED_ART, RIG_MANIFEST } from "./manifest.generated";
+import { GENERATED_ART, RIG_MANIFEST, UI_ART } from "./manifest.generated";
+
+/**
+ * The painted widget kit (panel frame, buttons, tabs, slots, ribbon, badge, bar) packed in
+ * one atlas with measured 9-slice insets, plus the Hub backdrop; null when no UI art was
+ * imported, and every widget is drawn in code (src/ui/uiArt.ts).
+ */
+export { UI_ART };
+export type { GeneratedUiArt as UiArt, GeneratedUiPart as UiArtPart } from "./manifest.generated";
 
 /**
  * Ids cut from an AI part sheet: template + per-part file, size and anchor. An id missing
