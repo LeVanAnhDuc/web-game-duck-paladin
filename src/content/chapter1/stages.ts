@@ -40,11 +40,11 @@ const POOLS: string[][] = [
   ["an_giao", "an_cung", "an_khien"],
   ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"],
   [...P5, "an_cung", "an_cung", "an_phuthuy", "an_khien"],
-  P5,
+  [...P5, ...P5, "an_cung", "an_khien", "an_khien"],
   [...P6, "an_cung", "an_khien"],
   ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_thuchien"],
-  P5,
-  [...P6, "an_giao", "an_cung", "an_cung", "an_khien", "an_phuthuy"],
+  P6,
+  [...P6, "an_giao", "an_cung", "an_cung", "an_cung", "an_khien", "an_phuthuy"],
   [...P6, "an_khien", "an_khien"],
 ];
 

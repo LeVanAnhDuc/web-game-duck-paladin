@@ -1,7 +1,7 @@
 # Chương 1 · Mô phỏng cân bằng
 
 > **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-12 · lần 3: lính/quái nhanh ×1,6, anh hùng ×2, cân bằng lại
+> **Cập nhật:** 2026-12-12 · lần 4: thẻ năng lượng/hồi chiêu (cards-wave), bot chọn thẻ theo giá trị, cân bằng lại
 > **Chạy lại:** `pnpm sim` (100 seed mỗi ô, mỗi màn chạy ở một tiến trình con, ~5 phút) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
@@ -12,21 +12,22 @@ Cột Level là level của Gióng; lính có level riêng (bảng profile bên 
 | Màn | Địa hình | Level | Dễ | Thường | Khó | Hết giờ |
 | --- | --- | --- | --- | --- | --- | --- |
 | c1s1 | village | 1 | 86% | 67% | 28% | 0 |
-| c1s2 | plain | 2 | 86% | 70% | 34% | 0 |
-| c1s3 | bamboo | 4 | 87% | 74% | 33% | 0 |
-| c1s4 | plain | 5 | 92% | 68% | 28% | 0 |
-| c1s5 | mountain | 5 | 92% | 78% | 41% | 0 |
-| c1s6 | village | 9 | 90% | 66% | 34% | 0 |
-| c1s7 | bamboo | 9 | 89% | 77% | 34% | 0 |
-| c1s8 | mountain | 12 | 88% | 74% | 39% | 0 |
-| c1s9 | plain | 14 | 91% | 74% | 41% | 0 |
-| c1s10 | mountain | 16 | 90% | 68% | 26% | 0 |
+| c1s2 | plain | 2 | 94% | 72% | 34% | 0 |
+| c1s3 | bamboo | 4 | 89% | 63% | 29% | 0 |
+| c1s4 | plain | 5 | 91% | 67% | 30% | 0 |
+| c1s5 | mountain | 5 | 89% | 71% | 38% | 0 |
+| c1s6 | river | 9 | 90% | 63% | 25% | 0 |
+| c1s7 | bamboo | 9 | 88% | 72% | 38% | 0 |
+| c1s8 | mountain | 12 | 92% | 78% | 42% | 0 |
+| c1s9 | plain | 14 | 92% | 72% | 28% | 0 |
+| c1s10 | mountain | 16 | 91% | 71% | 30% | 0 |
 
 Mục tiêu (spec §2 và buổi duyệt của product owner), ở **mọi** màn: **Dễ 85–97%**, **Thường
 60–80%**, **Khó 25–50%**. Dễ không còn là thắng chắc, Khó thắng được. Test giữ mục tiêu đó:
-`src/sim/balance/stage-NN.test.ts`, seed 1…50 cho từng độ khó (20 seed nhảy 5 điểm một nấc, sai
-số chuẩn ~7 điểm, quá thô cho dải Dễ rộng 12 điểm). Mỗi màn một file để vitest chạy song song;
-cả `pnpm test` khoảng 55 s (trận ngắn hơn từ lần 3). `pnpm sim 50` cho đúng seed của test.
+`src/sim/balance/stage-NN.test.ts`, seed 1…100 cho từng độ khó, tức đúng
+bảng trên (từ lần 4; trước đó 50 seed, nhưng khi offer thẻ đi theo seed trận thì 50 seed đầu lệch
+tới 10 điểm so với 100). Mỗi màn một file để vitest chạy song song; cả `pnpm test` khoảng 4–5
+phút. `pnpm sim` (mặc định 100) cho đúng seed của test.
 
 Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thường 68–78%, Khó 0–8%.
 
@@ -42,13 +43,12 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
   nếu đủ. Hết vòng không mua được gì thì thôi. Giá là giá thật của cửa hàng, trừ thật; test
   kiểm tổng chi ≤ ngân sách ở mọi màn và chạy lại từng món qua `unlockUnit` / `levelHero` /
   `levelUnit` phải ra đúng profile.
-- **Thẻ:** `2 × (màn − 1)` cấp thẻ rải vòng tròn theo thứ tự nội dung, chỉ thẻ mà profile đủ
-  `requires` (cùng luật `meetsCardRequires` mà bốc thẻ dùng). Không có gear, nên thẻ skill chung
-  không bao giờ được chọn.
-- **Anh hùng: Gióng cho mọi màn.** Profile dồn vàng cho Gióng, không để dành mua Sơn Tinh (1500).
-- **Bot** (`src/sim/bot.ts`) chỉ dùng lệnh người chơi có: triệu lính đắt nhất đủ năng lượng
-  (thực tế là liên tục triệu lính rẻ nhất), tung skill khi có ≥ 3 quái trong vùng của skill, anh
-  hùng đi theo lính đứng đầu và lùi về nhà khi máu < 30%.
+- **Thẻ (từ lần 4):** mỗi màn đã qua cho 2 cấp thẻ, lấy trước lần mua sắm của màn đó. Mỗi cấp là
+  một lần `rollCardOffer` thật (ownership lúc đó) và bot lấy thẻ có `CARD_VALUE[stat] × |bước %|`
+  lớn nhất (`botCardPick`; thẻ anh hùng ×0,6, chạm cấp tối đa +0,02). **RNG của offer lấy seed của
+  trận**, nên mỗi seed là một người chơi đã được bốc những thẻ khác nhau, và tỷ lệ thắng là trung
+  bình trên các chuỗi thẻ đó. Không có gear, nên thẻ skill chung không bao giờ được bốc.
+- Bảng "Profile kỳ vọng" dưới đây chỉ là vàng và level; thẻ thay đổi theo seed.
 
 ### Profile kỳ vọng theo màn
 
@@ -68,6 +68,46 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 4 · thẻ năng lượng và hồi chiêu (cards-wave)
+
+Owner thêm 4 thẻ cấp 20 (hồi năng lượng lính / kỹ năng, chờ triệu lính / kỹ năng; hai thẻ năng
+lượng cấp 5 cũ gộp vào) và đưa thẻ vàng lên cấp 20 (`docs/specs/cards-wave/design.md`, ADR-0008).
+Thẻ cũ được rải vòng tròn theo thứ tự nội dung nên thẻ thêm vào cuối không bao giờ có cấp; bot giờ
+**chọn 1 trong 3** như người chơi, theo giá trị (`CARD_VALUE` trong `src/sim/expectedProfile.ts`:
+năng lượng lính 1 · chờ triệu lính 0,6 · công/máu 0,5 · năng lượng kỹ năng 0,4 · sức mạnh, chờ kỹ
+năng, máu nhà 0,3 · hồi sinh 0,2 · tốc độ, vàng 0,1).
+
+**Một chuỗi offer cố định là quá nhiễu.** Lần thử đầu dùng một seed thẻ cho mọi trận: chỉ đổi bộ
+thẻ trong kho (gộp hai thẻ năng lượng) đã đổi chuỗi offer và kéo Thường màn 2 từ 66% xuống 58%, màn
+10 từ 72% xuống 29%, trước khi đụng tới số nào của quái. Từ lần này offer lấy seed của trận (mục Giả
+định), nên một con số trong bảng là trung bình trên 100 người chơi được chia thẻ khác nhau.
+
+**Tách tác động** (100 seed, offer theo seed trận):
+
+| Thử | Hệ số quái | Dễ | Thường | Khó |
+| --- | --- | --- | --- | --- |
+| Lần 3: rải vòng tròn, thẻ cũ | 0.05 | 86–92% | 66–78% | 26–41% |
+| Bot chọn theo giá trị, **không** thẻ mới (thẻ năng lượng, vàng, máu nhà như cũ) | 0.05 | 85–97% | 67–90% | 28–60% |
+| Bot chọn theo giá trị, thẻ mới, dữ liệu cuối | 0.053 | 86–94% | 63–78% | 25–42% |
+| Bot chọn **ngẫu nhiên** (`randomCardPicker`), dữ liệu cuối | 0.053 | 77–91% | 54–72% | 19–38% |
+
+Phần lớn bước nhảy **vẫn còn khi bỏ thẻ mới**: nó đến từ việc người chơi dồn thẻ vào thứ có lợi
+cho lối chơi của mình, không từ bản thân thẻ mới. Vì vậy giữ một hiệu chỉnh nhỏ cho quái
+(0.05 → 0.053) thay vì làm yếu thẻ mới. Người chọn thẻ ngẫu nhiên vẫn thắng Thường 54–72% (hai màn
+54%, sát mục tiêu ~55%), nên dải không đòi hỏi chọn thẻ khéo.
+
+| Chỗ | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| Cách bot lấy thẻ | vòng tròn theo thứ tự nội dung | `botCardPick` trên offer thật, seed theo trận | thẻ mới không bao giờ được lấy; một chuỗi offer cố định dao động tới 40 điểm |
+| `STAGE_SCALING.hpAtkPerStage` | 0.05 | 0.053 | xem bảng tách tác động; không đụng màn 1 (chưa có thẻ). Rất nhạy: 0.055 → Thường màn 3 60%, 0.073 → Thường 28–70% (50 seed) |
+| Bộ quái màn 5 | P5 | P5 + P5 + cung + khiên + khiên | P5 cho Dễ 82%; mọi id thứ sáu đơn lẻ (khiên, giáo, chiến xa) đẩy Thường lên 86–88%, thêm cung làm sập (Thường 28%). Trộn cung với khiên ra 89 / 71 / 38% |
+| Bộ quái màn 8 | P5 | P6 | Thường 81% với P5 |
+| Bộ quái màn 9 | P6 + giao + cung + cung + khiên + phù thủy | thêm một cung | Thường 90%, Khó 62% với bộ cũ |
+| `DIFFICULTY` | không đổi | không đổi | chỉnh Dễ làm màn 1 (không thẻ) lệch khỏi dải |
+
+Màn 1-6 đổi sang Sông ở đợt settings-drops-river (đã gộp); mọi số trên chạy sau khi gộp. Bảng 100
+seed nằm trọn trong dải; Khó màn 6 25% đứng sát mép dưới.
 
 ### Lần 3 · nhanh hơn (product owner)
 
@@ -132,3 +172,7 @@ trọng số. Bộ quái là núm chỉnh riêng từng màn, tìm bằng mô ph
 - **Sơn Tinh (1500) mua được giữa chương** nếu người chơi không dồn vàng cho Gióng; profile không
   mô phỏng nhánh đó.
 - Vàng từ nhiệm vụ, thẻ tăng vàng và vàng khi thua không tính vào ngân sách.
+- **Tỷ lệ thắng rất nhạy với chuỗi thẻ**: cùng dữ liệu, một seed thẻ cố định khác lệch tới 40 điểm.
+  Vì thế offer đi theo seed trận; 100 seed vẫn để sai số chuẩn ~4–5 điểm mỗi ô.
+- **Bot không dùng thẻ hồi chiêu kỹ năng đúng giá trị**: bot chỉ tung skill khi có ≥ 3 quái, nên
+  hồi chiêu kỹ năng ít khi là thứ chặn nó.

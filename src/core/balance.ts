@@ -7,7 +7,7 @@ export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number }
 };
 
 export const STAGE_SCALING = {
-  hpAtkPerStage: 0.05,
+  hpAtkPerStage: 0.053,
   speedPerStage: 0.02,
   speedCap: 0.2,
   sizePerStage: 0.03,
