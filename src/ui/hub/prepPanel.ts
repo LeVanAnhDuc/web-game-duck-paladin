@@ -313,16 +313,16 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     let ty = title.y + title.height + 2;
     if (!compact) {
       // one small icon per piece in the pool, in table order
-      const icon = 26;
+      const icon = 22;
       const step = Math.min(icon + 4, (pw - 24) / pool.entries.length);
       pool.entries.forEach((e, i) => {
         const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * step, ty + icon / 2, icon);
         if (img) layer.add(img);
       });
-      ty += icon + 4;
+      ty += icon + 2;
     }
     const line = s.add.text(px + 12, ty, poolText, textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0);
-    layer.add(clampText(line, pw - 24, compact ? 2 : 1));
+    layer.add(clampText(line, pw - 24, 2));
   }
   drawButton(s, layer, {
     x: area.x + area.w - 28 - 150,
