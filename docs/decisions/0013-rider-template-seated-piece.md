@@ -10,7 +10,7 @@ Hai Bà Trưng, Bà Triệu (cưỡi voi) và kỵ binh Hán (cưỡi ngựa) kh
 
 ## 2. Quyết định
 
-Thêm mẫu thứ tư `rider`: thân thú, đầu, đuôi, **người ngồi vẽ liền một khối không có tay cầm vũ khí**, tay vũ khí hai xương (cánh tay, cẳng tay + bàn tay), vũ khí, phụ kiện (cờ), bốn chân thú mỗi chân một mảnh. Người là con của thân thú (ngồi trên lưng), tay vũ khí là con của người; cờ cầm ở chân cán. Thú bước chéo chân như ngựa kéo xe, chân đang bước lên nhấc khỏi đất. Chỗ ngồi trên lưng (`seat`), vai tay vũ khí (`shoulder`) và tay cầm cờ (`hold`) là tùy chọn theo id trong `src/scenes/battle/rig/config.ts`, tính trên ảnh đã quay mặt sang phải; `<id>_rig.json` vẫn chỉ chỉnh cắt ảnh (anchors, keepWhite, cells, rotate, scale).
+Thêm mẫu thứ tư `rider`: thân thú, đầu, đuôi, **người ngồi vẽ liền một khối không có tay cầm vũ khí**, tay vũ khí hai xương (cánh tay, cẳng tay + bàn tay), vũ khí, phụ kiện (cờ), bốn chân thú mỗi chân một mảnh. Người là con của thân thú (ngồi trên lưng), tay vũ khí là con của người; cờ cầm ở chân cán. Thú bước chéo chân như ngựa kéo xe, chân đang bước lên nhấc khỏi đất. Khi tay vung ra sau (lúc giơ kiếm) tay được vẽ sau khối người để không che mặt, vung lên trước thì vẽ trước. Chỗ ngồi trên lưng (`seat`), vai tay vũ khí (`shoulder`), tay cầm cờ (`hold`) và màu nhuộm thú (`mountTint`) là tùy chọn theo id trong `src/scenes/battle/rig/config.ts`, tính trên ảnh đã quay mặt sang phải; `<id>_rig.json` vẫn chỉ chỉnh cắt ảnh (anchors, keepWhite, cells, rotate, scale).
 
 ## 3. Phương án đã loại
 

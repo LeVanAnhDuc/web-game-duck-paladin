@@ -107,7 +107,7 @@ Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có th�
 
 Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo lỗi lúc nhập. Xem nhanh rig đang chạy ở chế độ dev: `/?riglab` (thêm `&ids=a,b&clip=walk&t=0.25&zoom=2` để xem gần một vài id, đứng yên ở một khung).
 
-Id phải có trong danh sách mẫu ở `templates.ts` trước khi nhập: id không có trong danh sách bị cắt như `humanoid` (bảng voi `voi_me_linh` từng bị cắt hỏng vì thế).
+Id phải được khai mẫu ở `templates.ts` (danh sách thú/xe/người cưỡi, hoặc danh sách `HUMANOID`) trước khi nhập: id chưa khai thì `pnpm art:import` từ chối bảng và báo lỗi, không tự cắt như `humanoid` (bảng voi `voi_me_linh` từng bị cắt hỏng vì thế). Màu thú trên bảng lệch với hình toàn thân thì nhuộm bằng `mountTint` trong `config.ts` (voi hai bà đang nhuộm ấm).
 
 ## Kiểm thử
 

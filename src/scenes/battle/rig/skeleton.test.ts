@@ -235,6 +235,24 @@ describe("buildSkeleton (rider)", () => {
     expect(s.stride).toBeGreaterThan(0);
   });
 
+  it("tints only the mount's parts, and never makes a rider's accessory an effect", () => {
+    const t = buildSkeleton(spec, { mountTint: 0xf0e0c4, mount: "fx" });
+    const tinted = t.bones.filter((b) => b.tint !== undefined).map((b) => b.name).sort();
+    expect(tinted).toEqual(["body", "head", "legBackFar", "legBackNear", "legFrontFar", "legFrontNear", "tail"]);
+    expect(t.fx).toBe(false);
+    expect(s.bones.every((b) => b.tint === undefined)).toBe(true);
+  });
+
+  it("sizes the arm and weapon to the rider's final size when the rider is scaled up", () => {
+    // a cell-sized weapon (sized down, never up)
+    const cell: RigSpec = { ...spec, parts: { ...spec.parts, weapon: { w: 40, h: 500, anchor: [0.5, 0.7] } } };
+    const big = proportion({ ...cell, parts: { ...cell.parts, rider: { ...spec.parts.rider!, scale: 1.5 } } });
+    const plain = proportion(cell);
+    expect(big.rider!.h).toBeCloseTo(plain.rider!.h * 1.5, 6);
+    expect(big.upperArm!.sx).toBeCloseTo(plain.upperArm!.sx * 1.5, 6);
+    expect(big.weapon!.sx).toBeCloseTo(plain.weapon!.sx * 1.5, 6);
+  });
+
   it("mirrors a mount drawn facing left and moves the attach points with it", () => {
     const m = buildSkeleton(spec, { mirror: "all", shoulder: [0.2, 0.3] });
     expect(m.bones.every((b) => !b.part || b.flip)).toBe(true);

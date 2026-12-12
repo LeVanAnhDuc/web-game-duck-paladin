@@ -282,17 +282,18 @@ const RIDER_REST: Record<"slash" | "thrust", Rider> = {
 const RIDER_ATTACK: Record<"slash" | "thrust", readonly Rider[]> = {
   slash: [
     RIDER_REST.slash,
-    // the arm goes up past vertical, in front of the face rather than across it
-    [0.35, -3, -6, 200, -15, -140, -4],
-    [0.5, 8, 8, 300, -18, 40, 6],
-    [0.62, 7, 6, 306, -14, 46, 5],
+    // the arm swings back and up behind the rider (drawn behind it, see riderArmBehind), the
+    // body leans back with it, then the blade comes over the top as the rider leans into it
+    [0.35, -3, -9, 160, -35, -150, -4],
+    [0.5, 8, 12, 300, -18, 40, 6],
+    [0.62, 7, 9, 306, -14, 46, 5],
     [1, 0, 0, 345, -95, -75, 0],
   ],
   thrust: [
     RIDER_REST.thrust,
-    [0.3, -4, -5, 15, -100, -10, -3],
-    [0.5, 10, 8, -80, -8, 0, 5],
-    [0.66, 8, 6, -74, -12, 0, 4],
+    [0.3, -4, -8, 15, -100, -10, -3],
+    [0.5, 10, 12, -80, -8, 0, 5],
+    [0.66, 8, 9, -74, -12, 0, 4],
     [1, 0, 0, -25, -65, -20, 0],
   ],
 };
@@ -528,6 +529,16 @@ const RIDER_LEGS = [
 export const RIDER_LEG_SWING = 22;
 export const RIDER_LEG_LIFT = 0.07;
 
+/**
+ * Whether the rider's weapon arm is swung back behind the body (upper arm between pointing
+ * back-down and just past straight up): then it is drawn behind the rider piece, so a sword
+ * raised for the slash does not cover the rider's face. Forward of that it is drawn in front.
+ */
+export function riderArmBehind(upperArmRot: number): boolean {
+  const deg = ((((upperArmRot / DEG) % 360) + 360) % 360);
+  return deg > 45 && deg < 215;
+}
+
 function setRiderArm(out: Pose, k: readonly number[], u: number): void {
   out.root!.x = k[1]! * u;
   out.rider!.rot = k[2]! * DEG;
@@ -558,8 +569,8 @@ function rider(clip: Clip, t: number, p: PoseParams, out: Pose): void {
       // an elephant's trunk sways slowly; a horse only tosses its head a little
       out.head!.rot = (p.trunk ? 4 : 2) * DEG * Math.sin(ph + 0.8) * deco;
       out.tail!.rot = 6 * DEG * Math.sin(ph + 1) * deco;
-      out.upperArm!.rot += 1.5 * DEG * b;
-      out.weapon!.rot += 1.5 * DEG * b;
+      out.upperArm!.rot += 1.5 * DEG * b * deco;
+      out.weapon!.rot += 1.5 * DEG * b * deco;
       out.accessory!.rot = 3 * DEG * Math.sin(2 * ph) * deco;
       break;
     }
@@ -580,13 +591,18 @@ function rider(clip: Clip, t: number, p: PoseParams, out: Pose): void {
       out.rider!.rot += 1.5 * DEG * Math.sin(2 * ph) * deco;
       out.head!.rot = p.trunk ? 5 * DEG * Math.sin(ph) * deco : 4 * DEG * Math.sin(2 * ph) * deco;
       out.tail!.rot = 12 * DEG * Math.sin(ph) * deco;
-      out.upperArm!.rot += 4 * DEG * Math.sin(ph);
-      out.weapon!.rot += 3 * DEG * Math.sin(ph);
+      out.upperArm!.rot += 4 * DEG * Math.sin(ph) * deco;
+      out.weapon!.rot += 3 * DEG * Math.sin(ph) * deco;
       out.accessory!.rot = 6 * DEG * Math.sin(2 * ph + 1) * deco;
       break;
     }
     case "attack": {
       setRiderArm(out, sample(RIDER_ATTACK[style], t, scratch), u);
+      // the rider's body follows the blow (lean back on the wind-up, into the strike, a small
+      // shift forward); a flourish, so none of it under reduced motion
+      const body = p.calm ? 0 : 1;
+      out.rider!.rot *= body;
+      out.rider!.x = 3 * u * Math.sin(Math.PI * clamp01((t - 0.3) / 0.45)) * body;
       out.tail!.rot = 10 * DEG * Math.sin(t * Math.PI * 3) * deco;
       out.accessory!.rot = 8 * DEG * Math.sin(t * Math.PI * 3) * deco;
       break;

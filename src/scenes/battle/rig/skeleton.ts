@@ -55,6 +55,11 @@ export interface RigOptions {
   shoulder?: readonly [number, number];
   /** Rider: where the rider holds the accessory (a flag's pole), 0..1 of the rider image. */
   hold?: readonly [number, number];
+  /**
+   * Rider: a multiply tint on the mount's parts (body, head, tail, legs), for a sheet painted
+   * in another tone than the full-body art (the elephants came out cool blue-grey).
+   */
+  mountTint?: number;
 }
 
 /** Default rider attach points (see RigOptions): on the top of the back, a little behind the middle. */
@@ -77,6 +82,8 @@ export interface Bone {
   imageRot: number;
   /** Draw the image mirrored. */
   flip: boolean;
+  /** Multiply tint of the image (RigOptions.mountTint); absent: drawn as painted. */
+  tint?: number;
   /**
    * The pose rotation is a world angle relative to the root, not a joint angle: the weapon's
    * aim (minus its drawn tip angle), or a shield kept upright on a moving forearm.
@@ -170,7 +177,9 @@ export function proportion(spec: RigSpec, mirrored: (name: string) => boolean = 
     even(["rider"], CHIBI.rider);
     // the weapon arm and the weapon are drawn cell-sized: bring the arm (shoulder to the
     // middle of the hand) and the weapon (its long side) to their share of the rider
-    const r = out.rider;
+    // targets follow the rider at its final size (a `scale` override on it moves its arm too)
+    const r0 = out.rider;
+    const r = r0 && { ...r0, h: r0.h * (spec.parts.rider?.scale ?? 1) };
     if (r) {
       const armNow =
         span(out.upperArm, mirrored("upperArm"), r.h * 0.2) + handReach(out.forearm, mirrored("forearm"), r.h * 0.2);
@@ -505,7 +514,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     b.add("body", "root", 0, 0);
     // the head hangs on the chest, the tail on the rump; leg tops hide inside the belly, the
     // far pair a little higher and further in (it stands on the far side)
-    b.add("head", "body", 0.36 * body.w, -0.08 * body.h);
+    b.add("head", "body", 0.38 * body.w, -0.03 * body.h);
     b.add("tail", "body", -0.44 * body.w, -0.12 * body.h);
     b.add("legFrontFar", "body", 0.2 * body.w, 0.14 * body.h);
     b.add("legBackFar", "body", -0.3 * body.w, 0.14 * body.h);
@@ -528,6 +537,9 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
       // the hand grips the weapon: the forearm is drawn over it, the upper arm over the elbow
       "weapon", "forearm", "upperArm",
     ];
+    if (opts.mountTint !== undefined) {
+      for (const n of ["body", "head", "tail", ...MOUNT_LEGS]) bones[index[n]!]!.tint = opts.mountTint;
+    }
     stride = 4 * legReach * Math.sin(RIDER_LEG_SWING * DEG);
     thigh = legReach;
   } else {
@@ -584,7 +596,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     weaponAngle,
     weaponArm,
     handBack,
-    fx: mount === "fx" && (spec.template === "humanoid" || spec.template === "quadruped"),
+    fx: mount === "fx" && FX_ACCESSORY[spec.template],
     trunk: spec.template === "rider" && opts.trunk === true,
   };
   // stand it on the ground: the lowest body part touches y = 0
@@ -606,6 +618,9 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
   }
   return skel;
 }
+
+/** Templates whose accessory may be an attack effect (`mount: "fx"`, a breath at the mouth). */
+const FX_ACCESSORY: Readonly<Record<RigTemplate, boolean>> = { humanoid: true, quadruped: true, chariot: false, rider: false };
 
 function defaultMount(t: RigTemplate): AccessoryMount {
   return t === "quadruped" ? "saddle" : "back";

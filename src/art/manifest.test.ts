@@ -1,7 +1,8 @@
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { ART_MANIFEST, RIG_MANIFEST, SCENERY_ART, artFacing } from "./manifest";
-import { RIG_TEMPLATE, TEMPLATE_PARTS } from "./rig/templates";
+import { RIG_TEMPLATE, TEMPLATE_PARTS, declaredTemplate } from "./rig/templates";
 import { BASE_IDS, FAR_IDS } from "./importPlan";
 import { SCENERY_KEYS, artRequestFor, queueUnitArt, sceneryRequests } from "./loadArt";
 import { placeholderSvg } from "./placeholder";
@@ -67,6 +68,16 @@ describe("RIG_MANIFEST", () => {
         for (const a of p.anchor) expect(a >= 0 && a <= 1, `${id}/${name}`).toBe(true);
       }
     }
+  });
+
+  it("declares a template for every id that has a part sheet or imported parts (no silent humanoid)", () => {
+    const sheets = readdirSync("assets/incoming/parts")
+      .map((f) => /^([a-z0-9_]+)_parts\.png$/.exec(f)?.[1])
+      .filter((id): id is string => !!id);
+    const imported = readdirSync("public/art/parts").filter((d) => existsSync(`public/art/parts/${d}/rig.json`));
+    expect(sheets.length).toBeGreaterThan(30);
+    for (const id of new Set([...sheets, ...imported])) expect(declaredTemplate(id), id).toBeDefined();
+    for (const id of imported) expect(RIG_MANIFEST[id]?.template, id).toBe(declaredTemplate(id));
   });
 
   it("assigns the beasts, the chariot and the riders their templates and everyone else humanoid", () => {

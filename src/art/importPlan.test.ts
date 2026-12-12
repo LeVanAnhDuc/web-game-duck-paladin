@@ -114,6 +114,14 @@ describe("planParts", () => {
     expect(plan.entries.map((e) => e.id)).toEqual(["danbinh"]);
     expect(plan.skipped.map((s) => s.source)).toEqual(["parts/ghost_parts.png"]);
   });
+
+  it("refuses a sheet whose id has no declared template instead of cutting it as a humanoid", () => {
+    const plan = planParts(["parts/newbeast_parts.png", "parts/giong_parts.png"], [...IDS, "newbeast"]);
+    expect(plan.entries.map((e) => e.id)).toEqual(["giong"]);
+    expect(plan.skipped).toEqual([
+      { source: "parts/newbeast_parts.png", reason: expect.stringMatching(/no template declared/), undeclared: true },
+    ]);
+  });
 });
 
 describe("parseRigOverride", () => {

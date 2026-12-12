@@ -6,6 +6,7 @@ import {
   DEFAULT_PARAMS,
   RIDER_LEG_LIFT,
   RIDER_LEG_SWING,
+  riderArmBehind,
   addPose,
   attackKeyTimes,
   attackStyleFor,
@@ -211,12 +212,38 @@ describe("pose (rider)", () => {
     expect(lance.rider!.rot).toBeGreaterThan(0); // leaning into it
   });
 
+  it("leans the rider back on the wind-up and into the blow, but not under reduced motion", () => {
+    for (const style of ["slash", "thrust"] as const) {
+      const wind = at("rider", "attack", 0.32, style);
+      const blow = at("rider", "attack", ATTACK_HIT[style], style);
+      expect(wind.rider!.rot, style).toBeLessThan(0);
+      expect(blow.rider!.rot, style).toBeGreaterThan(8 * DEG);
+      expect(blow.rider!.x, style).toBeGreaterThan(0);
+      const calm = at("rider", "attack", ATTACK_HIT[style], style, { calm: true });
+      expect(calm.rider!.rot).toBe(0);
+      expect(calm.rider!.x).toBe(0);
+      expect(calm.weapon!.rot).toBeCloseTo(blow.weapon!.rot, 9); // the blow itself still lands
+    }
+  });
+
+  it("puts the sword arm behind the rider while it is swung back, in front for the blow and at rest", () => {
+    const behind = (t: number, style: AttackStyle = "slash"): boolean => riderArmBehind(at("rider", "attack", t, style).upperArm!.rot);
+    expect(behind(0)).toBe(false);
+    expect(behind(0.35)).toBe(true); // raised behind the head: the face stays clear
+    expect(behind(ATTACK_HIT.slash)).toBe(false);
+    expect(behind(1)).toBe(false);
+    for (let i = 0; i <= 20; i++) expect(behind(i / 20, "thrust"), `thrust ${i / 20}`).toBe(false);
+    expect(riderArmBehind(-200 * DEG)).toBe(true); // any turn of the same angle
+  });
+
   it("sways an elephant's trunk wider than a horse tosses its head, and calms under reduced motion", () => {
     const peak = (clip: Clip, bone: string, extra: object): number =>
       Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(at("rider", clip, i / 40, "slash", extra)[bone]!.rot)));
     expect(peak("idle", "head", { trunk: true })).toBeGreaterThan(peak("idle", "head", { trunk: false }));
     expect(peak("walk", "accessory", {})).toBeGreaterThan(0);
     expect(peak("walk", "accessory", { calm: true })).toBeLessThan(peak("walk", "accessory", {}) * 0.5);
+    // the weapon arm's walk swing is a flourish too
+    expect(peak("walk", "upperArm", { calm: true }) - Math.abs(-15 * DEG)).toBeLessThan(peak("walk", "upperArm", {}) - Math.abs(-15 * DEG));
     // the legs still walk under reduced motion (the feet must not slide)
     expect(at("rider", "walk", 0.25, "slash", { calm: true }).legFrontNear!.rot).toBeCloseTo(-RIDER_LEG_SWING * DEG, 9);
   });
