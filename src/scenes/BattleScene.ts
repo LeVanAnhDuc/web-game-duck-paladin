@@ -25,7 +25,7 @@ import { HUB_SCENE } from "./HubScene";
 declare global {
   interface Window {
     /** DEV only: the running battle, for the smoke test and the console. */
-    __duck?: { state: BattleState; loop: BattleLoop; session: BattleSession };
+    __duck?: { state: BattleState; loop: BattleLoop; session: BattleSession; debug: { win: () => void } };
   }
 }
 
@@ -150,7 +150,15 @@ export class BattleScene extends Phaser.Scene {
     };
     this.scene.launch(HUD_SCENE, bridge);
 
-    if (import.meta.env.DEV) window.__duck = { state, loop: this.loop, session: this.session };
+    if (import.meta.env.DEV) {
+      const live = this.loop.state;
+      // smoke-test helper: drop the barrier and the enemy base so the next tick ends the battle as a win
+      const win = (): void => {
+        live.barrierUp = false;
+        live.bases.enemy.hp = 0;
+      };
+      window.__duck = { state, loop: this.loop, session: this.session, debug: { win } };
+    }
     this.events.once("shutdown", () => this.teardown());
   }
 
