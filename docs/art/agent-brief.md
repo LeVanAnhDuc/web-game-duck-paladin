@@ -90,7 +90,7 @@ image. Plain white background. A strict grid of 4 columns x 3 rows of equal squa
 nothing crossing a cell edge. Limbs drawn straight and vertical, joint end at the TOP of the part,
 with a little extra overlap area at the joint ends. Faint light-grey grid lines are fine.
 No labels, no text. Cells in reading order (left to right, top to bottom):
-<TEMPLATE LIST — paste exactly one of the three below>
+<TEMPLATE LIST — paste exactly one of the four below>
 ```
 
 Chọn **một** mẫu theo id (`src/art/rig/templates.ts`); thay `<TEMPLATE LIST>` bằng đúng danh sách dưới đây:
@@ -101,7 +101,7 @@ Chọn **một** mẫu theo id (`src/art/rig/templates.ts`); thay `<TEMPLATE LIS
   row 2: upper arm FRONT, forearm+hand FRONT, upper arm BACK, forearm+hand BACK
   row 3: thigh FRONT, shin+foot FRONT, thigh BACK, shin+foot BACK
   ```
-- **quadruped** (`ngua_sat`, `voi_chin_nga`, `an_thuchien`):
+- **quadruped** (`ngua_sat`, `voi_chin_nga`, `voi_me_linh`, `an_thuchien`):
   ```
   row 1: body, head, tail, accessory (saddle/armour; leave EMPTY if none)
   row 2: front upper leg NEAR, front lower leg NEAR, front upper leg FAR, front lower leg FAR
@@ -113,6 +113,18 @@ Chọn **một** mẫu theo id (`src/art/rig/templates.ts`); thay `<TEMPLATE LIS
   row 2: driver torso, driver head, driver arm, weapon (banner or spear)
   row 3: horse front leg NEAR, horse front leg FAR, horse back leg NEAR, horse back leg FAR
   ```
+- **rider** (`haibatrung`, `batrieu`, `han_ky` — người ngồi trên voi/ngựa):
+  ```
+  row 1: mount body (NO head, NO legs, NO rider; saddle cloth is fine), mount head, mount tail,
+         the rider SEATED, as ONE piece, legs hanging down, WITHOUT the weapon arm
+         (two riders sitting together stay one piece)
+  row 2: rider weapon upper arm (vertical, shoulder at top), rider forearm+hand (vertical, elbow
+         at top, fist closed to grip), weapon alone (vertical), accessory (flag on its pole; leave
+         EMPTY if none)
+  row 3: mount front leg NEAR, front leg FAR, back leg NEAR, back leg FAR (each a WHOLE leg,
+         vertical, hip at top)
+  ```
+  Quay mặt thú và người theo hình toàn thân (quân ta sang phải, quân Hán sang trái; sheet quay trái thì `mirror: "all"` trong `config.ts`). Đầu voi/ngựa cần `anchors.head` ở cổ, đuôi cần `anchors.tail` ở gốc đuôi (xem `haibatrung_rig.json`, `han_ky_rig.json`); chỗ ngồi, vai và tay cầm cờ khai ở `config.ts` (ADR-0013).
 
 "FRONT/NEAR" là phía gần người xem. File lưu `assets/incoming/parts/<id>_parts.png`; bảng vẽ lệch ô/xoay/khớp thì thêm `<id>_rig.json` (xem README, mục "Bảng bộ phận"). Nhập bằng `pnpm art:import`.
 
