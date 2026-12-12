@@ -3,7 +3,10 @@ import { TOKENS } from "../../art/tokens";
 import { tf } from "../../i18n";
 import { glyphTextureKey } from "../cardPick";
 import { NUMBER_CSS_MIN, textStyleFor } from "../hud/draw";
+import type { GearInfo } from "../gearInfo";
 import { drawButton } from "../launcher";
+import { bindInfo } from "../popover";
+import { tierStyle, type Tier } from "../tiers";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -30,7 +33,44 @@ export function cellPlate(
   g.strokeRoundedRect(x, y, w, h, radius.cell);
 }
 
-/** An invisible hit zone over a box, never smaller than `mt`. */
+/**
+ * `cellPlate` in a tier's colours (FR-41, MASTER §2b): the tier tint as the fill, a thin
+ * tier edge inside the ink outline, and for the glowing tiers a solid ring outside it.
+ * A selection ring (`ring`) replaces the glow, so the selection always reads first.
+ */
+export function tierPlate(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tier: Tier,
+  kind: "gear" | "unit",
+  ring: number | null,
+): void {
+  const st = tierStyle(tier, kind);
+  if (ring === null && st.glow !== null) {
+    g.fillStyle(st.glow, 1);
+    g.fillRoundedRect(x - 4, y - 4, w + 8, h + 11, radius.cell + 3);
+  }
+  cellPlate(g, x, y, w, h, st.fill, ring);
+  if (tier !== "plain") {
+    g.lineStyle(stroke.small, st.border, 1);
+    g.strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(2, radius.cell - 3));
+  }
+}
+
+/** "+N" on an ink tag at a cell's top-left (nothing at +0). */
+export function plusBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: number, y: number, plus: number, size = 15): void {
+  if (plus <= 0) return;
+  layer.add(s.add.text(x, y, `+${plus}`, { ...textStyleFor(s, "display", size, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
+}
+
+/**
+ * An invisible hit zone over a box, never smaller than `mt`. With `info`, hovering it
+ * (mouse) or holding it (touch) shows that skill or item in the popover, and a long press
+ * does not tap.
+ */
 export function tap(
   s: Phaser.Scene,
   layer: Phaser.GameObjects.Container,
@@ -39,11 +79,14 @@ export function tap(
   w: number,
   h: number,
   mt: number,
-  onTap: () => void,
-): void {
-  const zone = s.add.zone(x + w / 2, y + h / 2, Math.max(w, mt), Math.max(h, mt)).setInteractive({ useHandCursor: true });
-  zone.on("pointerup", onTap);
+  onTap: (() => void) | null,
+  info?: () => GearInfo | null,
+): Phaser.GameObjects.Zone {
+  const zone = s.add.zone(x + w / 2, y + h / 2, Math.max(w, mt), Math.max(h, mt)).setInteractive({ useHandCursor: onTap !== null });
+  if (info) bindInfo(s, zone, info, { onTap: onTap ?? undefined, anchor: () => ({ x, y, w, h }) });
+  else if (onTap) zone.on("pointerup", onTap);
   layer.add(zone);
+  return zone;
 }
 
 /**

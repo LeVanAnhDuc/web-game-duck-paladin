@@ -8,22 +8,34 @@ import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../h
 import { drawButton } from "../launcher";
 import { favouredTerrainLabel } from "../terrainBuff";
 import type { HubContext } from "./panel";
-import { barracksLevel, barracksModel, paginate, type BarracksEntry } from "./shopModel";
+import { unitTier } from "../tiers";
+import {
+  BARRACKS_FILTERS,
+  barracksLevel,
+  barracksModel,
+  filterBarracks,
+  paginate,
+  pickInList,
+  type BarracksEntry,
+  type BarracksFilter,
+} from "./shopModel";
 import { drawMessage, type PanelMessage } from "./shopPanel";
-import { cellPlate, drawPager, priceTag, tap } from "./widgets";
+import { cellPlate, drawPager, priceTag, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke } = TOKENS;
 
 /** Barracks choices that outlive a re-render; owned by the Hub scene. */
 export interface BarracksUiState {
   selected: { kind: "hero" | "unit"; id: string } | null;
+  /** Tất cả / Anh hùng / Lính (FR-42); kept across tab changes while the Hub is open. */
+  filter: BarracksFilter;
   page: number;
   message: PanelMessage | null;
   /** True between a tap and the re-render it causes: a second tap is ignored. */
   busy: boolean;
 }
 
-export const newBarracksUiState = (): BarracksUiState => ({ selected: null, page: 0, message: null, busy: false });
+export const newBarracksUiState = (): BarracksUiState => ({ selected: null, filter: "all", page: 0, message: null, busy: false });
 
 /** Grid shape per layout: the phone grid has fewer, larger cells for the 12 px text floor. */
 const GRID = {
@@ -88,9 +100,8 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const readonly = ctx.preset !== "save";
   const grid = compactLayout(s) ? GRID.compact : GRID.wide;
   const model = barracksModel(ctx.profile, content);
-  const all: BarracksEntry[] = [...model.heroes, ...model.units];
-  const sel =
-    all.find((e) => state.selected && e.kind === state.selected.kind && e.id === state.selected.id) ?? all[0] ?? null;
+  const all: BarracksEntry[] = filterBarracks(model, state.filter);
+  const sel = pickInList(all, state.selected);
   if (sel) state.selected = { kind: sel.kind, id: sel.id };
 
   const plate = s.add.graphics();
@@ -104,9 +115,29 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const headY = area.y + 16 + headH / 2;
   const paged = paginate(all, state.page, grid.cols * grid.rows);
   state.page = paged.page;
-  const pagerW = paged.pages > 1 ? 2 * Math.max(56, mt) + 86 : 0;
-  const hint = s.add.text(left, headY, t("ui.barracks.pick"), textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5);
-  layer.add(clampText(hint, gridW - pagerW - 12, 1));
+  // Tất cả · Anh hùng · Lính: a segmented control, each segment a full touch target
+  const segH = Math.max(48, mt);
+  const segW = Math.max(mt, Math.min(132, fontPx(s, 20) * 5.2));
+  BARRACKS_FILTERS.forEach((f, i) => {
+    const on = state.filter === f;
+    drawButton(s, layer, {
+      x: left + segW / 2 + i * (segW + 6),
+      y: headY,
+      w: segW,
+      h: segH,
+      minTouch: mt,
+      label: t(`ui.barracks.filter.${f}`),
+      selected: on,
+      fontSize: 20,
+      onClick: () => {
+        if (on) return;
+        state.filter = f;
+        state.page = 0;
+        state.message = null;
+        ctx.refresh();
+      },
+    });
+  });
   drawPager(ctx, left + gridW, headY, paged.page, paged.pages, (page) => {
     state.page = page;
     ctx.refresh();
@@ -117,7 +148,7 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
     const y = top + Math.floor(i / grid.cols) * (grid.h + grid.gap);
     const selected = sel !== null && e.kind === sel.kind && e.id === sel.id;
     const g = s.add.graphics();
-    cellPlate(g, x, y, grid.w, grid.h, selected ? color.ngheHi : color.da, selected ? color.son : null);
+    tierPlate(g, x, y, grid.w, grid.h, unitTier(e.level), "unit", selected ? color.son : null);
     layer.add(g);
     const pic = iconImage(s, { kind: "unit", id: e.id }, x + grid.w / 2, y + 8 + grid.pic / 2, grid.pic);
     if (pic) layer.add(pic);
@@ -146,7 +177,8 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const dy = area.y + 16;
   const dh = area.h - 32 - msgH;
   const g = s.add.graphics();
-  cellPlate(g, dx, dy, dw, dh, color.da, null);
+  if (sel) tierPlate(g, dx, dy, dw, dh, unitTier(sel.level), "unit", null);
+  else cellPlate(g, dx, dy, dw, dh, color.da, null);
   layer.add(g);
   if (sel) {
     const picSize = grid === GRID.compact ? 100 : 120;

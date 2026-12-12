@@ -10,9 +10,10 @@ import {
   type Result,
 } from "../../core/profile";
 import { levelPrice, resolveStats } from "../../core/stats";
-import type { CombatStats, ContentIndex, SkillEffect } from "../../core/types";
+import type { CombatStats, ContentIndex } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { modifierText } from "../cardText";
+import { skillEffectText } from "../gearInfo";
 
 export type ShopKind = "hero" | "unit" | "skill" | "item";
 export type ShopState = "buy" | "owned" | "locked" | "poor";
@@ -171,6 +172,24 @@ export function barracksModel(profile: Profile, c: ContentIndex): BarracksModel 
   return { heroes, units };
 }
 
+export const BARRACKS_FILTERS = ["all", "heroes", "units"] as const;
+export type BarracksFilter = (typeof BARRACKS_FILTERS)[number];
+
+/** The barracks list under a filter (FR-42): heroes first, then units, as in the model. */
+export function filterBarracks(model: BarracksModel, filter: BarracksFilter): BarracksEntry[] {
+  if (filter === "heroes") return [...model.heroes];
+  if (filter === "units") return [...model.units];
+  return [...model.heroes, ...model.units];
+}
+
+/** The selected entry if the filtered list still holds it, else the list's first (or null). */
+export function pickInList(
+  list: readonly BarracksEntry[],
+  selected: { kind: "hero" | "unit"; id: string } | null,
+): BarracksEntry | null {
+  return list.find((e) => selected !== null && e.kind === selected.kind && e.id === selected.id) ?? list[0] ?? null;
+}
+
 /** The core level-up behind the barracks' "Nâng cấp". */
 export function barracksLevel(profile: Profile, c: ContentIndex, kind: "hero" | "unit", id: string): ShopResult {
   return withMessage(kind === "hero" ? levelHero(profile, c, id) : levelUnit(profile, c, id));
@@ -181,25 +200,6 @@ export function paginate<T>(list: readonly T[], page: number, perPage: number): 
   const pages = Math.max(1, Math.ceil(list.length / perPage));
   const p = Math.min(pages - 1, Math.max(0, Math.floor(page)));
   return { items: list.slice(p * perPage, (p + 1) * perPage), page: p, pages };
-}
-
-const seconds = (ms: number): string => String(Math.round(ms / 100) / 10);
-
-function skillEffectText(e: SkillEffect): string {
-  switch (e.kind) {
-    case "damage":
-      return tf("ui.shop.effect.damage", { n: e.amount });
-    case "heal":
-      return tf("ui.shop.effect.heal", { n: e.amount });
-    case "shield":
-      return tf("ui.shop.effect.shield", { n: e.amount, s: seconds(e.durationMs) });
-    case "unitEnergy":
-      return tf("ui.shop.effect.unitEnergy", { n: e.amount });
-    case "haste":
-      return tf("ui.shop.effect.haste", { pct: Math.round(e.pct * 100), s: seconds(e.durationMs) });
-    case "wall":
-      return tf("ui.shop.effect.wall", { n: e.hp });
-  }
 }
 
 /** The short line under a shop card's name, in Vietnamese. */

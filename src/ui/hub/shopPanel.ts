@@ -2,13 +2,15 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
+import { describeGear } from "../gearInfo";
+import { gearTier, unitTier } from "../tiers";
 import { clampText, compactLayout, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import type { HubContext } from "./panel";
 import { entryLine, paginate, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
-import { cellPlate, drawPager, priceTag } from "./widgets";
+import { drawPager, priceTag, tap, tierPlate } from "./widgets";
 
-const { color, css } = TOKENS;
+const { css } = TOKENS;
 
 /** A line under a panel after a transaction: what happened, or why it was refused. */
 export interface PanelMessage {
@@ -125,7 +127,13 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
     const x = area.x + 24 + (i % cols) * (cardW + GAP);
     const y = top + Math.floor(i / cols) * (cardH + GAP);
     const g = s.add.graphics();
-    cellPlate(g, x, y, cardW, cardH, e.state === "owned" ? color.paperDot : color.da, null);
+    const tier =
+      e.kind === "hero"
+        ? unitTier(ctx.profile.heroes[e.id]?.level ?? 1)
+        : e.kind === "unit"
+          ? unitTier(ctx.profile.units[e.id]?.level ?? 1)
+          : gearTier(e.bestPlus ?? 0);
+    tierPlate(g, x, y, cardW, cardH, tier, e.kind === "hero" || e.kind === "unit" ? "unit" : "gear", null);
     layer.add(g);
 
     // bottom up: the button, then (desktop) the price row above it, then the picture in
@@ -166,6 +174,12 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       const ox = compact ? priceRight + 14 : x + cardW - 12;
       const owned = s.add.text(ox, priceY, count, style).setOrigin(compact ? 0 : 1, 0.5);
       layer.add(compact ? clampText(owned, btnX - btnW / 2 - 8 - ox, 1) : owned);
+    }
+    // skills and items: hover / hold the card above its button for the full numbers
+    if (e.kind === "skill" || e.kind === "item") {
+      const kind = e.kind;
+      const infoH = (compact ? btnY - btnH / 2 - 4 : priceY - 14) - y;
+      tap(s, layer, x, y, cardW, infoH, 0, null, () => describeGear(content, { kind, defId: e.id, plus: 0 }));
     }
     drawButton(s, layer, {
       x: btnX,

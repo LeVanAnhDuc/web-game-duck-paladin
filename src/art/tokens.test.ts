@@ -28,6 +28,13 @@ const EXPECTED: Record<string, string> = {
   daLo: "#E9B384",
   manaA: "#4A63A3",
   manaB: "#7FA0E6",
+  // section 2b, tiers
+  tierGreen: "#DDEBC6",
+  tierBlue: "#D6E0F3",
+  tierPurple: "#E7D8F0",
+  tierPurpleEdge: "#7A4FA6",
+  tierGold: "#F9E6A6",
+  tierGoldEdge: "#9A6A08",
 };
 
 describe("TOKENS", () => {

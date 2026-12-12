@@ -8,12 +8,14 @@ import { iconImage } from "../cardPick";
 import { describeDropPool } from "../dropText";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
+import { describeGear } from "../gearInfo";
 import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
+import { gearTier, unitTier } from "../tiers";
 import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
 import { paginate } from "./shopModel";
 import { DIFFICULTY_COLOR } from "./stageMap";
-import { cellPlate, drawPager, tap } from "./widgets";
+import { cellPlate, drawPager, plusBadge, tap, tierPlate } from "./widgets";
 
 const { color, css } = TOKENS;
 
@@ -112,7 +114,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     const y = y0 + 22;
     const selected = id === model.heroId;
     const g = s.add.graphics();
-    cellPlate(g, x, y, w, h, selected ? color.ngheHi : color.da, selected ? color.son : null);
+    tierPlate(g, x, y, w, h, unitTier(profile.heroes[id]?.level ?? 1), "unit", selected ? color.son : null);
     layer.add(g);
     // stacked from the top: portrait, name (up to two lines), level under the name
     const picSize = compact ? 76 : 96;
@@ -139,25 +141,27 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   const slotCell = (slot: PrepSlot, kind: "skill" | "item", x: number, y: number): void => {
     const selected = !readonly && state.slot.kind === kind && state.slot.index === slot.index;
     const g = s.add.graphics();
-    cellPlate(g, x, y, CELL, CELL, slot.gear ? color.paper : color.paperDot, selected ? color.son : null);
+    const gear = slot.gear;
+    if (gear) tierPlate(g, x, y, CELL, CELL, gearTier(gear.plus), "gear", selected ? color.son : null);
+    else cellPlate(g, x, y, CELL, CELL, color.paperDot, selected ? color.son : null);
     layer.add(g);
-    if (slot.gear) {
-      const img = iconImage(s, { kind: "icon", id: slot.gear.defId }, x + CELL / 2, y + CELL / 2, CELL - 14);
+    if (gear) {
+      const img = iconImage(s, { kind: "icon", id: gear.defId }, x + CELL / 2, y + CELL / 2, CELL - 14);
       if (img) layer.add(img);
-      if (slot.gear.plus > 0) {
-        layer.add(s.add.text(x + 6, y + 4, `+${slot.gear.plus}`, { ...textStyleFor(s, "display", 15, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
-      }
+      plusBadge(s, layer, x + 6, y + 4, gear.plus, 15);
     } else {
       layer.add(s.add.text(x + CELL / 2, y + CELL / 2, t("ui.prep.empty"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0.5));
     }
     layer.add(s.add.text(x + CELL / 2, y + CELL + 14, tf("ui.prep.slotN", { n: slot.index + 1 }), textStyleFor(s, "body", 13, css.goLo, "700")).setOrigin(0.5));
-    if (!readonly && !selected) {
-      tap(s, layer, x, y, CELL, CELL, mt, () => {
+    const canPick = !readonly && !selected;
+    if (canPick || gear) {
+      const pick = (): void => {
         if (state.slot.kind !== kind) state.gearPage = 0;
         state.slot = { kind, index: slot.index };
         state.error = null;
         ctx.refresh();
-      });
+      };
+      tap(s, layer, x, y, CELL, CELL, mt, canPick ? pick : null, gear ? () => describeGear(content, gear) : undefined);
     }
   };
 
@@ -170,6 +174,8 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     const img = iconImage(s, { kind: "icon", id: model.signatureSkillId }, colB + CELL / 2, rowS + CELL / 2, CELL - 14);
     if (img) layer.add(img);
     layer.add(s.add.text(colB + CELL / 2, rowS + CELL + 14, `★ ${t("ui.prep.signature")}`, textStyleFor(s, "body", 13, css.sonLo, "700")).setOrigin(0.5));
+    const sigId = model.signatureSkillId;
+    tap(s, layer, colB, rowS, CELL, CELL, mt, null, () => describeGear(content, { kind: "skill", defId: sigId, plus: 0 }));
   }
   model.skillSlots.forEach((slot, i) => slotCell(slot, "skill", colB + (i + 1) * (CELL + CELL_GAP), rowS));
 
@@ -241,15 +247,13 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       const here = o.equippedBy === model.heroId;
       const inSelected = here && o.slot === state.slot.index;
       const g = s.add.graphics();
-      cellPlate(g, x, y, GEAR_CELL, GEAR_CELL, inSelected ? color.ngheHi : color.da, inSelected ? color.son : null);
+      tierPlate(g, x, y, GEAR_CELL, GEAR_CELL, gearTier(o.gear.plus), "gear", inSelected ? color.son : null);
       layer.add(g);
       const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + GEAR_CELL / 2, y + GEAR_CELL * 0.41, GEAR_CELL * 0.63);
       if (img) layer.add(img);
       const gearName = s.add.text(x + GEAR_CELL / 2, y + GEAR_CELL - 4, t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
       layer.add(clampText(gearName, GEAR_CELL - 8, 1));
-      if (o.gear.plus > 0) {
-        layer.add(s.add.text(x + 5, y + 4, `+${o.gear.plus}`, { ...textStyleFor(s, "display", 14, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
-      }
+      plusBadge(s, layer, x + 5, y + 4, o.gear.plus, 14);
       if (o.equippedBy !== null && o.slot !== null) {
         const tag = here ? tf("ui.prep.slotN", { n: o.slot + 1 }) : t(o.equippedBy);
         const tagText = s.add
@@ -258,7 +262,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
         layer.add(clampText(tagText, GEAR_CELL - 36, 1));
       }
       // tapping the gear that already fills the selected slot takes it off again
-      tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid));
+      tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid), () => describeGear(content, o.gear));
     });
     if (list.length > 0 && !state.error) {
       const hint = s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyleFor(s, "body", 15, css.goLo, "500")).setOrigin(0, 0.5);

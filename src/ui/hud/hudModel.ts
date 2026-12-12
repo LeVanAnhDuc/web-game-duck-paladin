@@ -8,6 +8,7 @@ import {
 } from "../../core/battle/state";
 import { t, tf } from "../../i18n";
 import { heroTerrainBuffLabel } from "../terrainBuff";
+import { unitTier, type Tier } from "../tiers";
 
 export interface HudUnitCell {
   rosterIndex: number;
@@ -18,6 +19,8 @@ export interface HudUnitCell {
   affordable: boolean;
   /** The hero's own unit (★), drawn on a nghe background. */
   star: boolean;
+  /** The unit's level tier (FR-41). */
+  tier: Tier;
   /** Keyboard key ("1".."9","0") for the first ten cells; later cells are pointer-only. */
   key?: string;
 }
@@ -92,6 +95,7 @@ export function hudModel(s: BattleState, ctx: HudContext = {}): HudModel {
       cooldown01: share(cooldowns.units[i] ?? 0, cooldowns.unitTotals[i] || summonCooldownMs(entry.def, cfg.mods)),
       affordable: energy.unit.value >= entry.def.cost,
       star: entry.def.heroId !== undefined,
+      tier: unitTier(entry.level),
     };
     const key = SUMMON_KEY_LABELS[i];
     if (key !== undefined) cell.key = key;

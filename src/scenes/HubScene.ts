@@ -28,6 +28,7 @@ import { drawSettingsPanel, newSettingsUiState, type SettingsUiState } from "../
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
+import { Popover } from "../ui/popover";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 
@@ -191,6 +192,7 @@ export class HubScene extends Phaser.Scene {
   private render(): void {
     // every change re-renders, so a reduced-motion change on the settings tab lands here
     this.backdrop.setReduced(prefersReducedMotion());
+    Popover.for(this).hide();
     this.layer?.destroy();
     const layer = this.add.container(0, 0);
     this.layer = layer;

@@ -48,6 +48,24 @@ Tên màu theo bảng màu dân gian. Mọi giá trị nằm trong `src/art/toke
 - Vàng nghệ dành cho giá trị/tiền tệ/★ và focus — không dùng làm nền lớn.
 - Cặp chữ đã kiểm: `ink` trên `paper` ≈ 13:1 · `paper` trên `go-lo` ≈ 10,4:1 · `nghe-hi` trên `ink` ≈ 11:1 · trắng trên `son` ≈ 5,3:1 (đo bằng công thức WCAG 2.x). **Không** đặt chữ `son` trên `go` (≈ 1,6:1).
 
+## 2b. Màu bậc (ADR-0010)
+
+Ô đồ (theo +N) và ô anh hùng/lính (theo cấp) đổi **nền nhạt + một viền trong 2 px** theo bậc; viền
+mực 3 px ngoài cùng giữ nguyên. Hàm `gearTier` / `unitTier` và bảng `TIER_STYLE` ở `src/ui/tiers.ts`.
+
+| Bậc | Đồ | Nhân vật | Nền (token) | Viền trong | Vầng ngoài |
+| --- | --- | --- | --- | --- | --- |
+| thường | +0–2 | cấp 1–5 | `da` `#FDE2C2` | (không, chỉ viền mực) | — |
+| xanh lá | +3–5 | cấp 6–10 | `tierGreen` `#DDEBC6` | `luc-lo` `#2F6B3C` | — |
+| xanh dương | +6–8 | cấp 11–15 | `tierBlue` `#D6E0F3` | `cham-hi` `#4A63A3` | — |
+| tím | +9 trở lên | cấp 16–19 | `tierPurple` `#E7D8F0` | `tierPurpleEdge` `#7A4FA6` | đồ: `nghe` 4 px; nhân vật: không |
+| vàng | — | cấp 20 | `tierGold` `#F9E6A6` | `tierGoldEdge` `#9A6A08` | `nghe-hi` 4 px |
+
+- Vầng ngoài là **vòng đặc** (không blur, mục 5). Vòng chọn `son` thay vầng, để chọn luôn đọc trước.
+- Chữ `ink` trên mọi nền bậc ≥ 12:1, `go-lo` ≥ 10:1; viền trong ≥ 3:1 với nền của nó (test trong `tiers.test.ts`).
+- **Ngoại lệ luật "tím chỉ phe địch":** tím bậc là tím hoa cà nhạt `#E7D8F0` + viền `#7A4FA6`, chỉ trên ô giấy của Hub/HUD, không bao giờ trên thân lính hay chấm bản đồ, nên không lẫn với tím địch trên chiến trường.
+- Ô lính ★ trong trận giữ mặt `nghe`; bậc hiện bằng viền trong và vầng.
+
 ## 3. Chữ
 
 Cả hai họ đều có bộ dấu tiếng Việt đầy đủ (đã kiểm subset `vietnamese` trên Google Fonts). Tự host file font trong bản build (không gọi CDN lúc chơi).
@@ -87,6 +105,8 @@ Cả hai họ đều có bộ dấu tiếng Việt đầy đủ (đã kiểm sub
 | Focus | vòng `nghe-hi` 3 px + khoảng cách 2 px, không bao giờ tắt |
 | Thẻ nâng cấp | khung giấy, viền mực 3 px, chấm cấp (pips) — cấp sắp lên tô `son`, đã có tô `nghe`; thẻ tối đa nền `nghe` |
 | Bản đồ thu nhỏ | dải giấy, chấm chàm (ta) / tím (địch) / vàng (anh hùng), khung camera `nghe` 33% |
+| Bảng thông tin (popover) | khung giấy, viền mực 3 px, bóng đặc 4 px, viền trong + vầng theo bậc (mục 2b); tên Baloo 22, loại `go-lo`, hiệu ứng `ink`, cấp sau `luc-lo`, năng lượng/hồi chiêu `cham-lo`, Be Vietnam Pro ≥ 14 (sàn 12 CSS px). Mở khi rê chuột / giữ 400 ms, đặt trên-dưới-phải-trái của ô, không bao giờ che ô; mỗi scene một bảng |
+| Nút phân đoạn (lọc) | các nút `drawButton` cạnh nhau cách 6 px, đang chọn nền `son` chữ `paper`; mỗi đoạn ≥ 44 px CSS |
 
 ## 7. Chuyển động
 
