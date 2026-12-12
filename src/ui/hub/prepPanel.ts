@@ -16,7 +16,7 @@ import type { HubContext } from "./panel";
 import { drawEnemyStep } from "./enemyPanel";
 import { DIFFICULTY_COLOR } from "./stageMap";
 import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
-import { cellPlate, plusBadge, tap, tierPlate } from "./widgets";
+import { captionRoom, cellPlate, plusBadge, slotInset, tap, tierPlate } from "./widgets";
 
 const { color, css } = TOKENS;
 
@@ -164,7 +164,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     const img = iconImage(s, { kind: "unit", id }, x + w / 2, y + 8 + picSize / 2, picSize);
     if (img) layer.add(img);
     const heroName = s.add.text(x + w / 2, y + 12 + picSize, t(id), { ...textStyleFor(s, "display", 20, css.ink), align: "center" }).setOrigin(0.5, 0);
-    layer.add(clampText(heroName, w - 8, 2));
+    layer.add(clampText(heroName, w - captionRoom(s), 2));
     layer.add(
       s.add
         .text(x + w / 2, Math.max(heroName.y + heroName.height, y + 140), tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyleFor(s, "body", 14, css.goLo, "700"))
@@ -295,8 +295,8 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       layer.add(g);
       const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + GEAR_CELL / 2, y + GEAR_CELL * 0.41, GEAR_CELL * 0.63);
       if (img) layer.add(img);
-      const gearName = s.add.text(x + GEAR_CELL / 2, y + GEAR_CELL - 4, t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
-      layer.add(clampText(gearName, GEAR_CELL - 8, 1));
+      const gearName = s.add.text(x + GEAR_CELL / 2, y + GEAR_CELL - 4 - slotInset(s), t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
+      layer.add(clampText(gearName, GEAR_CELL - captionRoom(s), 1));
       plusBadge(s, layer, x + 5, y + 4, o.gear.plus, 14);
       if (o.equippedBy !== null && o.slot !== null) {
         const tag = here ? tf("ui.prep.slotN", { n: o.slot + 1 }) : t(o.equippedBy);

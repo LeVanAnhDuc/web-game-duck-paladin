@@ -10,7 +10,9 @@ import {
   measureInner,
   measureInsets,
   mirrorQuadrant,
+  partInsets,
   posterize,
+  recolourBody,
   sliceUiKit,
   toTintable,
   trimAlpha,
@@ -176,6 +178,32 @@ describe("sliceUiKit", () => {
     const mid = at(fill, Math.floor(fill.width / 2), Math.floor(fill.height / 2));
     expect(mid[0]).toBe(mid[1]);
     expect(mid[1]).toBe(mid[2]);
+  });
+});
+
+describe("recolourBody", () => {
+  it("turns the vermilion body cream and keeps the gold rim and ink outline", () => {
+    const img = image(20, 10, RED);
+    rect(img, 0, 0, 20, 2, GOLD);
+    rect(img, 0, 9, 20, 1, INK);
+    const out = recolourBody(img, [253, 226, 194]);
+    expect(at(out, 10, 5)).toEqual([253, 226, 194, 255]);
+    expect(at(out, 10, 0)).toEqual([...GOLD]);
+    expect(at(out, 10, 9)).toEqual([...INK]);
+  });
+});
+
+describe("partInsets", () => {
+  it("makes the bar fill's insets symmetric (its short side), others as measured", () => {
+    const img = image(60, 20, RED);
+    rect(img, 0, 0, 6, 20, GOLD); // a short cap on the left
+    rect(img, 40, 0, 20, 20, GOLD); // a long highlight end on the right
+    const m = measureInsets(img);
+    expect(m.r).toBeGreaterThan(m.l);
+    const f = partInsets("barFill", img);
+    expect(f.l).toBe(m.l);
+    expect(f.r).toBe(m.l);
+    expect(partInsets("button", img)).toEqual(m);
   });
 });
 

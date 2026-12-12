@@ -26,8 +26,50 @@ export const UI_KIT_PARTS = [
 export const UI_KIT_COLS = 4;
 export const UI_KIT_ROWS = 3;
 
-/** Every image the UI atlas holds: the kit parts plus the panel frame. */
-export type UiPartName = (typeof UI_KIT_PARTS)[number] | "panel";
+/**
+ * Every image the UI atlas holds: the kit parts, the panel frame, and the secondary button
+ * (the normal plate recoloured from vermilion to cream: the kit has no neutral plate, and
+ * the grey disabled plate made secondary buttons read as disabled).
+ */
+export type UiPartName = (typeof UI_KIT_PARTS)[number] | "panel" | "buttonSecondary";
+
+/** Vermilion body pixel: red well above both green and blue (gold has green near its red). */
+const isRedBody = (r: number, g: number, b: number): boolean => r > 90 && g < r * 0.5 && b < r * 0.5;
+
+/**
+ * Recolours a plate's vermilion body to `to`, keeping its shading (each pixel scaled by its
+ * luminance against the body's median), its gold rim, gold scrolls and ink outline.
+ */
+export function recolourBody(img: Rgba, to: readonly [number, number, number]): Rgba {
+  const { width: w, height: h } = img;
+  const data = new Uint8Array(img.data);
+  const ls: number[] = [];
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4;
+    if (data[i + 3]! > 200 && isRedBody(data[i]!, data[i + 1]!, data[i + 2]!)) ls.push(lum(data[i]!, data[i + 1]!, data[i + 2]!));
+  }
+  ls.sort((a, b) => a - b);
+  const med = Math.max(1, ls[Math.floor(ls.length / 2)] ?? 1);
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4;
+    if (!isRedBody(data[i]!, data[i + 1]!, data[i + 2]!)) continue;
+    const k = Math.min(1.08, lum(data[i]!, data[i + 1]!, data[i + 2]!) / med);
+    for (let c = 0; c < 3; c++) data[i + c] = Math.max(0, Math.min(255, Math.round(to[c]! * k)));
+  }
+  return { width: w, height: h, data };
+}
+
+/**
+ * A part's 9-slice insets. The bar fill's are made symmetric (the smaller side): its
+ * highlight ends early on the right, which would otherwise make a short fill's minimum width
+ * four times its round cap; stretching the highlight's end is invisible.
+ */
+export function partInsets(name: UiPartName, img: Rgba): Insets {
+  const i = measureInsets(img);
+  if (name !== "barFill") return i;
+  const m = Math.min(i.l, i.r);
+  return { ...i, l: m, r: m };
+}
 
 /** Pixels from each side: 9-slice insets, or the inner box of a part. */
 export interface Insets {

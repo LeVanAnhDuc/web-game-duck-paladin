@@ -1,17 +1,17 @@
 /**
- * Art-backed widgets (FR-55, ADR-0012): the painted kit in public/art/ui/ui.png, drawn as
+ * Art-backed widgets (FR-55, ADR-0014): the painted kit in public/art/ui/ui.png, drawn as
  * Phaser 9-slices. Every widget asks `uiArtOn(scene)` first and keeps its code-drawn look
  * when the art is absent (no UI_ART, texture not loaded, Canvas renderer, or `?ui=code`).
  *
- * The plate helpers (paperPlate, cellPlate, tierPlate) draw into a Graphics the caller adds
- * to its layer afterwards, so the art cannot simply be added next to it. `underlay` ties
- * images to that Graphics instead: they sit right below it in whatever container it lands
- * in, are destroyed with it and are dropped by its `clear()`. Panels keep calling the same
- * helpers and get the art without knowing about it.
+ * The plate helpers (paperPlate, cellPlate, tierPlate, Bar) draw into a Graphics the caller
+ * adds to its layer afterwards, so the art cannot simply be added next to it. `underlay`
+ * returns a `PlateArt` handle (src/ui/plateArt.ts) that a per-scene pre-render pass keeps
+ * right below that Graphics. Panels keep calling the same helpers and get the art.
  */
 import Phaser from "phaser";
 import { UI_ART } from "../art/manifest";
 import type { UiPartName } from "../art/uiKit";
+import { PlateArt, type ArtObjectLike, type PlateHostLike } from "./plateArt";
 import { partScale, sliceFit } from "./uiArtModel";
 
 export const UI_TEXTURE = "ui:atlas";
@@ -104,49 +104,47 @@ export function roundPlate(g: Phaser.GameObjects.Graphics, cx: number, cy: numbe
 
 // -- underlay: images that belong to a Graphics drawn before it reaches its container
 
-const tied = new WeakMap<Phaser.GameObjects.Graphics, Phaser.GameObjects.GameObject[]>();
+/** Live plate art per scene, synced once per frame before render. */
+const plates = new WeakMap<Phaser.Scene, Set<PlateArt>>();
 
-function place(g: Phaser.GameObjects.Graphics): void {
-  const list = tied.get(g);
-  if (!list) return;
-  const parent = g.parentContainer;
-  for (const o of list) {
-    if (parent) {
-      if (o.parentContainer !== parent) parent.addAt(o, parent.getIndex(g));
-      else parent.moveBelow(o as never, g as never);
-    } else if (g.displayList) {
-      if (o.displayList !== g.displayList) g.scene.add.existing(o);
-      g.scene.children.moveBelow(o as never, g as never);
-      (o as unknown as { cameraFilter: number }).cameraFilter = g.cameraFilter;
-    }
+/** An image under a host on the scene's display list (the host is in no container). */
+function placeTop(o: ArtObjectLike, host: PlateHostLike): void {
+  const g = host as unknown as Phaser.GameObjects.Graphics;
+  const obj = o as unknown as Phaser.GameObjects.GameObject;
+  if (obj.displayList !== g.displayList) g.scene.add.existing(obj);
+  g.scene.children.moveBelow(obj as never, g as never);
+  (obj as unknown as { cameraFilter: number }).cameraFilter = g.cameraFilter;
+}
+
+function platesOf(scene: Phaser.Scene): Set<PlateArt> {
+  let set = plates.get(scene);
+  if (!set) {
+    const live = new Set<PlateArt>();
+    set = live;
+    plates.set(scene, live);
+    const step = (p: PlateArt): void => {
+      if (!p.sync(placeTop)) live.delete(p);
+    };
+    const sync = (): void => live.forEach(step);
+    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, sync);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, sync);
+      live.forEach((p) => p.destroy());
+      plates.delete(scene);
+    });
   }
+  return set;
 }
 
 /**
- * Ties `objs` to `g`: drawn right below it (in its container, or on the display list when it
- * has none), destroyed with it, and dropped when it is cleared for a redraw.
+ * Ties `objs` (made with `add: false`) to `g`: from the next frame on they sit right below it
+ * in its container (or on the display list), follow its visibility and alpha, and are
+ * destroyed when it is destroyed or cleared. Returns the handle.
  */
-export function underlay(g: Phaser.GameObjects.Graphics, objs: Phaser.GameObjects.GameObject[]): void {
-  let list = tied.get(g);
-  if (!list) {
-    list = [];
-    tied.set(g, list);
-    const added = g.addedToScene.bind(g);
-    g.addedToScene = () => {
-      added();
-      place(g);
-    };
-    const clear = g.clear.bind(g);
-    g.clear = () => {
-      for (const o of tied.get(g) ?? []) o.destroy();
-      tied.get(g)!.length = 0;
-      return clear();
-    };
-    g.once(Phaser.GameObjects.Events.DESTROY, () => {
-      for (const o of tied.get(g) ?? []) o.destroy();
-      tied.delete(g);
-    });
-  }
-  list.push(...objs);
-  place(g);
+export function underlay(g: Phaser.GameObjects.Graphics, objs: Phaser.GameObjects.GameObject[]): PlateArt {
+  const art = new PlateArt(g as unknown as PlateHostLike, objs as unknown as ArtObjectLike[]);
+  platesOf(g.scene).add(art);
+  g.once(Phaser.GameObjects.Events.DESTROY, () => art.destroy());
+  return art;
 }
+

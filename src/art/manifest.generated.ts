@@ -564,27 +564,28 @@ export interface GeneratedUiArt {
   size: { w: number; h: number };
   /** The Hub backdrop, or null. */
   hubBg: string | null;
-  parts: Partial<Record<"button" | "buttonPressed" | "buttonDisabled" | "roundButton" | "tabActive" | "tabInactive" | "slot" | "slotSelected" | "ribbon" | "badge" | "barFrame" | "barFill" | "panel", GeneratedUiPart>>;
+  parts: Partial<Record<"button" | "buttonPressed" | "buttonDisabled" | "roundButton" | "tabActive" | "tabInactive" | "slot" | "slotSelected" | "ribbon" | "badge" | "barFrame" | "barFill" | "panel" | "buttonSecondary", GeneratedUiPart>>;
 }
 
 /** Widget art cut from assets/incoming/ui (null: every widget is drawn in code). */
 export const UI_ART: GeneratedUiArt | null = {
   atlas: "art/ui/ui.png",
-  size: { w: 1078, h: 678 },
+  size: { w: 1098, h: 682 },
   hubBg: "art/ui/hub_bg.jpg",
   parts: {
     button: { x: 0, y: 512, w: 222, h: 88, insets: { l: 54, r: 54, t: 44, b: 43 }, inner: { l: 13, r: 13, t: 17, b: 14 } },
-    buttonPressed: { x: 448, y: 512, w: 221, h: 88, insets: { l: 34, r: 34, t: 41, b: 42 }, inner: { l: 13, r: 14, t: 16, b: 13 } },
+    buttonPressed: { x: 672, y: 512, w: 221, h: 88, insets: { l: 34, r: 34, t: 41, b: 42 }, inner: { l: 13, r: 14, t: 16, b: 13 } },
     buttonDisabled: { x: 224, y: 512, w: 222, h: 88, insets: { l: 55, r: 54, t: 44, b: 43 }, inner: { l: 13, r: 12, t: 12, b: 13 } },
     roundButton: { x: 876, y: 0, w: 121, h: 121, insets: { l: 59, r: 60, t: 60, b: 58 }, inner: { l: 13, r: 17, t: 17, b: 18 } },
-    tabActive: { x: 671, y: 512, w: 203, h: 80, insets: { l: 61, r: 61, t: 40, b: 39 }, inner: { l: 24, r: 23, t: 13, b: 5 } },
-    tabInactive: { x: 876, y: 512, w: 202, h: 80, insets: { l: 33, r: 33, t: 34, b: 7 }, inner: { l: 12, r: 11, t: 13, b: 5 } },
+    tabActive: { x: 895, y: 512, w: 203, h: 80, insets: { l: 61, r: 61, t: 40, b: 39 }, inner: { l: 24, r: 23, t: 13, b: 5 } },
+    tabInactive: { x: 0, y: 602, w: 202, h: 80, insets: { l: 33, r: 33, t: 34, b: 7 }, inner: { l: 12, r: 11, t: 13, b: 5 } },
     slot: { x: 719, y: 0, w: 155, h: 155, insets: { l: 30, r: 31, t: 32, b: 31 }, inner: { l: 17, r: 17, t: 17, b: 17 } },
     slotSelected: { x: 514, y: 0, w: 203, h: 201, insets: { l: 75, r: 74, t: 75, b: 80 }, inner: { l: 41, r: 40, t: 40, b: 40 } },
-    ribbon: { x: 0, y: 602, w: 242, h: 76, insets: { l: 57, r: 57, t: 38, b: 37 }, inner: { l: 33, r: 33, t: 11, b: 27 } },
-    badge: { x: 244, y: 602, w: 174, h: 71, insets: { l: 34, r: 34, t: 35, b: 35 }, inner: { l: 27, r: 27, t: 12, b: 12 } },
-    barFrame: { x: 420, y: 602, w: 223, h: 54, insets: { l: 27, r: 26, t: 27, b: 25 }, inner: { l: 13, r: 12, t: 13, b: 12 } },
-    barFill: { x: 645, y: 602, w: 220, h: 39, insets: { l: 18, r: 62, t: 19, b: 19 }, inner: { l: 4, r: 4, t: 5, b: 16 } },
+    ribbon: { x: 204, y: 602, w: 242, h: 76, insets: { l: 57, r: 57, t: 38, b: 37 }, inner: { l: 33, r: 33, t: 11, b: 27 } },
+    badge: { x: 448, y: 602, w: 174, h: 71, insets: { l: 34, r: 34, t: 35, b: 35 }, inner: { l: 27, r: 27, t: 12, b: 12 } },
+    barFrame: { x: 624, y: 602, w: 223, h: 54, insets: { l: 27, r: 26, t: 27, b: 25 }, inner: { l: 13, r: 12, t: 13, b: 12 } },
+    barFill: { x: 849, y: 602, w: 220, h: 39, insets: { l: 18, r: 18, t: 19, b: 19 }, inner: { l: 4, r: 4, t: 5, b: 16 } },
+    buttonSecondary: { x: 448, y: 512, w: 222, h: 88, insets: { l: 55, r: 55, t: 44, b: 43 }, inner: { l: 13, r: 13, t: 12, b: 17 } },
     panel: { x: 0, y: 0, w: 512, h: 510, insets: { l: 156, r: 156, t: 160, b: 160 }, inner: { l: 30, r: 30, t: 29, b: 28 } },
   },
 };

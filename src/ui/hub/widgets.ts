@@ -7,9 +7,27 @@ import { armedTap } from "../launcher";
 import { bindInfo } from "../popover";
 import { tierStyle, type Tier } from "../tiers";
 import { uiArtOn, uiPart, uiSlice, underlay } from "../uiArt";
-import { SLOT_SELECTED_SCALE, slotLook } from "../uiArtModel";
+import { SLOT_SCALE, SLOT_SELECTED_SCALE, slotLook } from "../uiArtModel";
 
 const { color, css, stroke, radius } = TOKENS;
+
+/**
+ * Px from a cell's edge to the inside of its painted slot frame (0 when drawn in code, whose
+ * 3 px ink outline the existing caption offsets already clear). Captions near a cell's edge
+ * add this, so the frame never covers them.
+ */
+export function slotInset(s: Phaser.Scene): number {
+  const plain = uiPart("slot");
+  return plain && uiArtOn(s) ? Math.max(3, Math.round(plain.inner.l * SLOT_SCALE)) : 0;
+}
+
+/**
+ * Width a one-cell caption gives up to the cell's sides: the painted frame on both sides plus
+ * a pixel each, never less than the 8 px the code-drawn cells always used.
+ */
+export function captionRoom(s: Phaser.Scene): number {
+  return Math.max(8, 2 + 2 * slotInset(s));
+}
 
 /** Px from a slot's edge to its flat inside, when it is drawn with the painted slot. */
 function artSlot(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, ring: number | null, glow: number | null): number | null {
@@ -92,7 +110,7 @@ export function tierPlate(
     // the tier's inner edge, just inside the painted frame
     if (tier !== "plain") {
       g.lineStyle(stroke.small, st.border, 1);
-      g.strokeRoundedRect(x + inset + 2, y + inset + 2, w - 2 * inset - 4, h - 2 * inset - 4, 3);
+      g.strokeRoundedRect(x + inset + 1, y + inset + 1, w - 2 * inset - 2, h - 2 * inset - 2, 3);
     }
     return;
   }

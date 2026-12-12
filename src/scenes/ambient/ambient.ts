@@ -117,7 +117,8 @@ export class Ambient {
   }
 
   /** Clouds drifting right on screen; `parallax` shifts them a little against the camera. */
-  clouds(o: { n: number; seed: number; yMin: number; yMax: number; depth: number; parallax: number; scale?: number }): void {
+  clouds(o: { n: number; seed: number; yMin: number; yMax: number; depth: number; parallax: number; scale?: number; alpha?: number }): Phaser.GameObjects.Image[] {
+    const out: Phaser.GameObjects.Image[] = [];
     const margin = 140;
     const span = GAME_W + margin * 2;
     for (let i = 0; i < o.n; i++) {
@@ -125,11 +126,13 @@ export class Ambient {
       const y = o.yMin + (o.yMax - o.yMin) * hash01(o.seed, i + 50);
       const speed = 5 + 6 * hash01(o.seed, i + 100);
       const s = (o.scale ?? 1) * (0.7 + 0.45 * hash01(o.seed, i + 150));
-      const cloud = this.img(0, y, AMB.cloud, o.depth).setScale(s).setFlipX(hash01(o.seed, i + 200) < 0.5);
+      const cloud = this.img(0, y, AMB.cloud, o.depth).setScale(s).setFlipX(hash01(o.seed, i + 200) < 0.5).setAlpha(o.alpha ?? 1);
+      out.push(cloud);
       this.mover((t, camX) => {
         cloud.x = driftX(t, base, speed, span, margin, camX, o.parallax);
       });
     }
+    return out;
   }
 
   /** A flight of cranes (a small V) or swallows (a pair) crossing the sky now and then. */

@@ -16,7 +16,7 @@ chữ), `hub_bg.png` (sân đình 16:9, giữa để trống).
 - Khung bảng: dựng lại từ góc trên-trái lật ra bốn góc (ảnh gốc lệch và có góc giấy quăn), xóa
   giấy ở giữa (game tự vẽ giấy token, nên bảng có thể trong suốt), thu về 512 px.
 - Mỗi phần: inset 9-slice đo tự động (cột/hàng đầu tiên khác cột/hàng giữa) + hộp trong.
-- Đóng gói atlas `public/art/ui/ui.png` (màu 6 bit, ~286 KB) + `ui.json` → `UI_ART` trong
+- Đóng gói atlas `public/art/ui/ui.png` (màu 6 bit, ~305 KB) + `ui.json` → `UI_ART` trong
   `manifest.generated.ts`. Ảnh sân đình → `public/art/ui/hub_bg.jpg` 1536 px, chất lượng 74 (~343 KB).
 
 ## 3. Widget (ADR-0014)
@@ -24,7 +24,7 @@ chữ), `hub_bg.png` (sân đình 16:9, giữa để trống).
 | Widget | Ảnh | Trạng thái |
 | --- | --- | --- |
 | `paperPlate` (bảng ≥ 200 px) | khung bảng trên giấy token | bảng nhỏ trong trận giữ vẽ code |
-| `drawButton` | nút son (chính) · nút xám tô `da` (phụ) · nút xám mờ 60% (tắt) | nhấn: ảnh nút nhấn / tô `da-lo`, chữ lún 2 px |
+| `drawButton` | nút son tô tối (chính) · nút kem đổi màu từ nút son lúc nhập (phụ) · nút xám mờ 45% (tắt) | nhấn: ảnh nút nhấn / tô tối hơn, chữ lún 2 px; nhãn luôn nằm giữa hai đầu có hoa văn (`fitLabel`) |
 | `drawButton` `kind: "tab"` | tab đang chọn / không | thanh tab Hub |
 | `cellPlate` / `tierPlate` | ô đồ; ô đang chọn khi vòng chọn `son` | nền + viền trong bậc + vầng vẽ token lên trên |
 | `plusBadge` | huy hiệu vàng, số mực | |
@@ -36,9 +36,10 @@ Không có ảnh (thiếu `UI_ART`, chưa nạp, Canvas, `?ui=code`) → mọi w
 
 ## 4. Hub
 
-Ảnh sân đình phủ nền Hub thay trời vẽ code (ảnh đã có trời, núi): bỏ mặt trời và đồi; mây trôi và
-đàn cò của FR-30 vẫn chạy nhưng nằm dưới giấy trong suốt của bản đồ nên chỉ thấy mờ (dịu đi), đứng yên
-khi giảm chuyển động. Bản đồ là bảng trong suốt (giấy 82%) để thấy sân đình; các tab khác
+Ảnh sân đình phủ nền Hub thay trời vẽ code (ảnh đã có trời, núi): bỏ mặt trời và đồi. Mây của FR-30
+trôi **trên** giấy bản đồ, mờ 35%, trong dải trống giữa tiêu đề và đường các màn, chỉ hiện ở tab
+Bản đồ (ẩn trên danh sách của các tab khác); cò vẫn bay; tất cả đứng yên khi giảm chuyển động. Bản đồ
+là bảng trong suốt (giấy 90%, đủ cho dòng buff vàng đọc được trên ảnh) để thấy sân đình; các tab khác
 giấy đặc. Thanh tab trên giữ nền `da`.
 
 ## 5. Chữ và chạm

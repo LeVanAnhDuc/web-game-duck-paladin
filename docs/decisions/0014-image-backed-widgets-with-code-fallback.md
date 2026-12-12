@@ -20,7 +20,7 @@ song song (bước "Quân địch", dòng kỹ năng ở Doanh trại).
 - Widget dùng chung tự chọn: có `UI_ART` + texture đã nạp + WebGL → vẽ bằng `NineSlice`; không thì
   vẽ code như cũ. Chữ ký hàm không đổi, nên mọi panel (kể cả panel mới) tự có ảnh.
 - Các hàm vẽ "tấm" nhận một `Graphics` mà caller thêm vào layer **sau khi** vẽ. Ảnh được buộc vào
-  Graphics đó (`underlay`): nằm ngay dưới nó trong container nó rơi vào, hủy cùng nó, bỏ khi nó
+  Graphics đó qua một handle (`underlay` → `PlateArt`): nằm ngay dưới nó trong container nó rơi vào, hủy cùng nó, bỏ khi nó
   `clear()`. Graphics vẫn vẽ phần theo token lên trên: nền bậc, viền trong bậc, vòng chọn, vầng.
 - Màu bậc (FR-41) giữ là màu token vẽ code lên trên ảnh ô; chữ luôn nằm trên màu token đã kiểm
   tương phản. Ruột thanh nhập dạng xám rồi `setTint` màu phe (son / tím / nghệ / mana).
@@ -40,8 +40,9 @@ song song (bước "Quân địch", dòng kỹ năng ở Doanh trại).
 **Được:** UI theo bộ ảnh đã duyệt ở mọi tab Hub, tiêu đề, bảng tạm dừng/kết quả, thanh và nút tạm
 dừng trong trận mà không đổi bố cục hay vùng chạm; panel mới tự có ảnh.
 
-**Mất / phải chấp nhận:** `underlay` vá `addedToScene`/`clear` của từng Graphics — đặt alpha/ẩn
-riêng Graphics thì ảnh dưới nó không theo. Hub tải thêm ~630 KB lần đầu (atlas 286 KB + ảnh sân
+**Mất / phải chấp nhận:** ảnh dưới một Graphics chỉ vào đúng chỗ từ khung vẽ kế tiếp (một lượt
+đồng bộ mỗi scene trước khi vẽ: đặt chỗ, theo ẩn/alpha của Graphics, bỏ khi Graphics bị hủy hay
+`clear`); không có method nào của Graphics bị vá. Hub tải thêm ~640 KB lần đầu (atlas 305 KB + ảnh sân
 đình JPEG 343 KB). Hoa văn góc khung bảng có thể nằm dưới chữ sát góc.
 
 **Điều kiện xem lại quyết định này:** khi cần widget đổi trạng thái có hoạt ảnh (tween ảnh), hoặc

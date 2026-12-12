@@ -21,6 +21,9 @@ const THUMB_FRAME = "thumb";
 const THUMB_RASTER = { width: 512, height: 128 };
 const THUMB_CROP = { w: 170, h: 128 };
 
+/** Map paper over the Hub painting: high enough for the gold buff lines, low enough to see the courtyard. */
+export const MAP_PAPER_ALPHA = 0.9;
+
 const NODE_W = 108;
 const NODE_H = 82;
 const SPACING = 118;
@@ -116,9 +119,10 @@ export function drawStageMap(
   const { scene: s, layer, area, mt } = ctx;
   const plate = s.add.graphics();
   // a see-through plate, so the Hub's backdrop shows behind the map: the painted frame over
-  // paper at 82% on the courtyard painting (FR-55), else an inked outline over paper at 72%
-  // (paperPlate's full ink shadow would grey the paper, so only its bottom edge is drawn)
-  if (!paperPlate(plate, area.x, area.y, area.w, area.h, radius.panel, { paperAlpha: 0.82, shadow: false })) {
+  // paper at 90% on the courtyard painting (FR-55; the gold buff lines must read over the busy
+  // picture), else an inked outline over paper at 72% (paperPlate's full ink shadow would
+  // grey the paper, so only its bottom edge is drawn)
+  if (!paperPlate(plate, area.x, area.y, area.w, area.h, radius.panel, { paperAlpha: MAP_PAPER_ALPHA, shadow: false })) {
     plate.fillStyle(color.ink, 1);
     plate.fillRect(area.x + radius.panel, area.y + area.h, area.w - radius.panel * 2, 3);
     plate.fillStyle(color.paper, 0.72);

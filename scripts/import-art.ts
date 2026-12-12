@@ -51,7 +51,7 @@ import { TEMPLATE_PARTS } from "../src/art/rig/templates";
 import { stripBackground } from "../src/art/stripBackground";
 import { downscale, stripPaperPng } from "../src/art/stripPaperPng";
 import type { Rgba } from "../src/art/rig/slice";
-import { clearHidden, measureInner, measureInsets, posterize, preparePanel, sliceUiKit, uiManifestSource, type UiJson, type UiPartName } from "../src/art/uiKit";
+import { clearHidden, measureInner, partInsets, posterize, recolourBody, preparePanel, sliceUiKit, uiManifestSource, type UiJson, type UiPartName } from "../src/art/uiKit";
 import jpeg from "jpeg-js";
 
 /** Longest side of an imported character PNG; the battle draws heroes ~150 px, bosses ~190. */
@@ -189,6 +189,8 @@ const readRgba = (file: string): Rgba => {
 if (existsSync(join(uiIn, "ui_kit.png")) || existsSync(join(uiIn, "panel_frame.png"))) {
   mkdirSync(uiOut, { recursive: true });
   const parts: Partial<Record<UiPartName, Rgba>> = existsSync(join(uiIn, "ui_kit.png")) ? sliceUiKit(readRgba(join(uiIn, "ui_kit.png"))) : {};
+  // the kit has no neutral plate: the secondary button is the normal one in cream (da)
+  if (parts.button) parts.buttonSecondary = recolourBody(parts.button, [0xfd, 0xe2, 0xc2]);
   if (existsSync(join(uiIn, "panel_frame.png"))) {
     const panel = preparePanel(readRgba(join(uiIn, "panel_frame.png")));
     if (panel) parts.panel = panel;
@@ -204,7 +206,7 @@ if (existsSync(join(uiIn, "ui_kit.png")) || existsSync(join(uiIn, "panel_frame.p
       const from = row * img.width * 4;
       atlas.data.set(img.data.subarray(from, from + img.width * 4), ((y + row) * layout.w + x) * 4);
     }
-    json.parts[name] = { x, y, w: img.width, h: img.height, insets: measureInsets(img), inner: measureInner(img) };
+    json.parts[name] = { x, y, w: img.width, h: img.height, insets: partInsets(name, img), inner: measureInner(img) };
   }
   posterize(clearHidden({ width: atlas.width, height: atlas.height, data: atlas.data }));
   writeFileSync(join(uiOut, "ui.png"), PNG.sync.write(atlas, { deflateLevel: 9 }));
@@ -302,7 +304,7 @@ export interface GeneratedUiArt {
   size: { w: number; h: number };
   /** The Hub backdrop, or null. */
   hubBg: string | null;
-  parts: Partial<Record<"button" | "buttonPressed" | "buttonDisabled" | "roundButton" | "tabActive" | "tabInactive" | "slot" | "slotSelected" | "ribbon" | "badge" | "barFrame" | "barFill" | "panel", GeneratedUiPart>>;
+  parts: Partial<Record<"button" | "buttonPressed" | "buttonDisabled" | "roundButton" | "tabActive" | "tabInactive" | "slot" | "slotSelected" | "ribbon" | "badge" | "barFrame" | "barFill" | "panel" | "buttonSecondary", GeneratedUiPart>>;
 }
 
 /** Widget art cut from assets/incoming/ui (null: every widget is drawn in code). */

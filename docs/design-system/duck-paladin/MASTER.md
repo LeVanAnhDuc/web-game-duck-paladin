@@ -118,11 +118,12 @@ viền trong bậc, vầng, vòng chọn và mọi chữ vẽ bằng token lên 
 
 | Phần | Dùng cho | Tỷ lệ vẽ | Inset 9-slice (px ảnh, T·P·T·D) | Hộp trong (T·P·T·D) |
 | --- | --- | --- | --- | --- |
-| `panel` | `paperPlate` ≥ 200 px, khung màn tiêu đề, bản đồ (giấy 82%) | 0,32 (hoa văn góc ~50 px, viền son ~10 px) | 156 · 156 · 160 · 160 | 30 · 30 · 29 · 28 |
+| `panel` | `paperPlate` ≥ 200 px, khung màn tiêu đề, bản đồ (giấy 90%) | 0,32 (hoa văn góc ~50 px, viền son ~10 px) | 156 · 156 · 160 · 160 | 30 · 30 · 29 · 28 |
 | `button` / `buttonPressed` | nút chính (chữ `paper`, Baloo 800 cỡ lớn) | theo chiều cao nút | 54 · 54 · 44 · 43 / 34 · 34 · 41 · 41 | 13 · 13 · 17 · 14 |
-| `buttonDisabled` | nút phụ (tô `da`, nhấn tô `da-lo`, chữ `ink`); nút tắt (không tô, mờ 60%) | theo chiều cao | 55 · 54 · 44 · 43 | 13 · 12 · 12 · 13 |
+| `buttonSecondary` | nút phụ: nút son đổi thân sang `da` lúc nhập (giữ viền và hoa văn vàng), nhấn tô `#E2D2C2`, chữ `ink` | theo chiều cao | 55 · 55 · 44 · 43 | 13 · 13 · 12 · 17 |
+| `buttonDisabled` | nút tắt: xám, cả nút mờ 45% | theo chiều cao | 55 · 54 · 44 · 43 | 13 · 12 · 12 · 13 |
 | `tabActive` / `tabInactive` | thanh tab Hub (`kind: "tab"`) | theo chiều cao | 61 · 61 · 40 · 39 / 33 · 33 · 34 · 7 | 24 · 23 · 13 · 5 / 12 · 11 · 13 · 5 |
-| `slot` | `cellPlate` / `tierPlate` | 0,45 (khung ~8 px) | 30 · 31 · 31 · 31 | 17 · 17 · 17 · 17 |
+| `slot` | `cellPlate` / `tierPlate`; chữ sát chân ô lùi thêm `slotInset` (~6 px) | 0,36 (khung ~6 px) | 30 · 31 · 31 · 31 | 17 · 17 · 17 · 17 |
 | `slotSelected` | ô có vòng chọn `son` (+ vòng `son` 3 px sát khung) | 0,33 (vầng vàng ra ngoài ~8 px = `LIST_PAD`) | 75 · 74 · 74 · 80 | 41 · 40 · 40 · 40 |
 | `ribbon` | tiêu đề bảng (`drawPanelTitle`), khẩu hiệu màn tiêu đề; chữ `da` ≥ 4:1 | theo chiều cao (1,25 × chữ) | 57 · 57 · 38 · 37 | 33 · 33 · 11 · 27 |
 | `badge` | `plusBadge` (+N), số `ink` ≈ 7,7:1 trên nghệ | theo chiều cao | 34 · 35 · 35 · 35 | 27 · 27 · 12 · 12 |
@@ -134,7 +135,9 @@ viền trong bậc, vầng, vòng chọn và mọi chữ vẽ bằng token lên 
   giảm (`sliceFit`), góc không bao giờ chồng nhau.
 - Ô bậc: ảnh khung son + nền token bậc trong hộp trong + viền trong 2 px bậc; vầng hồng sen / vàng là
   vòng đặc 4 px ngoài khung (mục 2b không đổi).
-- Hub: ảnh sân đình `hub_bg.jpg` thay trời code; bỏ mặt trời và đồi, mây và cò (FR-30) vẫn trôi dưới giấy bản đồ (mờ), đứng yên khi giảm chuyển động.
+- Nút son và tab son được tô xám `#D0D0D0` (tab nhấn `#B0B0B0`) để chữ `paper` đạt ≥ 4,5:1 trên điện thoại (test lấy điểm ảnh thật của atlas).
+- Nhãn nút luôn nằm giữa hai đầu có hoa văn (`fitLabel`): thu nhỏ hoa văn trước, rồi cỡ chữ (không dưới sàn 12 px CSS), rồi mới nới rộng tấm nút (vùng chạm giữ nguyên).
+- Hub: ảnh sân đình `hub_bg.jpg` thay trời code; bỏ mặt trời và đồi; mây trôi **trên** giấy bản đồ, mờ 35%, chỉ hiện ở tab Bản đồ; cò vẫn bay; đứng yên khi giảm chuyển động.
 - Không dùng ảnh cho: ô lính / nút kỹ năng / thẻ trong trận, bảng thông tin, chip nhỏ của HUD.
 
 ## 7. Chuyển động

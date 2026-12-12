@@ -1,8 +1,8 @@
 import Phaser from "phaser";
 import { TOKENS } from "../art/tokens";
 import { fontPx, paperPlate, textStyleFor } from "./hud/draw";
-import { uiArtOn, uiPart, uiSlice } from "./uiArt";
-import { buttonLook, PRESS_SINK, type ButtonKind, type ButtonLook } from "./uiArtModel";
+import { refitSlice, uiArtOn, uiPart, uiSlice } from "./uiArt";
+import { buttonLook, fitLabel, PRESS_SINK, type ButtonKind, type ButtonLook } from "./uiArtModel";
 
 const { color, css } = TOKENS;
 
@@ -65,24 +65,45 @@ function artPlate(
   s: ButtonSpec,
   w: number,
   h: number,
-): { look: ButtonLook; press: (down: boolean, labels: Phaser.GameObjects.Text[]) => void } | null {
+): {
+  look: ButtonLook;
+  fit: (label: Phaser.GameObjects.Text, size: number) => void;
+  press: (down: boolean, labels: Phaser.GameObjects.Text[]) => void;
+} | null {
   if (!uiArtOn(scene)) return null;
   const look = buttonLook(s);
+  const part = uiPart(look.part);
   const x = s.x - w / 2;
   const y = s.y - h / 2;
   const rest = uiSlice(scene, look.part, x, y, w, h);
-  if (!rest) return null;
+  if (!rest || !part) return null;
   rest.setTint(look.tint).setAlpha(look.alpha);
   parent.add(rest);
+  let k0: number | undefined;
+  let px = x;
+  let pw = w;
   let held: Phaser.GameObjects.NineSlice | null = null;
   let down = false;
   return {
     look,
+    // keep the label between the plate's ornamented ends: smaller ends, then a smaller font
+    fit: (label, size) => {
+      const r = fitLabel({ w, ends: part.insets.l + part.insets.r, k0: rest.scaleX, labelW: label.width, fontSize: size, floor: fontPx(scene, 1) });
+      if (r.fontSize !== size) label.setFontSize(r.fontSize);
+      if (r.k < rest.scaleX - 1e-6 || r.w > w) {
+        k0 = r.k;
+        // a label that cannot fit even so widens the plate, centred (the hit zone stays)
+        pw = r.w;
+        px = s.x - pw / 2;
+        refitSlice(rest, look.part, px, y, pw, h, k0);
+      }
+    },
     press: (d, labels) => {
       if (d === down) return;
       down = d;
       if (look.pressedPart !== look.part && !held) {
-        held = uiSlice(scene, look.pressedPart, x, y, w, h);
+        held = uiSlice(scene, look.pressedPart, px, y, pw, h, k0);
+        held?.setTint(look.pressedTint).setAlpha(look.alpha);
         if (held) parent.addAt(held.setVisible(false), parent.getIndex(rest) + 1);
       }
       if (held) {
@@ -129,6 +150,7 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
     })
     .setOrigin(0.5);
   parent.add([g, label]);
+  art?.fit(label, fontPx(scene, s.fontSize ?? 26));
   const labels = [label];
   if (s.sub) {
     const sub = scene.add

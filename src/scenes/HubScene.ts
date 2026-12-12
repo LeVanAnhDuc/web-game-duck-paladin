@@ -76,6 +76,11 @@ export class HubScene extends Phaser.Scene {
   private forgeFx!: ForgeFx;
   /** The animated sky behind every tab (clouds, sun, cranes). */
   private backdrop!: Ambient;
+  /**
+   * Over the courtyard painting the clouds drift above the panels (FR-55): shown on the map,
+   * in the empty band between its title and the stage path; hidden over the other tabs' lists.
+   */
+  private paintedClouds: Phaser.GameObjects.Image[] = [];
   /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
   private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
     map: (ctx) => {
@@ -105,6 +110,7 @@ export class HubScene extends Phaser.Scene {
     this.tab = data?.tab ?? "map";
     this.chapter = data?.chapter ?? null;
     this.layer = undefined;
+    this.paintedClouds = [];
     this.pending = false;
     this.deferred = false;
     this.shop = newShopUiState();
@@ -151,6 +157,7 @@ export class HubScene extends Phaser.Scene {
       sunY: 165,
       hillsAlpha: 0.4,
       painting: hubBgOn(this) ? HUB_BG_TEXTURE : undefined,
+      onClouds: (clouds) => (this.paintedClouds = clouds),
     });
     // scroll lists see their rows through a camera of their own; the popover's overlay
     // camera is added after it so a popover always draws above a list. Both ignore what is
@@ -249,6 +256,7 @@ export class HubScene extends Phaser.Scene {
   private render(): void {
     // every change re-renders, so a reduced-motion change on the settings tab lands here
     this.backdrop.setReduced(prefersReducedMotion());
+    for (const c of this.paintedClouds) c.setVisible(this.tab === "map");
     Popover.for(this).hide();
     this.layer?.destroy();
     const layer = this.add.container(0, 0);

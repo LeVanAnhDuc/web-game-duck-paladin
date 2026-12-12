@@ -1,5 +1,5 @@
 /**
- * Pure decisions of the art-backed widgets (FR-55, ADR-0012): which kit image a widget state
+ * Pure decisions of the art-backed widgets (FR-55, ADR-0014): which kit image a widget state
  * shows, with what tint and text colour, and how a 9-slice is scaled to a box. Phaser-free,
  * so the mapping is unit-tested; src/ui/uiArt.ts does the drawing.
  */
@@ -52,8 +52,8 @@ export function partScale(name: UiPartName, part: PartSize, w: number, h: number
 
 /** Panel frame scale: ~50 px corner ornaments (clear of most panel text) and a ~10 px vermilion band. */
 export const PANEL_SCALE = 0.32;
-/** Item slot scale: a ~8 px frame round a cell. */
-export const SLOT_SCALE = 0.45;
+/** Item slot scale: a ~6 px frame round a cell, so captions near a cell's foot stay clear. */
+export const SLOT_SCALE = 0.36;
 /** The selected slot's gold glow reaches ~8 px out (LIST_PAD), so it is drawn smaller. */
 export const SLOT_SELECTED_SCALE = 0.33;
 /** Plates smaller than this on either side stay code-drawn: corner ornaments need room. */
@@ -84,22 +84,74 @@ export interface ButtonLook {
 }
 
 const NO_TINT = 0xffffff;
+/**
+ * The vermilion plates are darkened a fifth so their paper / `da` labels reach 4.5:1 at phone
+ * sizes (the drawn red gives ~3.9:1); pressed tabs go darker still. Checked against the
+ * atlas pixels in uiArtModel.test.ts.
+ */
+export const RED_TINT = 0xd0d0d0;
+export const RED_PRESSED_TINT = 0xb0b0b0;
+/** A held secondary (cream) plate. */
+export const CREAM_PRESSED_TINT = 0xe2d2c2;
+/** Disabled: the grey plate, and the whole widget at this alpha. */
+export const DISABLED_ALPHA = 0.45;
 
 /**
  * Widget state → kit image. A primary (selected) button is the vermilion plate and sinks to
- * the pressed plate; a secondary button is the plain plate warmed to `da`; a disabled one is
- * the plain grey plate, veiled. Tabs use the tab pair. Labels: paper on vermilion (large
- * Baloo 800 only, ≥ 3:1), ink on the light plates (≥ 9:1).
+ * the pressed plate; a secondary button is the cream plate (the vermilion one recoloured at
+ * import); a disabled one is the desaturated grey plate at DISABLED_ALPHA. Tabs use the tab
+ * pair. Labels: paper on darkened vermilion, ink on the light plates.
  */
 export function buttonLook(s: ButtonLookInput): ButtonLook {
   const enabled = s.enabled !== false;
   if (s.kind === "tab") {
-    if (s.selected) return { part: "tabActive", pressedPart: "tabActive", tint: NO_TINT, pressedTint: color.da, text: css.paper, alpha: enabled ? 1 : 0.55 };
-    return { part: "tabInactive", pressedPart: "tabInactive", tint: NO_TINT, pressedTint: color.daLo, text: css.ink, alpha: enabled ? 1 : 0.55 };
+    const alpha = enabled ? 1 : DISABLED_ALPHA;
+    if (s.selected) return { part: "tabActive", pressedPart: "tabActive", tint: RED_TINT, pressedTint: RED_PRESSED_TINT, text: css.paper, alpha };
+    return { part: "tabInactive", pressedPart: "tabInactive", tint: NO_TINT, pressedTint: color.daLo, text: css.ink, alpha };
   }
-  if (!enabled) return { part: "buttonDisabled", pressedPart: "buttonDisabled", tint: NO_TINT, pressedTint: NO_TINT, text: css.ink, alpha: 0.6 };
-  if (s.selected) return { part: "button", pressedPart: "buttonPressed", tint: NO_TINT, pressedTint: NO_TINT, text: css.paper, alpha: 1 };
-  return { part: "buttonDisabled", pressedPart: "buttonDisabled", tint: color.da, pressedTint: color.daLo, text: css.ink, alpha: 1 };
+  if (!enabled) return { part: "buttonDisabled", pressedPart: "buttonDisabled", tint: NO_TINT, pressedTint: NO_TINT, text: css.ink, alpha: DISABLED_ALPHA };
+  if (s.selected) return { part: "button", pressedPart: "buttonPressed", tint: RED_TINT, pressedTint: RED_TINT, text: css.paper, alpha: 1 };
+  return { part: "buttonSecondary", pressedPart: "buttonSecondary", tint: NO_TINT, pressedTint: CREAM_PRESSED_TINT, text: css.ink, alpha: 1 };
+}
+
+export interface LabelFitInput {
+  /** Plate width, game px. */
+  w: number;
+  /** The part's left + right insets (texture px): its ornamented ends. */
+  ends: number;
+  /** The scale the plate would be drawn at. */
+  k0: number;
+  /** Label width at its font size, game px. */
+  labelW: number;
+  fontSize: number;
+  /** The phone font floor for this scene, game px. */
+  floor: number;
+  /** Clear room kept on each side of the label, game px. */
+  pad?: number;
+}
+
+/** The lowest ornament scale tried before the label shrinks: ends ~a third of their size. */
+export const LABEL_FIT_MIN_K = 0.3;
+/** Below this the plate's rim and outline would vanish: the plate widens instead. */
+export const LABEL_FIT_FLOOR_K = 0.15;
+
+/**
+ * Fits a label between a plate's ornamented ends, so no gold scroll crosses it: first the ends
+ * shrink (down to LABEL_FIT_MIN_K), then the font (down to the phone floor), then the ends
+ * (down to LABEL_FIT_FLOOR_K), and last the plate widens past its box (the hit zone does
+ * not). Returns the plate scale, the font size and the plate width.
+ */
+export function fitLabel(i: LabelFitInput): { k: number; fontSize: number; w: number } {
+  const pad = i.pad ?? 6;
+  const need = (k: number): number => i.w - i.ends * k - 2 * pad;
+  if (i.labelW <= need(i.k0)) return { k: i.k0, fontSize: i.fontSize, w: i.w };
+  const kSoft = Math.min(i.k0, Math.max(LABEL_FIT_MIN_K, (i.w - i.labelW - 2 * pad) / i.ends));
+  if (i.labelW <= need(kSoft) + 1e-9) return { k: kSoft, fontSize: i.fontSize, w: i.w };
+  const fontSize = Math.max(i.floor, Math.floor((i.fontSize * need(kSoft)) / i.labelW));
+  const lw = (i.labelW * fontSize) / i.fontSize;
+  if (lw <= need(kSoft) + 1e-9) return { k: kSoft, fontSize, w: i.w };
+  const k = Math.max(LABEL_FIT_FLOOR_K, Math.min(kSoft, (i.w - lw - 2 * pad) / i.ends));
+  return { k, fontSize, w: Math.max(i.w, Math.ceil(lw + 2 * pad + i.ends * k)) };
 }
 
 /** Px a label sinks while its button is held (MASTER §7: 2 px). */

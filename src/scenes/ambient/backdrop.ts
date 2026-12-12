@@ -4,6 +4,9 @@ import { Ambient } from "./ambient";
 import { AMB, ensureAmbientTextures, ensureHillsTexture } from "./textures";
 
 const DEPTH = -1000;
+/** Over a painting, clouds drift above the scene's UI layer (depth 0), faint. */
+const PAINTED_CLOUD_DEPTH = 5;
+const PAINTED_CLOUD_ALPHA = 0.35;
 
 export interface BackdropOpts {
   seed: number;
@@ -17,9 +20,13 @@ export interface BackdropOpts {
   hillsAlpha?: number;
   /**
    * A loaded painting to show instead of the code sky (FR-55: the Hub courtyard). It has its
-   * own sky and hills, so the sun and hills go; the clouds and crane flights stay over it.
+   * own sky and hills, so the sun and hills go; the crane flights stay over it, and the clouds
+   * drift faintly ABOVE the scene's UI (PAINTED_CLOUD_ALPHA) so they still show over a panel's
+   * near-opaque paper. `onClouds` receives them so the scene can show them only where it has
+   * room (the Hub: the empty band of the map).
    */
   painting?: string;
+  onClouds?: (clouds: Phaser.GameObjects.Image[]) => void;
 }
 
 /**
@@ -44,10 +51,12 @@ export function buildBackdrop(scene: Phaser.Scene, reduced: boolean, o: Backdrop
       .setAlpha(o.hillsAlpha ?? 1);
     amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
   }
-  // over a painting the drifting clouds stay too, toned down by the see-through panel above them
-  o.clouds.forEach(([top, bottom, n], i) => {
-    amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 });
-  });
+  const clouds = o.clouds.flatMap(([top, bottom, n], i) =>
+    o.painting
+      ? amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: PAINTED_CLOUD_DEPTH, parallax: 0, alpha: PAINTED_CLOUD_ALPHA })
+      : amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 }),
+  );
+  o.onClouds?.(clouds);
   // a first crossing within a few seconds of opening, then one every ~17 s
   amb.birds({
     kind: "crane",

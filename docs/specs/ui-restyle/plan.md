@@ -22,6 +22,17 @@ trại) gộp trước rồi rebase dễ và panel mới tự có ảnh.
    `drawPanelTitle`; màn tiêu đề: khung + dải khẩu hiệu.
 5. Docs: design, plan, MASTER §6b, scope FR-55, README, ADR-0014, backlog.
 
+## Commit 3 — `fix(ui): keep restyled labels clear and legible` (sau review)
+
+1. TDD `fitLabel`: nhãn nằm giữa hai đầu có hoa văn (thu hoa văn → thu chữ tới sàn → nới tấm nút).
+2. Son tô tối `#D0D0D0` (tab nhấn `#B0B0B0`): chữ ≥ 4,5:1, test lấy điểm ảnh thật của atlas.
+3. Nút phụ kem riêng (`buttonSecondary`, `recolourBody` lúc nhập); nút tắt mờ 45%.
+4. Chữ chân ô lùi vào trong khung (`slotInset`, khung ô 0,36).
+5. `underlay` trả handle `PlateArt` (`src/ui/plateArt.ts` thuần + test), đồng bộ mỗi khung trước
+   khi vẽ: đặt dưới Graphics, theo ẩn/alpha, bỏ khi Graphics bị hủy hay `clear`; không vá method.
+6. Giấy bản đồ 90%; mây mờ 35% trôi trên giấy, chỉ ở tab Bản đồ.
+7. Inset ruột thanh đối xứng (`partInsets`).
+
 ## Cổng
 
 `pnpm test` · `pnpm typecheck` · `pnpm build` · `pnpm e2e`; ảnh trước/sau `.superpowers/restyle-*.png`
