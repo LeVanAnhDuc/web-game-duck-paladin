@@ -36,7 +36,8 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 **Vai trò lính, kỹ năng theo cấp, cấp quái (`docs/specs/unit-roles/`) đã xong** trên nhánh `feat/unit-roles-levels`, worktree `.worktrees/unit-roles`, chưa push: FR-44…FR-48, ADR-0012 (thay phần hệ số của ADR-0009), cân bằng lại cả hai chương trên seed 1…200 (`balance-sim.md` lần 5). Chờ owner chơi thử.
 
 **Mẫu rig `rider` đã xong** trên nhánh `feat/rider-rig` (worktree `.worktrees/rider-rig`), chưa push: `haibatrung`, `batrieu`, `han_ky` có rig người cưỡi (ADR-0013); `voi_me_linh` hết bị cắt hỏng (thiếu trong danh sách mẫu nên bị cắt như humanoid) và đã nhập lại. Đã rebase lên `main` sau PR #10.
-**Đổi giao diện theo bộ ảnh (`docs/specs/ui-restyle/`) đã xong** trên nhánh `feat/ui-restyle-art`, worktree `.worktrees/ui-restyle`: FR-55, ADR-0014. Chưa push; rebase sau khi nhánh `feat/unit-roles-levels` gộp (panel mới của nhánh đó dùng widget chung nên tự có ảnh — cần nhìn lại bước "Quân địch" sau rebase).
+
+**Đổi giao diện theo bộ ảnh (`docs/specs/ui-restyle/`) đã xong** trên nhánh `feat/ui-restyle-art`, worktree `.worktrees/ui-restyle`: FR-55, ADR-0014. Chưa push; đã rebase lên `main` sau PR #10 và #11: bước "Quân địch" và dòng kỹ năng ở Doanh trại dùng widget chung nên đã có ảnh, đã xem bằng ảnh chụp máy tính + điện thoại.
 
 **Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 

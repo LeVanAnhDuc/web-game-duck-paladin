@@ -130,27 +130,24 @@ export interface LabelFitInput {
   pad?: number;
 }
 
-/** The lowest ornament scale tried before the label shrinks: ends ~a third of their size. */
-export const LABEL_FIT_MIN_K = 0.3;
-/** Below this the plate's rim and outline would vanish: the plate widens instead. */
+/** Below this the plate's rim and outline would vanish: the font shrinks instead. */
 export const LABEL_FIT_FLOOR_K = 0.15;
 
 /**
  * Fits a label between a plate's ornamented ends, so no gold scroll crosses it: first the ends
- * shrink (down to LABEL_FIT_MIN_K), then the font (down to the phone floor), then the ends
- * (down to LABEL_FIT_FLOOR_K), and last the plate widens past its box (the hit zone does
- * not). Returns the plate scale, the font size and the plate width.
+ * shrink (down to LABEL_FIT_FLOOR_K, where the rim still shows; smaller scrolls cost less than
+ * a label smaller than its neighbours'), then the font (down to the phone floor), and last the
+ * plate widens past its box (the hit zone does not). Returns the plate scale, the font size
+ * and the plate width.
  */
 export function fitLabel(i: LabelFitInput): { k: number; fontSize: number; w: number } {
   const pad = i.pad ?? 6;
   const need = (k: number): number => i.w - i.ends * k - 2 * pad;
   if (i.labelW <= need(i.k0)) return { k: i.k0, fontSize: i.fontSize, w: i.w };
-  const kSoft = Math.min(i.k0, Math.max(LABEL_FIT_MIN_K, (i.w - i.labelW - 2 * pad) / i.ends));
-  if (i.labelW <= need(kSoft) + 1e-9) return { k: kSoft, fontSize: i.fontSize, w: i.w };
-  const fontSize = Math.max(i.floor, Math.floor((i.fontSize * need(kSoft)) / i.labelW));
+  const k = Math.min(i.k0, Math.max(LABEL_FIT_FLOOR_K, (i.w - i.labelW - 2 * pad) / i.ends));
+  if (i.labelW <= need(k) + 1e-9) return { k, fontSize: i.fontSize, w: i.w };
+  const fontSize = Math.max(i.floor, Math.floor((i.fontSize * need(k)) / i.labelW));
   const lw = (i.labelW * fontSize) / i.fontSize;
-  if (lw <= need(kSoft) + 1e-9) return { k: kSoft, fontSize, w: i.w };
-  const k = Math.max(LABEL_FIT_FLOOR_K, Math.min(kSoft, (i.w - lw - 2 * pad) / i.ends));
   return { k, fontSize, w: Math.max(i.w, Math.ceil(lw + 2 * pad + i.ends * k)) };
 }
 
