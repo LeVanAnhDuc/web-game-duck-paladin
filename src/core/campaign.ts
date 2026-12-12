@@ -58,13 +58,17 @@ export function heroAvailable(p: Profile, c: ContentIndex, heroId: string): bool
 }
 
 /**
- * The level a chapter's gift hero joins at: the level of the strongest hero the player
- * already has (chapter-2 design ruling: a gift that joins at level 1 beside a level-16
- * army is a gift nobody plays). Its ★ units join at the same level.
+ * The level a later chapter's hero joins at, gifted or bought (ADR-0009): the chapter's
+ * `giftLevel` (about the level a normal player's hero has when the chapter opens), but
+ * never above the strongest hero the player already has. A hero that joined at level 1
+ * beside a level-16 army would be a hero nobody plays. Its ★ units join at the same level.
+ * Chapter 1 heroes, and chapters without a `giftLevel`, join at level 1.
  */
-export function giftLevel(p: Profile): number {
-  const levels = Object.values(p.heroes).map((h) => h.level);
-  return Math.min(LEVEL.max, Math.max(LEVEL.min, ...levels));
+export function giftLevel(p: Profile, c: ContentIndex, heroId: string): number {
+  const chapter = chapterList(c).find((ch) => ch.heroIds.includes(heroId));
+  const floor = chapter?.giftLevel ?? LEVEL.min;
+  const strongest = Math.max(LEVEL.min, ...Object.values(p.heroes).map((h) => h.level));
+  return Math.max(LEVEL.min, Math.min(LEVEL.max, floor, strongest));
 }
 
 /**
@@ -79,7 +83,7 @@ export function grantChapterGifts(p: Profile, c: ContentIndex): string[] {
     for (const heroId of ch.giftHeroIds) {
       const hero = c.heroes[heroId];
       if (!hero || p.heroes[heroId]) continue;
-      const level = giftLevel(p);
+      const level = giftLevel(p, c, heroId);
       p.heroes[heroId] = { level };
       p.loadouts[heroId] = {
         items: Array.from({ length: ITEM_SLOTS }, () => null),

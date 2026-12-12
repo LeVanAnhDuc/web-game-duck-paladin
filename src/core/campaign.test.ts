@@ -79,11 +79,18 @@ describe("chapter gift", () => {
     expect(applyStageResult(p, content, boss, "normal", false, createRng(3), 0).gifts).toEqual([]);
   });
 
-  it("joins at the level of the strongest hero owned (giftLevel)", () => {
+  it("joins at the chapter's giftLevel, capped at the strongest hero owned (ADR-0009)", () => {
+    const floor = content.chapters!.find((ch) => ch.id === 2)!.giftLevel!;
+    expect(floor).toBeGreaterThan(1);
     const p = chapter1Cleared(7);
-    p.heroes.sontinh = { level: 15 };
-    expect(giftLevel(p)).toBe(15);
-    expect(giftLevel(newProfile(content))).toBe(1);
+    p.heroes.sontinh = { level: floor - 2 };
+    expect(giftLevel(p, content, "haibatrung")).toBe(floor - 2);
+    p.heroes.sontinh = { level: 20 };
+    expect(giftLevel(p, content, "haibatrung")).toBe(floor);
+    expect(giftLevel(p, content, "batrieu")).toBe(floor);
+    // chapter 1 heroes always start at level 1
+    expect(giftLevel(p, content, "sontinh")).toBe(1);
+    expect(giftLevel(newProfile(content), content, "haibatrung")).toBe(1);
   });
 
   it("reaches an old save that cleared chapter 1 before chapter 2 existed", () => {
@@ -119,5 +126,12 @@ describe("Ba Trieu in the shop", () => {
     expect(r.profile.heroes.batrieu).toEqual({ level: 1 });
     expect(r.profile.units.nghia_binh_cuu_chan).toBeDefined();
     expect(r.profile.units.cung_no_nui).toBeDefined();
+  });
+
+  it("joins at the same floor level as the gift, with her star units", () => {
+    const floor = content.chapters!.find((ch) => ch.id === 2)!.giftLevel!;
+    const r = buyHero(chapter1Cleared(20), content, "batrieu");
+    expect(r.ok && r.profile.heroes.batrieu).toEqual({ level: floor });
+    expect(r.ok && r.profile.units.cung_no_nui).toEqual({ level: floor });
   });
 });

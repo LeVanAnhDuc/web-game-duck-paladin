@@ -7,7 +7,7 @@ import {
   SKILL_SLOTS,
 } from "./balance";
 import type { RosterEntry } from "./battle/state";
-import { grantChapterGifts, heroAvailable } from "./campaign";
+import { giftLevel, grantChapterGifts, heroAvailable } from "./campaign";
 import type { Rng } from "./rng";
 import { levelPrice } from "./stats";
 import type { Settings } from "./settings";
@@ -60,12 +60,14 @@ function emptyLoadout(): HeroLoadout {
   };
 }
 
+/** Adds a hero, its empty loadout and its ★ units, all at `giftLevel` (1 for chapter 1). */
 function grantHero(p: Profile, c: ContentIndex, heroId: string): void {
   const hero = c.heroes[heroId];
   if (!hero) return;
-  p.heroes[heroId] = { level: LEVEL.min };
+  const level = giftLevel(p, c, heroId);
+  p.heroes[heroId] = { level };
   p.loadouts[heroId] = emptyLoadout();
-  for (const unitId of hero.uniqueUnitIds) p.units[unitId] = { level: LEVEL.min };
+  for (const unitId of hero.uniqueUnitIds) if (!p.units[unitId]) p.units[unitId] = { level };
 }
 
 export function newProfile(content: ContentIndex): Profile {

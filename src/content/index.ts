@@ -22,7 +22,8 @@ function byId<T extends { id: string }>(list: T[]): Record<string, T> {
 /** Chapter N opens when chapter N-1's boss falls; its gift hero joins then (src/core/campaign). */
 const chapters: ChapterDef[] = [
   { id: 1, heroIds: heroes.map((h) => h.id), giftHeroIds: ["giong"] },
-  { id: 2, heroIds: heroes2.map((h) => h.id), giftHeroIds: ["haibatrung"] },
+  // giftLevel: Giong's level in the expected profile on arrival at 2-1 (pnpm sim --chapter 2)
+  { id: 2, heroIds: heroes2.map((h) => h.id), giftHeroIds: ["haibatrung"], giftLevel: 17 },
 ];
 
 export const content: ContentIndex = {
@@ -33,7 +34,8 @@ export const content: ContentIndex = {
   cards: byId([...cards, ...cards2]),
   stages: [...stages, ...stages2],
   missionTemplates,
-  giftHeroIds: ["giong"],
+  // the start gift is chapter 1's, one source of truth for both lists
+  giftHeroIds: chapters[0]!.giftHeroIds,
   starterUnitIds: ["danbinh"],
   chapters,
 };
