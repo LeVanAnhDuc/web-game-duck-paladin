@@ -1,7 +1,7 @@
 # Kiến trúc
 
 > **Trả lời:** Hệ thống ghép lại thế nào, ranh giới giữa các phần ở đâu?
-> **Trạng thái:** 🔴 chưa điền
+> **Trạng thái:** 🟡 một phần
 > **Cập nhật:** — · commit —
 > **Cập nhật khi:** thêm/bỏ một module hoặc service · đổi cách hai module nói chuyện
 
@@ -39,7 +39,13 @@ graph TD
 
 | Module | Trách nhiệm một câu | Được phép gọi | **Không** được gọi |
 | --- | --- | --- | --- |
-| <!-- TODO --> | | | |
+| `src/core/` | Luật chơi thuần TS: mô phỏng bước cố định, RNG có seed, năng lượng, AI quân địch, sát thương, thẻ, độ khó, địa hình, kinh tế. | `src/content/` (chỉ đọc dữ liệu) | `phaser`, `window`/`document`/`localStorage`, `Math.random` |
+| `src/content/` | Dữ liệu có kiểu: anh hùng, đơn vị, quân địch, kỹ năng, vật phẩm, thẻ, màn chơi, địa hình, cân bằng. | — (chỉ là dữ liệu) | `phaser`, API trình duyệt, `Math.random` |
+| `src/art/` | Biến vector thành texture; bộ khung bộ phận và bảng hoạt ảnh. | `src/content/` | `src/core/` (ghi trạng thái) |
+| `src/scenes/` | Scene Phaser: đọc trạng thái từ core để vẽ, gửi lệnh vào core. | `src/core/`, `src/content/`, `src/art/`, `src/ui/`, `src/i18n/` | — |
+| `src/ui/` | HUD, bảng điều khiển, minimap, chọn thẻ, cửa hàng. | `src/core/` (đọc), `src/content/`, `src/i18n/` | — |
+| `src/save/` | Lưu/tải: core giữ phần parse/serialize; adapter nền tảng (localStorage) sẽ thêm sau. | `src/core/` | — |
+| `src/i18n/` | Chuỗi giao diện (`vi.json`). | — | — |
 
 ## 4. Luồng dữ liệu của đường đi quan trọng nhất
 
