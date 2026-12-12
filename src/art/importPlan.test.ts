@@ -5,6 +5,7 @@ import {
   planImport,
   planParts,
   rigManifestSource,
+  rigOverrideProblems,
   shouldStripBackground,
   staleFiles,
 } from "./importPlan";
@@ -120,11 +121,41 @@ describe("parseRigOverride", () => {
     expect(parseRigOverride('{ "anchors": { "weapon": [0.3, 0.5] }, "keepWhite": ["torso"] }')).toEqual({
       anchors: { weapon: [0.3, 0.5] },
       keepWhite: ["torso"],
+      cells: {},
+      rotate: {},
     });
     expect(() => parseRigOverride('{ "anchors": { "weapon": [0.3] } }')).toThrow(/weapon/);
     expect(() => parseRigOverride('{ "anchors": { "weapon": [2, 0] } }')).toThrow(/weapon/);
     expect(() => parseRigOverride('{ "keepWhite": "torso" }')).toThrow(/keepWhite/);
-    expect(parseRigOverride("{}")).toEqual({ anchors: {}, keepWhite: [] });
+    expect(parseRigOverride("{}")).toEqual({ anchors: {}, keepWhite: [], cells: {}, rotate: {} });
+  });
+
+  it("reads cell remaps and part rotations, and rejects malformed ones", () => {
+    const o = parseRigOverride('{ "cells": { "tail": [3, 0] }, "rotate": { "forearmFront": -90 } }');
+    expect(o.cells).toEqual({ tail: [3, 0] });
+    expect(o.rotate).toEqual({ forearmFront: -90 });
+    expect(() => parseRigOverride('{ "cells": { "tail": [4, 0] } }')).toThrow(/tail/);
+    expect(() => parseRigOverride('{ "cells": { "tail": [1.5, 0] } }')).toThrow(/tail/);
+    expect(() => parseRigOverride('{ "rotate": { "head": "x" } }')).toThrow(/head/);
+  });
+});
+
+describe("rigOverrideProblems", () => {
+  const empty = { anchors: {}, keepWhite: [], cells: {}, rotate: {} };
+  it("accepts known part names and a swap of two cells", () => {
+    expect(rigOverrideProblems({ ...empty, cells: { tail: [3, 0], accessory: [2, 0] } }, "quadruped")).toEqual([]);
+  });
+  it("names unknown parts per key and cells read twice", () => {
+    const p = rigOverrideProblems(
+      { anchors: { hed: [0.5, 0.5] }, keepWhite: ["cape"], cells: { tail: [3, 0] }, rotate: { arm: 10 } },
+      "quadruped",
+    );
+    expect(p).toEqual([
+      'anchors: unknown quadruped part "hed"',
+      'keepWhite: unknown quadruped part "cape"',
+      'rotate: unknown quadruped part "arm"',
+      'cells: "tail" and "accessory" both read cell [3, 0]',
+    ]);
   });
 });
 

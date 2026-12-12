@@ -47,6 +47,8 @@ export interface SliceOptions {
   anchors?: Record<string, Anchor>;
   /** Parts whose enclosed paper-white areas are drawn white, not gaps (from `<id>_rig.json`). */
   keepWhite?: readonly string[];
+  /** Cell remap by part name, [col, row] 0-based (from `<id>_rig.json`), for a sheet drawn out of order. */
+  cells?: Record<string, readonly [number, number]>;
   /** Pixels cut off every side of a cell before anything else, to drop grid lines. Default 6. */
   inset?: number;
   /** Transparent margin kept around a trimmed part. Default 4. */
@@ -223,8 +225,7 @@ export function trimToContent(img: Rgba, pad = DEFAULT_PAD): Cut | null {
   const minPart = Math.max(24, Math.round(area * 0.003));
 
   const label = new Int32Array(area);
-  let kept = 0;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  const comps: Array<{ pixels: number[]; edge: boolean }> = [];
   let next = 0;
   for (let start = 0; start < area; start++) {
     if (label[start] || data[start * 4 + 3] === 0) continue;
@@ -251,8 +252,41 @@ export function trimToContent(img: Rgba, pad = DEFAULT_PAD): Cut | null {
       for (const p of comp) data[p * 4 + 3] = 0;
       continue;
     }
-    kept += comp.length;
+    let cx0 = w, cy0 = h, cx1 = -1, cy1 = -1;
     for (const p of comp) {
+      const px = p % w;
+      const py = (p - px) / w;
+      if (px < cx0) cx0 = px;
+      if (px > cx1) cx1 = px;
+      if (py < cy0) cy0 = py;
+      if (py > cy1) cy1 = py;
+    }
+    const thin = Math.min(cx1 - cx0, cy1 - cy0) + 1;
+    const long = Math.max(cx1 - cx0, cy1 - cy0) + 1;
+    if (thin <= 5 && long >= 20 * thin && long >= Math.min(w, h) * 0.5) {
+      // a stray straight grid line (sheets whose grid is not exactly at the cell borders)
+      for (const p of comp) data[p * 4 + 3] = 0;
+      continue;
+    }
+    const edge = cx0 === 0 || cy0 === 0 || cx1 === w - 1 || cy1 === h - 1;
+    comps.push({ pixels: comp, edge });
+  }
+  // A drawing that spills over from the next cell (a sheet without grid lines) is cut by the
+  // cell border: the cell's own part is its largest piece, and any other piece the border cuts
+  // is dropped (detached details inside the cell stay).
+  const largest = comps.reduce<(typeof comps)[number] | undefined>(
+    (a, c) => (!a || c.pixels.length > a.pixels.length ? c : a),
+    undefined,
+  );
+  let kept = 0;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (const c of comps) {
+    if (c !== largest && c.edge) {
+      for (const p of c.pixels) data[p * 4 + 3] = 0;
+      continue;
+    }
+    kept += c.pixels.length;
+    for (const p of c.pixels) {
       const px = p % w;
       const py = (p - px) / w;
       if (px < x0) x0 = px;
@@ -396,8 +430,9 @@ export function slicePartSheet(sheet: Rgba, template: RigTemplate, opts: SliceOp
   const names = TEMPLATE_PARTS[template];
   const parts: SlicedPart[] = [];
   names.forEach((name, i) => {
-    const x = (i % SHEET_COLS) * cellW + inset;
-    const y = Math.floor(i / SHEET_COLS) * cellH + inset;
+    const [col, row] = opts.cells?.[name] ?? [i % SHEET_COLS, Math.floor(i / SHEET_COLS)];
+    const x = col * cellW + inset;
+    const y = row * cellH + inset;
     const cell = cropRgba(sheet, x, y, cellW - 2 * inset, cellH - 2 * inset);
     const keepWhite = opts.keepWhite?.includes(name) ?? false;
     const cut = trimToContent(removeBackdrop(cell, { keepWhite }), pad);

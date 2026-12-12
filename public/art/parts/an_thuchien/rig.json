@@ -1,0 +1,93 @@
+{
+  "template": "quadruped",
+  "parts": {
+    "body": {
+      "w": 266,
+      "h": 177,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "head": {
+      "w": 191,
+      "h": 192,
+      "anchor": [
+        0.85,
+        0.6
+      ]
+    },
+    "tail": {
+      "w": 117,
+      "h": 218,
+      "anchor": [
+        0.632,
+        0.183
+      ]
+    },
+    "frontUpperNear": {
+      "w": 109,
+      "h": 191,
+      "anchor": [
+        0.435,
+        0.213
+      ]
+    },
+    "frontLowerNear": {
+      "w": 105,
+      "h": 186,
+      "anchor": [
+        0.567,
+        0.194
+      ]
+    },
+    "frontUpperFar": {
+      "w": 109,
+      "h": 182,
+      "anchor": [
+        0.424,
+        0.213
+      ]
+    },
+    "frontLowerFar": {
+      "w": 104,
+      "h": 183,
+      "anchor": [
+        0.531,
+        0.197
+      ]
+    },
+    "backUpperNear": {
+      "w": 114,
+      "h": 172,
+      "anchor": [
+        0.591,
+        0.214
+      ]
+    },
+    "backLowerNear": {
+      "w": 100,
+      "h": 190,
+      "anchor": [
+        0.484,
+        0.213
+      ]
+    },
+    "backUpperFar": {
+      "w": 114,
+      "h": 172,
+      "anchor": [
+        0.591,
+        0.214
+      ]
+    },
+    "backLowerFar": {
+      "w": 102,
+      "h": 190,
+      "anchor": [
+        0.418,
+        0.211
+      ]
+    }
+  }
+}

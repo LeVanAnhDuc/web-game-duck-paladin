@@ -1,0 +1,102 @@
+{
+  "template": "chariot",
+  "parts": {
+    "horseBody": {
+      "w": 227,
+      "h": 161,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "horseHead": {
+      "w": 182,
+      "h": 192,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "chariotBody": {
+      "w": 261,
+      "h": 120,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "wheel": {
+      "w": 181,
+      "h": 182,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "driverTorso": {
+      "w": 125,
+      "h": 158,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "driverHead": {
+      "w": 164,
+      "h": 146,
+      "anchor": [
+        0.485,
+        0.966
+      ]
+    },
+    "driverArm": {
+      "w": 210,
+      "h": 92,
+      "anchor": [
+        0.89,
+        0.226
+      ],
+      "rot": 78
+    },
+    "weapon": {
+      "w": 205,
+      "h": 254,
+      "anchor": [
+        0.08,
+        0.68
+      ]
+    },
+    "horseLegFrontNear": {
+      "w": 68,
+      "h": 188,
+      "anchor": [
+        0.496,
+        0.176
+      ]
+    },
+    "horseLegFrontFar": {
+      "w": 65,
+      "h": 183,
+      "anchor": [
+        0.476,
+        0.175
+      ]
+    },
+    "horseLegBackNear": {
+      "w": 89,
+      "h": 196,
+      "anchor": [
+        0.493,
+        0.212
+      ]
+    },
+    "horseLegBackFar": {
+      "w": 88,
+      "h": 192,
+      "anchor": [
+        0.518,
+        0.213
+      ]
+    }
+  }
+}

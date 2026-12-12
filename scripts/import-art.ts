@@ -14,6 +14,11 @@
  *   { "anchors": { "weapon": [0.3, 0.5], "head": [0.5, 0.95] }, "keepWhite": ["torso"] }
  * (anchors 0..1 of the part image, [0,0] = top-left; keepWhite lists parts whose large
  * enclosed white areas are white cloth rather than see-through gaps) and run the import again.
+ * Two more optional keys: "cells": { "tail": [3, 0] } reads a part from another grid cell
+ * ([col, row], 0-based) when the sheet was drawn out of order, and "rotate": { "forearmFront": -90 }
+ * says a part is drawn turned that many degrees from the contract (limb down, joint on top).
+ * An override naming a part the template does not have fails that id (warning, exit code 1);
+ * its previously imported parts are kept.
  * ART_INCOMING comes from .env and defaults to ../../assets/incoming relative to this worktree.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
@@ -28,9 +33,11 @@ import {
   planImport,
   planParts,
   rigManifestSource,
+  rigOverrideProblems,
   shouldStripBackground,
   staleFiles,
   type RigJson,
+  type RigOverride,
 } from "../src/art/importPlan";
 import { slicePartSheet } from "../src/art/rig/slice";
 import { TEMPLATE_PARTS } from "../src/art/rig/templates";
@@ -96,9 +103,26 @@ const partsIn = join(incoming, "parts");
 const partFiles = existsSync(partsIn) ? readdirSync(partsIn).map((f) => `parts/${f}`) : [];
 const partsPlan = planParts(partFiles, ids);
 const partsOut = join(outRoot, "parts");
+let rigFailures = 0;
 for (const e of partsPlan.entries) {
+  let override: RigOverride = { anchors: {}, keepWhite: [], cells: {}, rotate: {} };
+  if (e.rig) {
+    // a bad override fails this id only: its previously imported parts stay as they were
+    try {
+      override = parseRigOverride(readFileSync(join(incoming, e.rig), "utf8"));
+    } catch (err) {
+      console.warn(`FAILED ${e.id}: ${e.rig}: ${(err as Error).message}`);
+      rigFailures++;
+      continue;
+    }
+    const problems = rigOverrideProblems(override, e.template);
+    if (problems.length) {
+      for (const p of problems) console.warn(`FAILED ${e.id}: ${e.rig}: ${p}`);
+      rigFailures++;
+      continue;
+    }
+  }
   const png = PNG.sync.read(readFileSync(join(incoming, e.sheet)));
-  const override = e.rig ? parseRigOverride(readFileSync(join(incoming, e.rig), "utf8")) : {};
   const sliced = slicePartSheet(
     { width: png.width, height: png.height, data: new Uint8Array(png.data) },
     e.template,
@@ -112,7 +136,8 @@ for (const e of partsPlan.entries) {
     const out = new PNG({ width: p.w, height: p.h });
     out.data = Buffer.from(p.image.data);
     writeFileSync(join(dir, `${p.name}.png`), PNG.sync.write(out));
-    rig.parts[p.name] = { w: p.w, h: p.h, anchor: p.anchor };
+    const rot = override.rotate[p.name];
+    rig.parts[p.name] = { w: p.w, h: p.h, anchor: p.anchor, ...(rot ? { rot } : {}) };
   }
   writeFileSync(join(dir, "rig.json"), JSON.stringify(rig, null, 2) + "\n");
   const missing = TEMPLATE_PARTS[e.template].filter((n) => !rig.parts[n]);
@@ -153,6 +178,8 @@ export interface GeneratedRigPart {
   h: number;
   /** Pivot, normalised to the part image (0..1). */
   anchor: [number, number];
+  /** Degrees the part is drawn turned from the sheet contract (limb down, joint on top). */
+  rot?: number;
 }
 
 export interface GeneratedRig {
@@ -168,4 +195,10 @@ ${rigManifestSource(rigs)}
 );
 
 for (const s of [...plan.skipped, ...partsPlan.skipped]) console.warn(`skipped ${s.source}: ${s.reason}`);
-console.log(`imported ${plan.entries.length} file(s) and ${partsPlan.entries.length} part sheet(s) from ${incoming}`);
+console.log(
+  `imported ${plan.entries.length} file(s) and ${partsPlan.entries.length - rigFailures} part sheet(s) from ${incoming}`,
+);
+if (rigFailures) {
+  console.error(`${rigFailures} part sheet(s) not imported: fix the <id>_rig.json named above and run again`);
+  process.exitCode = 1;
+}

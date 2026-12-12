@@ -85,6 +85,23 @@ describe("removeBackdrop", () => {
 });
 
 describe("trimToContent", () => {
+  it("drops a smaller piece cut by the cell border (spill from the next cell)", () => {
+    const b = blank(60, 40);
+    fill(b, 0, 5, 8, 20, INK); // spill from the neighbour cell, touching the left border
+    fill(b, 25, 10, 35, 15, INK); // the part itself, also reaching the right border
+    const cut = trimToContent(removeBackdrop(b));
+    expect(cut?.content).toEqual({ x: 4, y: 4, w: 35, h: 15 });
+    // a stray grid line inside the cell (not at the border) is dropped too
+    const lined = blank(60, 40);
+    fill(lined, 3, 2, 2, 36, INK);
+    fill(lined, 25, 10, 20, 15, INK);
+    expect(trimToContent(removeBackdrop(lined))?.content.w).toBe(20);
+    // a part that is itself cut by the border is kept
+    const only = blank(60, 40);
+    fill(only, 30, 5, 30, 20, INK);
+    expect(trimToContent(removeBackdrop(only))?.content.w).toBe(30);
+  });
+
   it("crops to the opaque box plus 4 px of padding", () => {
     const img = removeBackdrop((() => {
       const b = blank(40, 30);
@@ -247,6 +264,16 @@ describe("slicePartSheet", () => {
     const parts = slicePartSheet(sheet(), "quadruped", { anchors: { head: [0.2, 0.8] } });
     expect(parts.find((p) => p.name === "head")?.anchor).toEqual([0.2, 0.8]);
     expect(parts.find((p) => p.name === "body")?.anchor).toEqual([0.5, 0.5]);
+  });
+
+  it("reads a part from the cell named in a cells remap", () => {
+    // cell widths are 12 + i % 3: cell 2 is 14 px wide, cell 3 is 12 px
+    const plain = slicePartSheet(sheet(), "quadruped");
+    expect(plain.find((p) => p.name === "tail")?.image.width).toBe(14 + 8);
+    const parts = slicePartSheet(sheet(), "quadruped", { cells: { tail: [3, 0], accessory: [2, 0] } });
+    expect(parts.find((p) => p.name === "tail")?.image.width).toBe(12 + 8);
+    expect(parts.find((p) => p.name === "accessory")?.image.width).toBe(14 + 8);
+    expect(parts).toHaveLength(12);
   });
 
   it("keeps enclosed white for the parts listed in keepWhite", () => {

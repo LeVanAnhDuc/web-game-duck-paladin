@@ -1,0 +1,101 @@
+{
+  "template": "quadruped",
+  "parts": {
+    "body": {
+      "w": 265,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "head": {
+      "w": 189,
+      "h": 201,
+      "anchor": [
+        0.254,
+        0.98
+      ]
+    },
+    "tail": {
+      "w": 96,
+      "h": 93,
+      "anchor": [
+        0.691,
+        0.226
+      ]
+    },
+    "accessory": {
+      "w": 215,
+      "h": 125,
+      "anchor": [
+        0.02,
+        0.45
+      ]
+    },
+    "frontUpperNear": {
+      "w": 80,
+      "h": 205,
+      "anchor": [
+        0.505,
+        0.19
+      ]
+    },
+    "frontLowerNear": {
+      "w": 69,
+      "h": 205,
+      "anchor": [
+        0.504,
+        0.163
+      ]
+    },
+    "frontUpperFar": {
+      "w": 80,
+      "h": 203,
+      "anchor": [
+        0.512,
+        0.192
+      ]
+    },
+    "frontLowerFar": {
+      "w": 69,
+      "h": 204,
+      "anchor": [
+        0.506,
+        0.164
+      ]
+    },
+    "backUpperNear": {
+      "w": 126,
+      "h": 231,
+      "anchor": [
+        0.501,
+        0.21
+      ]
+    },
+    "backLowerNear": {
+      "w": 77,
+      "h": 224,
+      "anchor": [
+        0.489,
+        0.163
+      ]
+    },
+    "backUpperFar": {
+      "w": 126,
+      "h": 229,
+      "anchor": [
+        0.51,
+        0.21
+      ]
+    },
+    "backLowerFar": {
+      "w": 77,
+      "h": 224,
+      "anchor": [
+        0.494,
+        0.165
+      ]
+    }
+  }
+}
