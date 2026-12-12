@@ -106,6 +106,7 @@ Cả hai họ đều có bộ dấu tiếng Việt đầy đủ (đã kiểm sub
 | Thẻ nâng cấp | khung giấy, viền mực 3 px, chấm cấp (pips) — cấp sắp lên tô `son`, đã có tô `nghe`; thẻ tối đa nền `nghe` |
 | Bản đồ thu nhỏ | dải giấy, chấm chàm (ta) / tím (địch) / vàng (anh hùng), khung camera `nghe` 33% |
 | Bảng thông tin (popover) | khung giấy, viền mực 3 px, bóng đặc 4 px, viền trong + vầng theo bậc (mục 2b); tên Baloo 22, loại `go-lo`, hiệu ứng `ink`, cấp sau `luc-lo`, năng lượng/hồi chiêu `cham-lo`, Be Vietnam Pro ≥ 14 (sàn 12 CSS px). Mở khi rê chuột / giữ 400 ms, đặt trên-dưới-phải-trái của ô, không bao giờ che ô; mỗi scene một bảng |
+| Danh sách cuộn | khung có lề 8 px quanh ô (chỗ cho vòng chọn và vầng); thanh cuộn 6 px sát mép phải, thumb `scrollThumb` (= `go` `#7A3A22`) trên rãnh `scrollTrack` (= `paper-dot` `#D9BF8C`, 80%), bo tròn, **chỉ hiện khi tràn**; kéo quá 8 px CSS là cuộn, không phải chạm; giảm chuyển động thì không trượt quán tính (ADR-0011) |
 | Nút phân đoạn (lọc) | các nút `drawButton` cạnh nhau cách 6 px, đang chọn nền `son` chữ `paper`; mỗi đoạn ≥ 44 px CSS |
 
 ## 7. Chuyển động

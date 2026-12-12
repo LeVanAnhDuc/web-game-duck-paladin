@@ -13,9 +13,9 @@ import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
 import { gearTier, unitTier } from "../tiers";
 import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
-import { paginate } from "./shopModel";
 import { DIFFICULTY_COLOR } from "./stageMap";
-import { cellPlate, drawPager, plusBadge, tap, tierPlate } from "./widgets";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { cellPlate, plusBadge, tap, tierPlate } from "./widgets";
 
 const { color, css } = TOKENS;
 
@@ -30,8 +30,8 @@ export interface PrepState {
   slot: SlotRef;
   /** The last refused equip, already translated; cleared by the next change. */
   error: string | null;
-  /** Page of the owned gear list (clamped on draw). */
-  gearPage: number;
+  /** Scroll offset of the owned gear list (FR-43); reset when the slot kind changes. */
+  gearScroll: number;
 }
 
 const CELL = 88;
@@ -156,7 +156,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     const canPick = !readonly && !selected;
     if (canPick || gear) {
       const pick = (): void => {
-        if (state.slot.kind !== kind) state.gearPage = 0;
+        if (state.slot.kind !== kind) state.gearScroll = 0;
         state.slot = { kind, index: slot.index };
         state.error = null;
         ctx.refresh();
@@ -234,14 +234,15 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
           .setOrigin(0, 0),
       );
     }
-    const paged = paginate(list, state.gearPage, GEAR_COLS * GEAR_ROWS);
-    state.gearPage = paged.page;
-    // the pager sits in the header row: below the grid the start button needs the room
-    drawPager(ctx, area.x + area.w - 28, area.y + 16 + headH / 2, paged.page, paged.pages, (page) => {
-      state.gearPage = page;
-      ctx.refresh();
-    });
-    paged.items.forEach((o, i) => {
+    // GEAR_ROWS rows in view, the rest scrolls (FR-43): below the grid the start button needs the room
+    const gridW = GEAR_COLS * GEAR_CELL + (GEAR_COLS - 1) * GEAR_GAP;
+    const rowsH = (n: number): number => n * (GEAR_CELL + GEAR_GAP) - GEAR_GAP;
+    const view = { x: colC - LIST_PAD, y: y0 + 24 - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: rowsH(GEAR_ROWS) + 2 * LIST_PAD };
+    const scroller = new ScrollList(ctx, view, { get scroll() { return state.gearScroll; }, set scroll(v: number) { state.gearScroll = v; } });
+    scroller.setContentHeight(rowsH(Math.ceil(list.length / GEAR_COLS)) + 2 * LIST_PAD);
+    const equipTap = scroller.guard(equip);
+    list.forEach((o, i) => {
+      const layer = scroller.layer;
       const x = colC + (i % GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
       const y = y0 + 24 + Math.floor(i / GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
       const here = o.equippedBy === model.heroId;
@@ -262,7 +263,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
         layer.add(clampText(tagText, GEAR_CELL - 36, 1));
       }
       // tapping the gear that already fills the selected slot takes it off again
-      tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid), () => describeGear(content, o.gear));
+      tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equipTap(inSelected ? null : o.gear.uid), () => describeGear(content, o.gear));
     });
     if (list.length > 0 && !state.error) {
       const hint = s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyleFor(s, "body", 15, css.goLo, "500")).setOrigin(0, 0.5);

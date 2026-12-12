@@ -21,6 +21,24 @@ export interface ButtonSpec {
   onClick: () => void;
 }
 
+/**
+ * Calls `fn` on a release that follows a press on the same zone. A bare release does not
+ * count: a scroll-list drag that ends over a tab button must not press it (FR-43).
+ */
+export function armedTap(zone: Phaser.GameObjects.Zone, fn: () => void): void {
+  let armed = false;
+  zone.on("pointerdown", () => (armed = true));
+  // a mouse dragged off the button cancels; a lifted finger may report "out" before "up"
+  zone.on("pointerout", (p: Phaser.Input.Pointer) => {
+    if (!p.wasTouch) armed = false;
+  });
+  zone.on("pointerup", () => {
+    if (!armed) return;
+    armed = false;
+    fn();
+  });
+}
+
 /** One rounded, inked button. Hit area is never smaller than TOKENS.touchMin. */
 export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, s: ButtonSpec): void {
   const enabled = s.enabled !== false;
@@ -67,7 +85,7 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
     return;
   }
   const zone = scene.add.zone(s.x, s.y, w, h).setInteractive({ useHandCursor: true });
-  zone.on("pointerup", s.onClick);
+  armedTap(zone, s.onClick);
   parent.add(zone);
 }
 

@@ -7,8 +7,9 @@ import { gearTier, unitTier } from "../tiers";
 import { clampText, compactLayout, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import type { HubContext } from "./panel";
-import { entryLine, paginate, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
-import { drawPager, priceTag, tap, tierPlate } from "./widgets";
+import { entryLine, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { priceTag, tap, tierPlate } from "./widgets";
 
 const { css } = TOKENS;
 
@@ -21,13 +22,14 @@ export interface PanelMessage {
 /** Shop choices that outlive a re-render; owned by the Hub scene. */
 export interface ShopUiState {
   section: ShopSection;
-  page: number;
+  /** Card grid scroll offset (FR-43). */
+  scroll: number;
   message: PanelMessage | null;
   /** True between a tap and the re-render it causes: a second tap is ignored. */
   busy: boolean;
 }
 
-export const newShopUiState = (): ShopUiState => ({ section: "heroes", page: 0, message: null, busy: false });
+export const newShopUiState = (): ShopUiState => ({ section: "heroes", scroll: 0, message: null, busy: false });
 
 const GAP = 16;
 const PIC = 88;
@@ -54,7 +56,7 @@ function buttonLabel(e: ShopEntry): string {
 }
 
 /**
- * The shop: section tabs (Anh hùng · Lính · Kỹ năng · Vật phẩm) over a paged grid of
+ * The shop: section tabs (Anh hùng · Lính · Kỹ năng · Vật phẩm) over a scrolling grid of
  * cards — picture, name, a short line, price, and Mua / Đã có / Thiếu X vàng. Every buy
  * goes through core, then `ctx.commit` saves and re-renders the gold. Read-only under
  * the dev expected preset. On a phone the grid drops to 2×2 so the text can stay at the
@@ -73,7 +75,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   paperPlate(plate, area.x, area.y, area.w, area.h);
   layer.add(plate);
 
-  // section tabs, pager on the right
+  // section tabs
   const tabH = Math.max(52, mt);
   const tabY = area.y + 16 + tabH / 2;
   const tabW = 176;
@@ -91,7 +93,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       onClick: () => {
         if (selected) return;
         state.section = sec;
-        state.page = 0;
+        state.scroll = 0;
         state.message = null;
         ctx.refresh();
       },
@@ -102,13 +104,11 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   const msgH = 40;
   const cardW = (area.w - 48 - (cols - 1) * GAP) / cols;
   const cardH = (area.y + area.h - msgH - top - (rows - 1) * GAP - 6) / rows;
-  const paged = paginate(model[state.section], state.page, cols * rows);
-  state.page = paged.page;
-  drawPager(ctx, area.x + area.w - 24, tabY, paged.page, paged.pages, (page) => {
-    state.page = page;
-    state.message = null;
-    ctx.refresh();
-  });
+  // two rows of cards in view, the rest scrolls (FR-43)
+  const items = model[state.section];
+  const view = { x: area.x + 24 - LIST_PAD, y: top - LIST_PAD, w: area.w - 48 + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - msgH + 2 - (top - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  scroller.setContentHeight(LIST_PAD + Math.ceil(items.length / cols) * (cardH + GAP) - GAP + LIST_PAD);
 
   const buy = (e: ShopEntry): void => {
     if (state.busy || readonly) return;
@@ -123,7 +123,9 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
     }
   };
 
-  paged.items.forEach((e, i) => {
+  const buyTap = scroller.guard(buy);
+  items.forEach((e, i) => {
+    const layer = scroller.layer;
     const x = area.x + 24 + (i % cols) * (cardW + GAP);
     const y = top + Math.floor(i / cols) * (cardH + GAP);
     const g = s.add.graphics();
@@ -191,7 +193,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       selected: e.state === "buy" && !readonly,
       enabled: e.state === "buy" && !readonly,
       fontSize: e.state === "poor" ? 20 : 24,
-      onClick: () => buy(e),
+      onClick: () => buyTap(e),
     });
   });
 

@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chỉ phạm vi chương 1
-> **Cập nhật:** 2026-12-12 · thêm FR-40, FR-41, FR-42 (ui-popover-tiers)
+> **Cập nhật:** 2026-12-12 · thêm FR-40 … FR-43 (ui-popover-tiers)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -53,3 +53,4 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-40 | Bảng thông tin kỹ năng/vật phẩm khi rê chuột hoặc giữ ~0,4 s: tên, +N, loại, hiệu ứng cấp hiện tại và cấp sau, năng lượng, hồi chiêu (Hub và nút kỹ năng trong trận) | US-03 | xong |
 | FR-41 | Màu bậc cho ô đồ theo +N và ô anh hùng/lính theo cấp (Doanh trại, Chuẩn bị, Cửa hàng, Lò rèn, ô lính trong trận) | US-03 | xong |
 | FR-42 | Lọc Doanh trại: Tất cả / Anh hùng / Lính | US-03 | xong |
+| FR-43 | Danh sách dài trong Hub (kho Lò rèn, Doanh trại, Cửa hàng, đồ ở Chuẩn bị) cuộn dọc bằng bánh xe / kéo có quán tính, thay phân trang | US-03 | xong |

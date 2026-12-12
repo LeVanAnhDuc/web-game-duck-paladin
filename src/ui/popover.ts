@@ -4,6 +4,7 @@ import { cssPerGamePx, GAME_H, GAME_W } from "../platform/device";
 import type { GearInfo } from "./gearInfo";
 import { clampText, fontPx, textStyleFor } from "./hud/draw";
 import { LONG_PRESS_MS, placePopover, pressOutcome, type Rect } from "./popoverModel";
+import { inCameraBand, OVERLAY_REGION_Y, worldToScreen } from "./screenSpace";
 import { tierStyle } from "./tiers";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -91,7 +92,10 @@ export class Popover {
       g.strokeRoundedRect(4, 4, w - 8, h - 8, radius.cell - 2);
     }
     const at = placePopover(anchor, { w, h }, { w: GAME_W, h: GAME_H });
-    this.root = s.add.container(at.x, at.y, [g, ...parts]).setDepth(DEPTH);
+    // with an overlay camera (the Hub, whose scroll lists have a camera of their own) the
+    // popover lives in the overlay band, so it draws above the lists
+    const band = overlays.has(s) ? OVERLAY_REGION_Y : 0;
+    this.root = s.add.container(at.x, at.y + band, [g, ...parts]).setDepth(DEPTH);
     this.owner = owner;
   }
 
@@ -107,9 +111,32 @@ export class Popover {
   }
 }
 
-/** The zone's box in game px (zones in the Hub and HUD are never scaled). */
+const overlays = new WeakSet<Phaser.Scene>();
+
+/**
+ * A full-screen camera over the overlay band, created after the scroll-list camera so the
+ * popover renders above every list. Call once in `create`.
+ */
+export function installOverlayCamera(scene: Phaser.Scene): void {
+  if (overlays.has(scene)) return;
+  const cam = scene.cameras.add(0, 0, GAME_W, GAME_H, false, "overlay");
+  cam.setScroll(0, OVERLAY_REGION_Y);
+  // objects pinned to the screen (scrollFactor 0, the Hub's sky) would show in every camera
+  cam.ignore(scene.children.list);
+  overlays.add(scene);
+  scene.events.once("shutdown", () => {
+    overlays.delete(scene);
+    scene.cameras.remove(cam);
+  });
+}
+
+/** The zone's box on screen in game px (a zone in a scroll list is mapped through its camera). */
 function zoneRect(zone: Phaser.GameObjects.Zone): Rect {
   const b = zone.getBounds();
+  if (inCameraBand(b.y)) {
+    const at = worldToScreen(zone.scene, b.centerX, b.centerY);
+    if (at) return { x: at.x - b.width / 2, y: at.y - b.height / 2, w: b.width, h: b.height };
+  }
   return { x: b.x, y: b.y, w: b.width, h: b.height };
 }
 
@@ -144,6 +171,7 @@ export function bindInfo(
     const i = info();
     if (i) pop.show(anchor(), i, zone);
   };
+  let mouseArmed = false;
   const cancel = (): void => {
     if (press) clearTimeout(press.timer);
     press = null;
@@ -153,10 +181,14 @@ export function bindInfo(
     if (!p.wasTouch) open();
   });
   zone.on("pointerout", (p: Phaser.Input.Pointer) => {
-    if (!p.wasTouch) pop.hideFor(zone);
+    if (!p.wasTouch) {
+      pop.hideFor(zone);
+      mouseArmed = false;
+    }
   });
   zone.on("pointerdown", (p: Phaser.Input.Pointer) => {
     if (!p.wasTouch) {
+      mouseArmed = true;
       b.onMouseDown?.(p);
       return;
     }
@@ -180,7 +212,9 @@ export function bindInfo(
       return;
     }
     if (!p.wasTouch) {
-      b.onTap?.(p);
+      // only a release that follows a press here (not the end of a drag from elsewhere)
+      if (mouseArmed) b.onTap?.(p);
+      mouseArmed = false;
       return;
     }
     if (!press || press.id !== p.id) return;

@@ -3,7 +3,7 @@ import { content } from "../../content";
 import { LEVEL } from "../../core/balance";
 import { buyGear, newProfile, type Profile } from "../../core/profile";
 import { levelPrice } from "../../core/stats";
-import { barracksLevel, barracksModel, entryLine, filterBarracks, paginate, pickInList, shopBuy, shopModel, type ShopEntry } from "./shopModel";
+import { barracksLevel, barracksModel, entryLine, filterBarracks, pickInList, shopBuy, shopModel, type ShopEntry } from "./shopModel";
 
 const fresh = (gold = 0): Profile => ({ ...newProfile(content), gold });
 const find = (list: ShopEntry[], id: string): ShopEntry => {
@@ -132,15 +132,6 @@ describe("barracksLevel", () => {
   });
 });
 
-describe("paginate", () => {
-  it("clamps the page and slices", () => {
-    const list = [1, 2, 3, 4, 5];
-    expect(paginate(list, 0, 2)).toEqual({ items: [1, 2], page: 0, pages: 3 });
-    expect(paginate(list, 9, 2)).toEqual({ items: [5], page: 2, pages: 3 });
-    expect(paginate([], 3, 2)).toEqual({ items: [], page: 0, pages: 1 });
-  });
-});
-
 describe("filterBarracks (FR-42)", () => {
   const owned = (): Profile => {
     const p = fresh(0);
@@ -162,11 +153,6 @@ describe("filterBarracks (FR-42)", () => {
     expect(pickInList(units, { kind: "unit", id: "giaobinh" })?.id).toBe("giaobinh");
     expect(pickInList(units, { kind: "hero", id: "giong" })?.id).toBe(units[0]?.id);
     expect(pickInList([], null)).toBeNull();
-  });
-
-  it("a page past the end of a shorter filtered list is clamped back into range", () => {
-    const heroes = filterBarracks(barracksModel(owned(), content), "heroes");
-    expect(paginate(heroes, 3, 15)).toMatchObject({ page: 0, pages: 1 });
   });
 });
 

@@ -1,13 +1,11 @@
 import type Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
-import { tf } from "../../i18n";
 import { glyphTextureKey } from "../cardPick";
 import { NUMBER_CSS_MIN, textStyleFor } from "../hud/draw";
 import type { GearInfo } from "../gearInfo";
-import { drawButton } from "../launcher";
+import { armedTap } from "../launcher";
 import { bindInfo } from "../popover";
 import { tierStyle, type Tier } from "../tiers";
-import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -83,8 +81,8 @@ export function tap(
   info?: () => GearInfo | null,
 ): Phaser.GameObjects.Zone {
   const zone = s.add.zone(x + w / 2, y + h / 2, Math.max(w, mt), Math.max(h, mt)).setInteractive({ useHandCursor: onTap !== null });
-  if (info) bindInfo(s, zone, info, { onTap: onTap ?? undefined, anchor: () => ({ x, y, w, h }) });
-  else if (onTap) zone.on("pointerup", onTap);
+  if (info) bindInfo(s, zone, info, { onTap: onTap ?? undefined });
+  else if (onTap) armedTap(zone, onTap);
   layer.add(zone);
   return zone;
 }
@@ -119,50 +117,4 @@ export function priceTag(
   txt.setX(left + coinW);
   layer.add(txt);
   return width;
-}
-
-/**
- * "‹ 2/3 ›" right-aligned so its right edge sits at `right`, centred on `y`. Draws
- * nothing for a single page. Each arrow is a full touch target.
- */
-export function drawPager(
-  ctx: HubContext,
-  right: number,
-  y: number,
-  page: number,
-  pages: number,
-  onPage: (page: number) => void,
-): void {
-  if (pages <= 1) return;
-  const { scene: s, layer, mt } = ctx;
-  const bw = Math.max(56, mt);
-  const bh = Math.max(48, mt);
-  const label = s.add.text(0, y, tf("ui.prep.page", { page: page + 1, pages }), textStyleFor(s, "display", 22, css.goLo, undefined, NUMBER_CSS_MIN)).setOrigin(0.5);
-  const labelW = Math.max(70, label.width + 16);
-  const xNext = right - bw / 2;
-  const xLabel = xNext - bw / 2 - labelW / 2;
-  const xPrev = xLabel - labelW / 2 - bw / 2;
-  drawButton(s, layer, {
-    x: xPrev,
-    y,
-    w: bw,
-    h: bh,
-    minTouch: mt,
-    label: "‹",
-    fontSize: 30,
-    enabled: page > 0,
-    onClick: () => onPage(page - 1),
-  });
-  layer.add(label.setX(xLabel));
-  drawButton(s, layer, {
-    x: xNext,
-    y,
-    w: bw,
-    h: bh,
-    minTouch: mt,
-    label: "›",
-    fontSize: 30,
-    enabled: page < pages - 1,
-    onClick: () => onPage(page + 1),
-  });
 }

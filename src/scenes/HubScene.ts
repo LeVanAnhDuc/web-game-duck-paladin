@@ -28,7 +28,8 @@ import { drawSettingsPanel, newSettingsUiState, type SettingsUiState } from "../
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
-import { Popover } from "../ui/popover";
+import { installScrollCamera } from "../ui/hub/scrollList";
+import { installOverlayCamera, Popover } from "../ui/popover";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 
@@ -112,7 +113,7 @@ export class HubScene extends Phaser.Scene {
       difficulty: difficulty && DIFFICULTIES.includes(difficulty) ? difficulty : "normal",
       slot: { kind: "skill", index: 0 },
       error: null,
-      gearPage: 0,
+      gearScroll: 0,
     };
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
@@ -125,6 +126,11 @@ export class HubScene extends Phaser.Scene {
       sunY: 165,
       hillsAlpha: 0.4,
     });
+    // scroll lists see their rows through a camera of their own; the popover's overlay
+    // camera is added after it so a popover always draws above a list. Both ignore what is
+    // on stage now (the sky above), so install them after the backdrop and before render.
+    installScrollCamera(this);
+    installOverlayCamera(this);
     this.render();
 
     const onResize = (): void => {
@@ -166,6 +172,11 @@ export class HubScene extends Phaser.Scene {
     this.shop.message = null;
     this.barracks.message = null;
     this.forge.message = null;
+    // a tab change starts every list at its top again (FR-43)
+    this.shop.scroll = 0;
+    this.barracks.scroll = 0;
+    this.forge.scroll = 0;
+    this.prep.gearScroll = 0;
     // leaving the tab disarms a pending "Xóa dữ liệu"
     this.settings.reset = "idle";
     this.forgeFx.clear();

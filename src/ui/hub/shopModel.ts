@@ -195,13 +195,6 @@ export function barracksLevel(profile: Profile, c: ContentIndex, kind: "hero" | 
   return withMessage(kind === "hero" ? levelHero(profile, c, id) : levelUnit(profile, c, id));
 }
 
-/** One page of a list; the page is clamped into range (a list that shrank stays valid). */
-export function paginate<T>(list: readonly T[], page: number, perPage: number): { items: T[]; page: number; pages: number } {
-  const pages = Math.max(1, Math.ceil(list.length / perPage));
-  const p = Math.min(pages - 1, Math.max(0, Math.floor(page)));
-  return { items: list.slice(p * perPage, (p + 1) * perPage), page: p, pages };
-}
-
 /** The short line under a shop card's name, in Vietnamese. */
 export function entryLine(c: ContentIndex, e: Pick<ShopEntry, "kind" | "id">): string {
   switch (e.kind) {

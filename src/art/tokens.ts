@@ -32,6 +32,9 @@ const HEX = {
   tierPurpleEdge: "#7A4FA6",
   tierGold: "#F9E6A6",
   tierGoldEdge: "#9A6A08",
+  // scroll lists (MASTER §6): the thumb is go on a paper-dot track
+  scrollThumb: "#7A3A22",
+  scrollTrack: "#D9BF8C",
 } as const;
 
 type ColorKey = keyof typeof HEX;

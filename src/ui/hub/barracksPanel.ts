@@ -14,13 +14,13 @@ import {
   barracksLevel,
   barracksModel,
   filterBarracks,
-  paginate,
   pickInList,
   type BarracksEntry,
   type BarracksFilter,
 } from "./shopModel";
 import { drawMessage, type PanelMessage } from "./shopPanel";
-import { cellPlate, drawPager, priceTag, tap, tierPlate } from "./widgets";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { cellPlate, priceTag, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke } = TOKENS;
 
@@ -29,13 +29,14 @@ export interface BarracksUiState {
   selected: { kind: "hero" | "unit"; id: string } | null;
   /** Tất cả / Anh hùng / Lính (FR-42); kept across tab changes while the Hub is open. */
   filter: BarracksFilter;
-  page: number;
+  /** Grid scroll offset (FR-43). */
+  scroll: number;
   message: PanelMessage | null;
   /** True between a tap and the re-render it causes: a second tap is ignored. */
   busy: boolean;
 }
 
-export const newBarracksUiState = (): BarracksUiState => ({ selected: null, filter: "all", page: 0, message: null, busy: false });
+export const newBarracksUiState = (): BarracksUiState => ({ selected: null, filter: "all", scroll: 0, message: null, busy: false });
 
 /** Grid shape per layout: the phone grid has fewer, larger cells for the 12 px text floor. */
 const GRID = {
@@ -89,7 +90,7 @@ function kindBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: numb
 }
 
 /**
- * The barracks: owned heroes and units (★ included) in a paged grid; the selected one
+ * The barracks: owned heroes and units (★ included) in a scrolling grid (FR-43) under a Tất cả / Anh hùng / Lính filter (FR-42); the selected one
  * shows its level, stats now → next and the price of the next level, with "Nâng cấp"
  * (core levelHero / levelUnit, then `ctx.commit`). Level 20 shows "Tối đa". Every size
  * below is a floor-raised font size, so rows grow with the text on a phone.
@@ -113,8 +114,6 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const gridW = grid.cols * grid.w + (grid.cols - 1) * grid.gap;
   const headH = Math.max(48, mt);
   const headY = area.y + 16 + headH / 2;
-  const paged = paginate(all, state.page, grid.cols * grid.rows);
-  state.page = paged.page;
   // Tất cả · Anh hùng · Lính: a segmented control, each segment a full touch target
   const segH = Math.max(48, mt);
   const segW = Math.max(mt, Math.min(132, fontPx(s, 20) * 5.2));
@@ -132,18 +131,20 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
       onClick: () => {
         if (on) return;
         state.filter = f;
-        state.page = 0;
+        state.scroll = 0;
         state.message = null;
         ctx.refresh();
       },
     });
   });
-  drawPager(ctx, left + gridW, headY, paged.page, paged.pages, (page) => {
-    state.page = page;
-    ctx.refresh();
-  });
   const top = headY + headH / 2 + 18;
-  paged.items.forEach((e, i) => {
+  // the grid scrolls down to the message line (FR-43)
+  const msgRoom = Math.max(44, fontPx(s, 18) + 16) + 8;
+  const view = { x: left - LIST_PAD, y: top - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - msgRoom - (top - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  scroller.setContentHeight(LIST_PAD + Math.ceil(all.length / grid.cols) * (grid.h + grid.gap) - grid.gap + LIST_PAD);
+  all.forEach((e, i) => {
+    const layer = scroller.layer;
     const x = left + (i % grid.cols) * (grid.w + grid.gap);
     const y = top + Math.floor(i / grid.cols) * (grid.h + grid.gap);
     const selected = sel !== null && e.kind === sel.kind && e.id === sel.id;
@@ -162,11 +163,20 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
     layer.add(clampText(name, grid.w - 8, 1));
     kindBadge(s, layer, x + 14, y + 14, e);
     if (!selected) {
-      tap(s, layer, x, y, grid.w, grid.h, mt, () => {
-        state.selected = { kind: e.kind, id: e.id };
-        state.message = null;
-        ctx.refresh();
-      });
+      tap(
+        s,
+        layer,
+        x,
+        y,
+        grid.w,
+        grid.h,
+        mt,
+        scroller.guard(() => {
+          state.selected = { kind: e.kind, id: e.id };
+          state.message = null;
+          ctx.refresh();
+        }),
+      );
     }
   });
 

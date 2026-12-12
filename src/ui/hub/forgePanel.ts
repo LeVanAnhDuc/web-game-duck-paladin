@@ -25,9 +25,9 @@ import {
   type ForgeSelection,
 } from "./forgeModel";
 import type { HubContext } from "./panel";
-import { paginate } from "./shopModel";
 import type { PanelMessage } from "./shopPanel";
-import { cellPlate, drawPager, plusBadge, priceTag, tap, tierPlate } from "./widgets";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { cellPlate, plusBadge, priceTag, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -41,7 +41,8 @@ declare global {
 /** Forge choices that outlive a re-render; owned by the Hub scene. */
 export interface ForgeUiState {
   sel: ForgeSelection;
-  page: number;
+  /** Inventory scroll offset (FR-43), kept across re-renders, reset on tab change. */
+  scroll: number;
   message: PanelMessage | null;
   /** Scene time from which `message` shows (a result waits for the hammer). */
   messageAt: number;
@@ -49,7 +50,7 @@ export interface ForgeUiState {
   busy: boolean;
 }
 
-export const newForgeUiState = (): ForgeUiState => ({ sel: emptySelection(), page: 0, message: null, messageAt: 0, busy: false });
+export const newForgeUiState = (): ForgeUiState => ({ sel: emptySelection(), scroll: 0, message: null, messageAt: 0, busy: false });
 
 /** Inventory grid per layout: on a phone fewer, larger cells keep names at the 12 px floor. */
 const GRID = {
@@ -136,18 +137,19 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
   const gridW = grid.cols * grid.cell + (grid.cols - 1) * grid.gap;
   const y0 = area.y + 34;
   label(colA, y0, t("ui.forge.inventory"));
-  const paged = paginate(list, state.page, grid.cols * grid.rows);
-  state.page = paged.page;
-  drawPager(ctx, colA + gridW, y0, paged.page, paged.pages, (page) => {
-    state.page = page;
-    ctx.refresh();
-  });
   const gridTop = y0 + Math.max(34, mt / 2 + 8);
   if (list.length === 0) {
     const empty = s.add.text(colA, gridTop, t("ui.forge.empty"), { ...textStyleFor(s, "body", 16, css.ink, "500"), wordWrap: { width: gridW } }).setOrigin(0, 0);
     layer.add(empty);
   }
-  paged.items.forEach((o, i) => {
+  // the whole inventory scrolls in a viewport down to the panel's bottom (FR-43)
+  const view = { x: colA - LIST_PAD, y: gridTop - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - 16 - (gridTop - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  const rowsN = Math.ceil(list.length / grid.cols);
+  scroller.setContentHeight(LIST_PAD + rowsN * (grid.cell + grid.gap) - grid.gap + LIST_PAD);
+  const pickTap = scroller.guard(pick);
+  list.forEach((o, i) => {
+    const layer = scroller.layer;
     const x = colA + (i % grid.cols) * (grid.cell + grid.gap);
     const y = gridTop + Math.floor(i / grid.cols) * (grid.cell + grid.gap);
     const c = grid.cell;
@@ -169,7 +171,7 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
         .setOrigin(1, 1);
       layer.add(clampText(tagText, c - 8, 1));
     }
-    tap(s, layer, x, y, c, c, mt, () => pick(o.gear.uid), () => describeGear(content, o.gear));
+    tap(s, layer, x, y, c, c, mt, () => pickTap(o.gear.uid), () => describeGear(content, o.gear));
   });
 
   // -- centre: the piece on the anvil, the five material slots
