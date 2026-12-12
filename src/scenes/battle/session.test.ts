@@ -133,7 +133,7 @@ describe("BattleSession — end of battle", () => {
     session.onEvents([{ type: "ended", result: "won" }]);
     const gold = stageReward(testContent, stage, "normal", true, 0);
     expect(session.profile.gold).toBe(gold);
-    expect(session.outcome).toEqual({ result: "won", gold, drop: null });
+    expect(session.outcome).toMatchObject({ result: "won", stageGold: gold, totalGold: gold, drop: null });
     expect(session.profile.stages[stage.id]).toBe("normal");
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -145,7 +145,7 @@ describe("BattleSession — end of battle", () => {
     const events = session.tick(100, []);
     expect(events.filter((e) => e.type === "ended")).toHaveLength(1);
     expect(session.outcome?.result).toBe("won");
-    expect(session.outcome?.gold).toBe(stageReward(testContent, stage, "normal", true, 0.5));
+    expect(session.outcome?.stageGold).toBe(stageReward(testContent, stage, "normal", true, 0.5));
     expect(save).toHaveBeenCalledTimes(1);
     const at = session.state.nowMs;
     expect(session.tick(1000, [{ type: "summon", rosterIndex: 0 }])).toEqual([]);
@@ -155,7 +155,7 @@ describe("BattleSession — end of battle", () => {
   it("a loss pays loss gold and leaves the stage record alone", () => {
     const { session } = makeSession();
     session.onEvents([{ type: "ended", result: "lost" }]);
-    expect(session.outcome?.gold).toBe(stageReward(testContent, stage, "normal", false, 0));
+    expect(session.outcome?.stageGold).toBe(stageReward(testContent, stage, "normal", false, 0));
     expect(session.profile.stages[stage.id]).toBeUndefined();
   });
 
@@ -173,5 +173,19 @@ describe("BattleSession — end of battle", () => {
     expect(session.profile.cards[id]).toBe(1);
     expect(session.profile.gold).toBe(stageReward(testContent, stage, "normal", false, 0));
     expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("totalGold counts card fallback gold, also when it is paid after the end", () => {
+    const profile = newProfile(testContent);
+    profile.cards = { drill: 5, granary: 5, ironStable: 5 };
+    const { session } = makeSession({ profile });
+    session.onEvents([
+      { type: "ended", result: "won" },
+      { type: "missionComplete", index: 0 },
+    ]);
+    const stageGold = stageReward(testContent, stage, "normal", true, 0);
+    expect(session.outcome?.stageGold).toBe(stageGold);
+    expect(session.outcome?.totalGold).toBe(stageGold + CARD_FALLBACK_GOLD * stage.index);
+    expect(session.profile.gold).toBe(session.outcome?.totalGold);
   });
 });

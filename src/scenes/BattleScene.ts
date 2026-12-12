@@ -19,7 +19,8 @@ import { bindKeyboard } from "./battle/inputBinding";
 import { UnitView } from "./battle/unitView";
 import { BattleWorld } from "./battle/world";
 import { HUD_SCENE, type HudBridge } from "./BattleHudScene";
-import type { BattleStartData } from "./LauncherScene";
+import { nextUnlockedStage, type BattleStartData } from "../ui/hub/hubModel";
+import { HUB_SCENE } from "./HubScene";
 
 declare global {
   interface Window {
@@ -137,12 +138,13 @@ export class BattleScene extends Phaser.Scene {
       worldRight: (this.world.bounds.x + this.world.bounds.width) / PX_PER_UNIT,
       session: this.session,
       replay: () => this.restartWith(this.launch),
+      // straight into the next stage with the same hero and difficulty (loadout is kept)
       next: () => {
         const next = this.nextStageIndex();
         if (next !== null) this.restartWith({ ...this.launch, stageIndex: next });
       },
-      home: () => this.scene.start("Launcher"),
-      hasNext: this.nextStageIndex() !== null,
+      home: () => this.scene.start(HUB_SCENE, { tab: "map" }),
+      hasNext: () => this.nextStageIndex() !== null,
       testProfile: !persist,
       subtitle: `${t(this.stage.id)} · ${t(`ui.difficulty.${this.launch.difficulty}`)}`,
     };
@@ -163,10 +165,9 @@ export class BattleScene extends Phaser.Scene {
     this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
   }
 
-  /** The next chapter stage, or null after the last one. */
+  /** The next chapter stage once this battle's result has unlocked it, else null. */
   private nextStageIndex(): number | null {
-    const next = content.stages.find((s) => s.chapter === this.stage.chapter && s.index === this.stage.index + 1);
-    return next ? next.index : null;
+    return nextUnlockedStage(this.session.profile, content, this.stage.index);
   }
 
   private restartWith(data: BattleStartData): void {

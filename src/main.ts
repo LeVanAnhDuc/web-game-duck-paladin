@@ -10,6 +10,7 @@ import { GAME_H, GAME_W } from "./platform/device";
 import { BattleHudScene } from "./scenes/BattleHudScene";
 import { BattleScene } from "./scenes/BattleScene";
 import { BootScene } from "./scenes/BootScene";
+import { HubScene } from "./scenes/HubScene";
 import { LauncherScene } from "./scenes/LauncherScene";
 import { installRotateOverlay } from "./ui/rotateOverlay";
 
@@ -28,7 +29,7 @@ new Phaser.Game({
   },
   // mouse + 3 touches: hold ◀/▶ with one finger while tapping cells and skills with others
   input: { activePointers: 3 },
-  scene: [BootScene, LauncherScene, BattleScene, BattleHudScene],
+  scene: [BootScene, LauncherScene, HubScene, BattleScene, BattleHudScene],
 });
 
 installRotateOverlay();

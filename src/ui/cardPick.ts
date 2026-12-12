@@ -57,7 +57,8 @@ export interface CardPickOptions {
   offer: readonly string[];
   /** The completed mission's text, or null. */
   mission: string | null;
-  onPick: (cardId: string) => void;
+  /** False when the pick was refused: the cards stay tappable (no soft lock). */
+  onPick: (cardId: string) => boolean;
 }
 
 const CARD_W = 300;
@@ -208,7 +209,7 @@ export class CardPick {
     hit.on("pointerup", () => {
       if (this.picked) return; // a second tap before the overlay closes
       this.picked = true;
-      opts.onPick(id);
+      if (!opts.onPick(id)) this.picked = false;
     });
     c.add(hit);
     return c;

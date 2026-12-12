@@ -1,0 +1,189 @@
+import Phaser from "phaser";
+import { svgDataUrl } from "../../art/loadArt";
+import { terrainLayers } from "../../art/terrain";
+import { TOKENS } from "../../art/tokens";
+import type { Difficulty, TerrainId } from "../../core/types";
+import { t } from "../../i18n";
+import { paperPlate, textStyle } from "../hud/draw";
+import type { StageNode } from "./hubModel";
+import type { HubContext } from "./panel";
+
+const { color, css, stroke, radius } = TOKENS;
+
+const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
+const thumbKey = (terrain: TerrainId): string => `hub:thumb:${terrain}`;
+const THUMB_FRAME = "thumb";
+/** The code far layer rasterised small: 512 × 128, of which the left 170 × 128 is the thumbnail. */
+const THUMB_RASTER = { width: 512, height: 128 };
+const THUMB_CROP = { w: 170, h: 128 };
+
+const NODE_W = 108;
+const NODE_H = 82;
+const SPACING = 118;
+const ZIG = 130;
+
+/** Difficulty accents: luc easy, cham normal, son hard. */
+export const DIFFICULTY_COLOR: Record<Difficulty, number> = {
+  easy: color.luc,
+  normal: color.cham,
+  hard: color.son,
+};
+export const DIFFICULTY_CSS: Record<Difficulty, string> = {
+  easy: css.luc,
+  normal: css.cham,
+  hard: css.son,
+};
+
+/**
+ * Terrain thumbnails come from the code far layer (src/art/terrain), not the AI far art:
+ * those SVGs are ~1 MB each and the map needs only a stamp. Call from the Hub's preload.
+ */
+export function queueStageMapArt(scene: Phaser.Scene): void {
+  for (const terrain of TERRAINS) {
+    const key = thumbKey(terrain);
+    if (!scene.textures.exists(key)) scene.load.svg(key, svgDataUrl(terrainLayers(terrain).far), THUMB_RASTER);
+  }
+}
+
+function thumbFrame(scene: Phaser.Scene, terrain: TerrainId): string | undefined {
+  const key = thumbKey(terrain);
+  if (!scene.textures.exists(key)) return undefined;
+  const tex = scene.textures.get(key);
+  if (!tex.has(THUMB_FRAME)) tex.add(THUMB_FRAME, 0, 0, 0, THUMB_CROP.w, THUMB_CROP.h);
+  return THUMB_FRAME;
+}
+
+/** A padlock drawn in code (no emoji icons), centred on (x, y). */
+function padlock(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.lineStyle(9, color.ink, 1);
+  g.beginPath();
+  g.arc(x, y - 6, 11, Math.PI, 0);
+  g.strokePath();
+  g.lineStyle(4, color.thep, 1);
+  g.beginPath();
+  g.arc(x, y - 6, 11, Math.PI, 0);
+  g.strokePath();
+  g.fillStyle(color.nghe, 1);
+  g.fillRoundedRect(x - 17, y - 6, 34, 26, 5);
+  g.lineStyle(stroke.main, color.ink, 1);
+  g.strokeRoundedRect(x - 17, y - 6, 34, 26, 5);
+  g.fillStyle(color.ink, 1);
+  g.fillCircle(x, y + 4, 4);
+  g.fillRect(x - 2, y + 4, 4, 9);
+}
+
+/** A round nghe badge with an ink check mark, centred on (x, y). */
+function checkBadge(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.fillStyle(color.nghe, 1);
+  g.fillCircle(x, y, 15);
+  g.lineStyle(stroke.main, color.ink, 1);
+  g.strokeCircle(x, y, 15);
+  g.lineStyle(4, color.ink, 1);
+  g.beginPath();
+  g.moveTo(x - 7, y);
+  g.lineTo(x - 2, y + 6);
+  g.lineTo(x + 8, y - 6);
+  g.strokePath();
+}
+
+/** A dashed segment (the signature 8/6 dash of MASTER §4). */
+function dashed(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number): void {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  for (let d = 0; d < len; d += 14) {
+    const e = Math.min(d + 8, len);
+    g.lineBetween(x1 + ux * d, y1 + uy * d, x1 + ux * e, y1 + uy * e);
+  }
+}
+
+/**
+ * Map tab: ten stage nodes on a zig-zag path, each a terrain thumbnail with its stage
+ * number. A won stage carries a check badge and its best difficulty; the stage to play
+ * next has a son ring; a locked stage is veiled, padlocked and not tappable.
+ */
+export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void {
+  const { scene: s, layer, area, mt } = ctx;
+  const plate = s.add.graphics();
+  paperPlate(plate, area.x, area.y, area.w, area.h);
+  layer.add(plate);
+  layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.hub.chapter"), textStyle("display", 32, css.goLo)).setOrigin(0, 0.5));
+
+  const midY = area.y + area.h / 2 + 4;
+  const left = area.x + (area.w - (nodes.length - 1) * SPACING) / 2;
+  const pos = nodes.map((_, i) => ({ x: left + i * SPACING, y: midY + (i % 2 === 0 ? ZIG / 2 : -ZIG / 2) }));
+  const nextUp = nodes.find((n) => n.unlocked && n.best === null);
+
+  const path = s.add.graphics();
+  for (let i = 1; i < pos.length; i++) {
+    const a = pos[i - 1] as { x: number; y: number };
+    const b = pos[i] as { x: number; y: number };
+    const open = nodes[i]?.unlocked ?? false;
+    path.lineStyle(10, color.ink, open ? 1 : 0.35);
+    path.lineBetween(a.x, a.y, b.x, b.y);
+    path.lineStyle(5, open ? color.nghe : color.paperDot, 1);
+    dashed(path, a.x, a.y, b.x, b.y);
+  }
+  layer.add(path);
+
+  nodes.forEach((n, i) => {
+    const { x, y } = pos[i] as { x: number; y: number };
+    const g = s.add.graphics();
+    const bx = x - NODE_W / 2;
+    const by = y - NODE_H / 2;
+    if (n === nextUp) {
+      g.fillStyle(color.son, 1);
+      g.fillRoundedRect(bx - 7, by - 7, NODE_W + 14, NODE_H + 14, radius.cell + 4);
+    }
+    g.fillStyle(color.ink, 1);
+    g.fillRoundedRect(bx, by + 4, NODE_W, NODE_H, radius.cell);
+    layer.add(g);
+
+    const frame = thumbFrame(s, n.terrain);
+    if (frame) {
+      const img = s.add.image(x, y, thumbKey(n.terrain), frame).setDisplaySize(NODE_W, NODE_H);
+      layer.add(img);
+    }
+    const top = s.add.graphics();
+    if (!n.unlocked) {
+      top.fillStyle(color.paper, 0.62);
+      top.fillRect(bx, by, NODE_W, NODE_H);
+    }
+    top.lineStyle(stroke.main, n.boss ? color.sonLo : color.ink, 1);
+    top.strokeRoundedRect(bx, by, NODE_W, NODE_H, radius.cell);
+    if (!n.unlocked) padlock(top, x, y);
+    if (n.best !== null) checkBadge(top, bx + NODE_W - 4, by + 2);
+    layer.add(top);
+
+    if (n.boss) {
+      layer.add(
+        s.add
+          .text(x, by - 4, t("ui.hub.boss"), { ...textStyle("display", 16, css.paper), backgroundColor: css.son, padding: { x: 8, y: 0 } })
+          .setOrigin(0.5, 1),
+      );
+    }
+    const labelY = by + NODE_H + 20;
+    layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyle("display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
+    if (n.best !== null) {
+      const pill = s.add
+        .text(x, labelY + 24, t(`ui.difficulty.${n.best}`), {
+          ...textStyle("body", 14, css.paper, "700"),
+          backgroundColor: DIFFICULTY_CSS[n.best],
+          padding: { x: 8, y: 2 },
+        })
+        .setOrigin(0.5);
+      layer.add(pill);
+    }
+
+    if (n.unlocked) {
+      const hw = Math.max(NODE_W + 12, mt);
+      const hh = Math.max(NODE_H + 48, mt);
+      const zone = s.add.zone(x, by + hh / 2 - 6, hw, hh).setInteractive({ useHandCursor: true });
+      zone.on("pointerup", () => ctx.openStage(n.index));
+      layer.add(zone);
+    }
+  });
+
+  const hint = nodes.some((n) => !n.unlocked) ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}` : t("ui.hub.mapHint");
+  layer.add(s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyle("body", 16, css.goLo, "500")).setOrigin(0.5));
+}

@@ -1,0 +1,247 @@
+import Phaser from "phaser";
+import { queueUnitArt } from "../art/loadArt";
+import { TOKENS } from "../art/tokens";
+import { content } from "../content";
+import type { Profile } from "../core/profile";
+import type { Difficulty } from "../core/types";
+import { t } from "../i18n";
+import { GAME_H, GAME_W, isTouch, minTouchLogical } from "../platform/device";
+import { loadProfile, saveProfile } from "../platform/storage";
+import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
+import { textStyle } from "../ui/hud/draw";
+import {
+  DIFFICULTIES,
+  presetProfile,
+  presetStageNodes,
+  prepModel,
+  stageUnlocked,
+  type BattleStartData,
+  type HubTab,
+  type Preset,
+} from "../ui/hub/hubModel";
+import { comingSoonPanel, type HubContext, type HubPanel } from "../ui/hub/panel";
+import { drawPrepPanel, type PrepState } from "../ui/hub/prepPanel";
+import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
+import { drawButton } from "../ui/launcher";
+
+const { color, css, stroke } = TOKENS;
+
+export const HUB_SCENE = "Hub";
+
+/** Registry keys the Hub keeps across scenes (title → hub → battle → hub). */
+export const HUB_REGISTRY = {
+  preset: "hub.preset",
+  heroId: "hub.heroId",
+  difficulty: "hub.difficulty",
+} as const;
+
+export interface HubStartData {
+  tab?: HubTab;
+}
+
+/** The tabs with a button in the top bar, in order. `prep` opens from the map instead. */
+const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks"];
+
+/** One panel per tab button. Task 10 swaps the shop and barracks placeholders. */
+const PANELS: Record<Exclude<HubTab, "prep">, HubPanel> = {
+  map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
+  shop: comingSoonPanel,
+  barracks: comingSoonPanel,
+};
+
+/**
+ * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại tabs over one
+ * panel. Picking an open stage on the map opens battle prep, whose "Vào trận" starts the
+ * battle. Everything is rebuilt from the profile on each change and on resize.
+ */
+export class HubScene extends Phaser.Scene {
+  private saved!: Profile;
+  private tab: HubTab = "map";
+  private prep!: PrepState;
+  private layer?: Phaser.GameObjects.Container;
+  private pending = false;
+
+  constructor() {
+    super(HUB_SCENE);
+  }
+
+  init(data: HubStartData | undefined): void {
+    this.tab = data?.tab ?? "map";
+    this.layer = undefined;
+    this.pending = false;
+  }
+
+  preload(): void {
+    queueStageMapArt(this);
+    queueCardArt(this, content);
+    queueUnitArt(this, Object.keys(content.heroes));
+  }
+
+  create(): void {
+    // read the save fresh: a battle that just ended wrote to it
+    this.saved = loadProfile(content).profile;
+    const heroId = (this.registry.get(HUB_REGISTRY.heroId) as string | undefined) ?? "";
+    const difficulty = this.registry.get(HUB_REGISTRY.difficulty) as Difficulty | undefined;
+    this.prep = {
+      stageIndex: 1,
+      heroId: prepModel(this.saved, content, heroId).heroId,
+      difficulty: difficulty && DIFFICULTIES.includes(difficulty) ? difficulty : "normal",
+      slot: { kind: "skill", index: 0 },
+      error: null,
+    };
+    this.render();
+
+    const onResize = (): void => {
+      if (this.scene.isActive()) this.refresh();
+    };
+    this.scale.on("resize", onResize);
+    this.events.once("shutdown", () => this.scale.off("resize", onResize));
+    const kb = this.input.keyboard;
+    kb?.on("keydown-ESC", () => {
+      if (this.tab === "prep") this.goTab("map");
+    });
+    kb?.on("keydown-ENTER", () => {
+      if (this.tab === "prep") this.startBattle(this.battleData());
+    });
+  }
+
+  private get preset(): Preset {
+    return this.registry.get(HUB_REGISTRY.preset) === "expected" ? "expected" : "save";
+  }
+
+  /** Re-render on the next frame, so a click handler never destroys the object dispatching it. */
+  private refresh(): void {
+    if (this.pending) return;
+    this.pending = true;
+    this.time.delayedCall(0, () => {
+      this.pending = false;
+      this.render();
+    });
+  }
+
+  private goTab(tab: HubTab): void {
+    this.tab = tab;
+    this.prep.error = null;
+    this.refresh();
+  }
+
+  private battleData(): BattleStartData {
+    const profile = presetProfile(this.preset, this.saved, content, this.prep.stageIndex);
+    return {
+      stageIndex: this.prep.stageIndex,
+      heroId: prepModel(profile, content, this.prep.heroId).heroId,
+      difficulty: this.prep.difficulty,
+      preset: this.preset,
+    };
+  }
+
+  private startBattle(data: BattleStartData): void {
+    if (this.preset === "save" && !stageUnlocked(this.saved, content, data.stageIndex)) return;
+    this.registry.set(HUB_REGISTRY.heroId, data.heroId);
+    this.registry.set(HUB_REGISTRY.difficulty, data.difficulty);
+    this.scene.start("Battle", data);
+  }
+
+  private render(): void {
+    this.layer?.destroy();
+    const layer = this.add.container(0, 0);
+    this.layer = layer;
+    const mt = minTouchLogical(this);
+    const barH = this.drawTopBar(layer, mt);
+    const top = barH + 10;
+    const ctx: HubContext = {
+      scene: this,
+      layer,
+      area: { x: 20, y: top, w: GAME_W - 40, h: GAME_H - top - 14 },
+      mt,
+      touch: isTouch(),
+      profile: this.saved,
+      preset: this.preset,
+      commit: (p) => {
+        if (this.preset !== "save") return;
+        this.saved = p;
+        saveProfile(p);
+        this.refresh();
+      },
+      refresh: () => this.refresh(),
+      goTab: (tab) => this.goTab(tab),
+      openStage: (index) => {
+        this.prep.stageIndex = index;
+        this.prep.error = null;
+        this.goTab("prep");
+      },
+      startBattle: (data) => this.startBattle(data),
+    };
+    if (this.tab === "prep") {
+      const profile = presetProfile(this.preset, this.saved, content, this.prep.stageIndex);
+      drawPrepPanel(ctx, this.prep, profile, this.preset !== "save");
+    } else {
+      PANELS[this.tab](ctx);
+    }
+  }
+
+  /** Title, tab buttons and the gold count. Returns the bar's height. */
+  private drawTopBar(layer: Phaser.GameObjects.Container, mt: number): number {
+    const btnH = Math.max(56, mt);
+    const barH = btnH + 20;
+    const g = this.add.graphics();
+    g.fillStyle(color.da, 1);
+    g.fillRect(0, 0, GAME_W, barH);
+    g.fillStyle(color.ink, 1);
+    g.fillRect(0, barH - stroke.main, GAME_W, stroke.main);
+    g.fillStyle(color.thep, 1);
+    g.fillRect(0, barH, GAME_W, 4);
+    layer.add(g);
+
+    drawButton(this, layer, {
+      x: 24 + 70,
+      y: barH / 2,
+      w: 140,
+      h: btnH,
+      minTouch: mt,
+      label: t("ui.hub.title"),
+      fontSize: 20,
+      onClick: () => this.scene.start("Launcher"),
+    });
+    if (this.preset === "expected") {
+      layer.add(
+        this.add
+          .text(24 + 150, barH / 2, t("ui.hub.testProfile"), { ...textStyle("body", 14, css.paper, "700"), backgroundColor: css.son, padding: { x: 8, y: 3 } })
+          .setOrigin(0, 0.5),
+      );
+    }
+
+    const tabW = 190;
+    const gap = 12;
+    const start = GAME_W / 2 - ((TAB_BUTTONS.length - 1) * (tabW + gap)) / 2;
+    TAB_BUTTONS.forEach((tab, i) => {
+      const active = this.tab === tab || (tab === "map" && this.tab === "prep");
+      drawButton(this, layer, {
+        x: start + i * (tabW + gap),
+        y: barH / 2,
+        w: tabW,
+        h: btnH,
+        minTouch: mt,
+        label: t(`ui.hub.tab.${tab}`),
+        selected: active,
+        fontSize: 24,
+        onClick: () => {
+          if (!active || this.tab === "prep") this.goTab(tab);
+        },
+      });
+    });
+
+    // gold: right-aligned so a changing count never shifts its right edge
+    const goldText = this.add
+      .text(GAME_W - 28, barH / 2, String(this.saved.gold), textStyle("display", 34, css.ngheLo))
+      .setOrigin(1, 0.5);
+    layer.add(goldText);
+    const key = glyphTextureKey("gold");
+    if (this.textures.exists(key)) {
+      const coin = this.add.image(goldText.x - goldText.width - 26, barH / 2, key);
+      coin.setScale(40 / Math.max(coin.width, coin.height));
+      layer.add(coin);
+    }
+    return barH;
+  }
+}

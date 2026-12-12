@@ -20,8 +20,10 @@ export interface SessionOptions {
 
 export interface BattleOutcome {
   result: "won" | "lost";
-  /** Stage gold from `applyStageResult` (card fallback gold is `fallbackGold`). */
-  gold: number;
+  /** Stage gold from `applyStageResult` only. */
+  readonly stageGold: number;
+  /** Everything this battle paid: stage gold plus card fallback gold (also any paid after the end). Show this one. */
+  readonly totalGold: number;
   drop: GearInstance | null;
 }
 
@@ -93,7 +95,15 @@ export function createSession(opts: SessionOptions): BattleSession {
   const finish = (result: "won" | "lost"): void => {
     const r = applyStageResult(profile, content, stage, difficulty, result === "won", uiRng, goldGainPct(state.cfg.mods));
     profile = r.profile;
-    outcome = { result, gold: r.gold, drop: r.drop };
+    const stageGold = r.gold;
+    outcome = {
+      result,
+      stageGold,
+      get totalGold() {
+        return stageGold + fallbackGold;
+      },
+      drop: r.drop,
+    };
     save(profile);
   };
 

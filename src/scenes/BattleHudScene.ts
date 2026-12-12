@@ -35,11 +35,12 @@ export interface HudBridge {
   worldRight: number;
   /** Card offers and the end of the battle. */
   session: BattleSession;
-  /** Restart this stage / start the next one / leave for the launcher. */
+  /** Restart this stage / start the next one / leave for the Hub map. */
   replay(): void;
   next(): void;
   home(): void;
-  hasNext: boolean;
+  /** True once the result has unlocked a next stage (asked when the result panel opens). */
+  hasNext(): boolean;
   /** Dev 'expected' preset: nothing is saved. */
   testProfile: boolean;
   /** "Màn 1-3 · Thường" for the result panel. */
@@ -222,7 +223,7 @@ export class BattleHudScene extends Phaser.Scene {
       content,
       won: out.result === "won",
       subtitle: b.subtitle,
-      gold: out.gold + sess.fallbackGold,
+      gold: out.totalGold,
       drop: out.drop,
       cards: sess.cardsGained.map((id, i, all) => ({
         id,
@@ -231,7 +232,7 @@ export class BattleHudScene extends Phaser.Scene {
       })),
       ownedUnits: Object.keys(sess.profile.units),
       testProfile: b.testProfile,
-      hasNext: b.hasNext,
+      hasNext: b.hasNext(),
       onReplay: () => b.replay(),
       onNext: () => b.next(),
       onHome: () => b.home(),
