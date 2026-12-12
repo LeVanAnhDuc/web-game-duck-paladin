@@ -6,7 +6,7 @@ import { t } from "../i18n";
 import vi from "../i18n/vi.json";
 import { ENERGY } from "../core/balance";
 import { unitPower } from "../core/stats";
-import type { UnitDef } from "../core/types";
+import type { Modifier, UnitDef } from "../core/types";
 
 const all = Object.values(content.units);
 const players = all.filter((u) => u.side === "player");
@@ -141,6 +141,34 @@ describe("chapter 1 content: cards", () => {
     expect(content.cards.card_doi_non?.requires?.heroId).toBe("sontinh");
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");
     expect(content.cards.card_voi_chin_nga?.requires?.heroId).toBe("sontinh");
+  });
+});
+
+describe("chapter 1 content: modifiers the core reads", () => {
+  const ENTITY_STATS = ["hp", "atk", "atkIntervalMs", "range", "speed", "size", "power"];
+  const allowed = (m: Modifier): boolean => {
+    const t = m.target;
+    if (t === "units") return ENTITY_STATS.includes(m.stat);
+    if (t === "hero") return [...ENTITY_STATS, "respawnMs"].includes(m.stat);
+    if (t === "economy") return ["unitEnergyRegen", "skillEnergyRegen", "goldGain"].includes(m.stat);
+    if (t === "base") return m.stat === "baseHp";
+    if ("skillId" in t) return m.stat === "power";
+    return ENTITY_STATS.includes(m.stat); // { unitClass } | { unitId }
+  };
+
+  it("only uses (target, stat) pairs the core resolves", () => {
+    const bad: string[] = [];
+    const check = (owner: string, m: Modifier): void => {
+      if (!allowed(m)) bad.push(`${owner}: ${JSON.stringify(m)}`);
+    };
+    for (const c of Object.values(content.cards)) {
+      check(`${c.id}.perLevel`, c.perLevel);
+      if (!("kind" in c.maxBonus)) check(`${c.id}.maxBonus`, c.maxBonus);
+    }
+    for (const it of Object.values(content.items)) {
+      for (const m of it.mods) check(it.id, m);
+    }
+    expect(bad).toEqual([]);
   });
 });
 

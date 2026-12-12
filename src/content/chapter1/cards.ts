@@ -76,7 +76,7 @@ const list: CardDef[] = [
     id: "card_base_hp",
     maxLevel: 5,
     perLevel: { target: "base", stat: "baseHp", pct: 0.06 },
-    maxBonus: { target: "economy", stat: "respawnMs", pct: -0.2 },
+    maxBonus: { target: "hero", stat: "respawnMs", pct: -0.2 },
   },
   {
     id: "card_unit_energy",
@@ -99,7 +99,7 @@ const list: CardDef[] = [
   {
     id: "card_respawn",
     maxLevel: 3,
-    perLevel: { target: "economy", stat: "respawnMs", pct: -0.1 },
+    perLevel: { target: "hero", stat: "respawnMs", pct: -0.1 },
     maxBonus: { target: "hero", stat: "hp", pct: 0.1 },
   },
   // common skills
