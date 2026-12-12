@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { ART_MANIFEST, SCENERY_ART, artFacing } from "./manifest";
 import { BASE_IDS, FAR_IDS } from "./importPlan";
-import { artRequestFor, queueUnitArt } from "./loadArt";
+import { SCENERY_KEYS, artRequestFor, queueUnitArt, sceneryRequests } from "./loadArt";
 import { placeholderSvg } from "./placeholder";
 import type Phaser from "phaser";
 
@@ -64,6 +64,25 @@ describe("SCENERY_ART", () => {
 
   it("keeps scenery out of the character manifest", () => {
     for (const id of [...BASE_IDS, ...FAR_IDS]) expect(ART_MANIFEST[id], id).toBeUndefined();
+  });
+});
+
+describe("sceneryRequests", () => {
+  it("always loads the code far and ground layers as base64 svg", () => {
+    const reqs = sceneryRequests("river");
+    expect(reqs.map((r) => r.key)).toEqual(expect.arrayContaining([SCENERY_KEYS.farCode("river"), SCENERY_KEYS.groundCode("river")]));
+    for (const r of reqs.filter((q) => q.key.startsWith("terrain:"))) {
+      expect(r.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    }
+  });
+
+  it("adds base and far art exactly when the scenery manifest has it", () => {
+    const keys = sceneryRequests("village").map((r) => r.key);
+    expect(keys.includes(SCENERY_KEYS.basePlayer)).toBe(!!SCENERY_ART.base_player);
+    expect(keys.includes(SCENERY_KEYS.baseEnemy)).toBe(!!SCENERY_ART.base_enemy);
+    expect(keys.includes(SCENERY_KEYS.farArt("village"))).toBe(!!SCENERY_ART.village_far);
+    // no river far art was drawn: the code layer is the only far layer
+    expect(sceneryRequests("river").some((r) => r.key === SCENERY_KEYS.farArt("river"))).toBe(!!SCENERY_ART.river_far);
   });
 });
 
