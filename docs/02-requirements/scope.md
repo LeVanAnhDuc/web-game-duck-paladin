@@ -34,7 +34,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-12 | Vàng: thưởng qua màn theo độ khó | US-03 | chưa |
 | FR-13 | Cửa hàng: mua anh hùng, skill chung, item | US-03 | chưa |
 | FR-14 | Lưu tiến trình trên máy, có phiên bản | US-01 | chưa |
-| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động (rig chạy từ bảng bộ phận, ADR-0006; còn chờ bảng AI cho từng id) | US-02 | đang |
+| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động (rig chạy từ bảng bộ phận, ADR-0006; chương 1 đủ 20 id; chương 2+ còn chờ bảng AI) | US-02 | đang |
 | FR-16 | Bản đồ chương, màn hình chuẩn bị (anh hùng, skill, item, độ khó), kết quả | US-01 | chưa |
 | FR-17 | Phím tắt máy tính: 1–0 lính, J K L skill, Space skill riêng | US-02 | chưa |
 | FR-18 | Tùy chỉnh phím | US-02 | chưa |

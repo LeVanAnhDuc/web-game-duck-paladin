@@ -34,7 +34,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | --- | --- | --- | --- |
 | Chơi thử kế hoạch 2 và ghi phản hồi | FR-01…FR-17 | cao | trận đánh đã chơi được; cần số liệu thật trước khi chỉnh cân bằng |
 | Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
-| Vẽ bảng bộ phận bằng AI cho từng id (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | rig đã chạy; id nào chưa có bảng vẫn dùng hình toàn thân + rig-lite |
+| Vẽ bảng bộ phận bằng AI cho các id chương 2+ (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | 20 id chương 1 đã có bảng và rig; id chương mới chưa có bảng vẫn dùng hình toàn thân + rig-lite |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
 ## Nợ kỹ thuật — cố ý làm tạm
@@ -47,4 +47,5 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Rig vũ khí (`src/scenes/battle/rig/`) | Đầu vũ khí bị kéo giãn trên vũ khí dài như kích; dây cung không cong khi giương | Cả hai chỉ là chi tiết thẩm mỹ; sửa thật cần bộ phận riêng cho dây cung và đầu vũ khí | Khi vẽ bảng bộ phận thật cho `an_tinhnhue` và lính cung |
 | e2e cho rig | Không có e2e kiểm rig có được vẽ khi vào trận | Không hook debug nào lộ `RigView`, và không được thêm hook cho bản chạy thật | Khi có hook DEV-only hợp lệ cho cảnh trận |
 | Lò rèn, giảm chuyển động | Chưa ai nhìn bằng mắt hiệu ứng rèn khi bật `prefers-reduced-motion` (vết nứt đứng yên, không rung, hạt giảm 30%) | Đã có test cho số hạt và độ rung; chỉ thiếu bước kiểm bằng mắt | Trước khi phát hành bản có lò rèn |
+| Tải atlas rig ở Hub (`src/scenes/HubScene.ts`, `src/art/loadArt.ts`) | Hub nạp sẵn atlas rig của mọi anh hùng và lính (khoảng 4–5 MB) dù Hub không vẽ rig | Lần vào trận sau đó dùng lại bộ nhớ đệm; tách tùy chọn "không rig" là thay đổi nhỏ nhưng chạm luồng nạp hình | Khi đo thấy lần vào Hub đầu tiên trên điện thoại chậm |
 | Cân bằng lần 3 | Một số mức thắng nằm sát mép dải mục tiêu (Dễ 85–97% · Thường 60–80% · Khó 25–50%) | Dữ liệu bot đơn giản vẫn dao động quanh mép; chỉnh thêm là đuổi theo nhiễu | Khi chơi thử cho số thật, chỉnh theo số thật thay vì bot (xem `balance-sim.md` "Lần 3") |
