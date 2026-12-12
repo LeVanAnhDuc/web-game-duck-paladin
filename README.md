@@ -12,6 +12,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 - Tab Cài đặt trong Hub: giảm chuyển động (theo máy / bật / tắt, lưu trong save), danh sách phím, và xóa dữ liệu có bước xác nhận ngay trong game.
 - Màn trùm cho biết trùm có thể rơi gì; thắng thì bảng kết quả hiện món rơi, cấp cường hóa và dấu "Mới!" nếu chưa có.
 - Địa hình Sông: lính đứng trên bè tre nổi trên nước; màn 1-6 đánh ở Sông.
+- Nền sống động: mây trôi, mặt trời tỏa sáng, đàn cò Đông Hồ bay ngang, cỏ và tre đung đưa, khói bếp và đèn lồng ở Làng, lá rơi trong Rừng tre, sương ở Núi, sóng và ánh nước ở Sông; màn tiêu đề và Hub cũng có trời mây và cò bay. Bật giảm chuyển động thì mọi thứ đứng yên.
 
 ## Chạy thử
 

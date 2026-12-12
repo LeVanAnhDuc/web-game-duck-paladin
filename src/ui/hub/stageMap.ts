@@ -5,7 +5,7 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
 import { t } from "../../i18n";
-import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
+import { clampText, compactLayout, fontPx, textStyleFor } from "../hud/draw";
 import { mapTerrainBuff } from "../terrainBuff";
 import type { StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
@@ -107,7 +107,14 @@ function dashed(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: numb
 export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void {
   const { scene: s, layer, area, mt } = ctx;
   const plate = s.add.graphics();
-  paperPlate(plate, area.x, area.y, area.w, area.h);
+  // a see-through plate, so the Hub's drifting sky (scenes/ambient/backdrop) shows behind the
+  // map: paperPlate's full ink shadow would grey the paper, so only its bottom edge is drawn
+  plate.fillStyle(color.ink, 1);
+  plate.fillRect(area.x + radius.panel, area.y + area.h, area.w - radius.panel * 2, 3);
+  plate.fillStyle(color.paper, 0.72);
+  plate.fillRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
+  plate.lineStyle(stroke.main, color.ink, 1);
+  plate.strokeRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
   layer.add(plate);
   layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.hub.chapter"), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
 

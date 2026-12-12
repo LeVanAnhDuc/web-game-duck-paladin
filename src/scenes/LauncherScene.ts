@@ -3,10 +3,12 @@ import { queueUnitArt, trimmedFrame, unitTextureKey } from "../art/loadArt";
 import { TOKENS } from "../art/tokens";
 import { content } from "../content";
 import { t } from "../i18n";
-import { GAME_H, GAME_W, isTouch, minTouchLogical, setMotionPreference } from "../platform/device";
+import { GAME_H, GAME_W, isTouch, minTouchLogical, prefersReducedMotion, setMotionPreference } from "../platform/device";
 import { loadProfile, localSaveStorage, type LoadedProfile } from "../platform/storage";
 import { textStyleFor } from "../ui/hud/draw";
 import { drawButton, drawHint, drawPanel } from "../ui/launcher";
+import type { Ambient } from "./ambient/ambient";
+import { buildBackdrop } from "./ambient/backdrop";
 import { HUB_REGISTRY, HUB_SCENE } from "./HubScene";
 
 const { css } = TOKENS;
@@ -20,6 +22,7 @@ export class LauncherScene extends Phaser.Scene {
   private loaded!: LoadedProfile;
   private storageAvailable = true;
   private layer?: Phaser.GameObjects.Container;
+  private backdrop!: Ambient;
 
   constructor() {
     super("Launcher");
@@ -38,6 +41,15 @@ export class LauncherScene extends Phaser.Scene {
     if (!import.meta.env.DEV) this.registry.set(HUB_REGISTRY.preset, "save");
     this.layer = undefined;
 
+    // clouds above the title and around the hero, clear of the title and tagline lines
+    this.backdrop = buildBackdrop(this, prefersReducedMotion(), {
+      seed: 7,
+      clouds: [
+        [40, 80, 3],
+        [300, 440, 2],
+      ],
+      birds: [300, 420],
+    });
     drawPanel(this, 60, 30, GAME_W - 120, GAME_H - 60);
     this.render();
     const onResize = (): void => {
@@ -46,6 +58,10 @@ export class LauncherScene extends Phaser.Scene {
     this.scale.on("resize", onResize);
     this.events.once("shutdown", () => this.scale.off("resize", onResize));
     this.input.keyboard?.on("keydown-ENTER", () => this.enter());
+  }
+
+  update(time: number): void {
+    this.backdrop.update(time, 0);
   }
 
   private enter(): void {

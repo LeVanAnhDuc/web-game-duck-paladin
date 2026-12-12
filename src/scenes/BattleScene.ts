@@ -291,6 +291,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.frozen) this.syncUnits(time);
     this.fxCtx.units = this.loop.state.units;
     this.fx.update(time, this.fxCtx);
+    this.world.update(time, this.cameras.main.scrollX);
     if (this.session.outcome) this.frozen = true;
     this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
   }

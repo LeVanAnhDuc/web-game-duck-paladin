@@ -6,6 +6,8 @@ import type { StageDef } from "../../core/types";
 import { GAME_H, GAME_W } from "../../platform/device";
 import { flash, shatter } from "./fx";
 import { FAR_FACTOR, GROUND_Y, WORLD_MARGIN, farTiles, worldX } from "./layout";
+import type { Ambient } from "../ambient/ambient";
+import { buildBattleScenery, type FarInfo } from "./scenery";
 
 const { color, stroke } = TOKENS;
 
@@ -21,8 +23,9 @@ const VEIL_H = 320;
 const DEPTH = { far: -100, ground: -50, base: 0, veil: GROUND_Y + 40 } as const;
 
 /**
- * The static battlefield: far background (art or code, parallax), code ground strip,
- * both bases and the barrier veil in front of the enemy base. Units live on top of it.
+ * The battlefield: far background (art or code, parallax), code ground strip, both bases,
+ * the barrier veil in front of the enemy base, and the animated scenery over the far layer
+ * (./scenery). Units live on top of it.
  */
 export class BattleWorld {
   /** Camera bounds: the lane plus a margin past each base. */
@@ -30,6 +33,9 @@ export class BattleWorld {
   private readonly bases: { player?: Phaser.GameObjects.Image; enemy?: Phaser.GameObjects.Image } = {};
   private veil?: Phaser.GameObjects.Container;
   private veilPulse?: Phaser.Tweens.Tween;
+  private far: FarInfo | null = null;
+  /** The animated sky, horizon and plants (src/scenes/ambient); posed once per frame by `update`. */
+  readonly scenery: Ambient;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -44,6 +50,12 @@ export class BattleWorld {
     this.drawBase("player", -BASE_INSET);
     this.drawBase("enemy", length + BASE_INSET);
     this.drawVeil();
+    this.scenery = buildBattleScenery(scene, stage.terrain, this.far, this.bounds, reduced);
+  }
+
+  /** Moves the scenery: the scene clock (ms) and the camera's scroll. */
+  update(time: number, camX: number): void {
+    this.scenery.update(time, camX);
   }
 
   /** Breaks the barrier: shards fly, the veil fades. Safe to call twice. */
@@ -96,6 +108,7 @@ export class BattleWorld {
         .setScrollFactor(factor, 1)
         .setDepth(DEPTH.far);
     }
+    this.far = { hasArt, scale, tileW, tiles, factor };
   }
 
   private drawGround(): void {
