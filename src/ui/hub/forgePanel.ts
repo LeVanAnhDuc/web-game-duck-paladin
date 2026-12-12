@@ -302,7 +302,8 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
     state.message = r.success ? { ok: true, text: tf("ui.forge.success", { name: t(r.defId), n: r.plus }) } : { ok: false, text: failLine(r.plus) };
     // the line waits for the blow; the button wakes when the effect is over
     state.messageAt = t0 + FORGE_FX.strike;
-    // a few ms past the strike, so the scene clock has certainly reached the message gate\n    s.time.delayedCall(FORGE_FX.strike + 16, () => ctx.refresh());
+    // a few ms past the strike, so the scene clock has certainly reached the message gate
+    s.time.delayedCall(FORGE_FX.strike + 16, () => ctx.refresh());
     s.time.delayedCall(FORGE_FX.end + 20, () => ctx.refresh());
     ctx.commit(r.profile);
   };
