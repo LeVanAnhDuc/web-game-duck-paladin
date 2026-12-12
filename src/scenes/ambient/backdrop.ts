@@ -11,6 +11,10 @@ export interface BackdropOpts {
   clouds: ReadonlyArray<readonly [number, number, number]>;
   /** Altitude band of the crane flights. */
   birds: readonly [number, number];
+  /** Sun centre height (default 120): lower it where a top bar would cover it. */
+  sunY?: number;
+  /** Hills opacity (default 1): fainter where text sits over them. */
+  hillsAlpha?: number;
 }
 
 /**
@@ -22,8 +26,13 @@ export function buildBackdrop(scene: Phaser.Scene, reduced: boolean, o: Backdrop
   ensureAmbientTextures(scene);
   ensureHillsTexture(scene, GAME_W);
   const amb = new Ambient(scene, reduced);
-  scene.add.image(0, GAME_H, AMB.hills).setOrigin(0, 1).setDepth(DEPTH).setScrollFactor(0);
-  amb.sun(GAME_W - 150, 120, 46, 0, DEPTH + 1);
+  scene.add
+    .image(0, GAME_H, AMB.hills)
+    .setOrigin(0, 1)
+    .setDepth(DEPTH)
+    .setScrollFactor(0)
+    .setAlpha(o.hillsAlpha ?? 1);
+  amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
   o.clouds.forEach(([top, bottom, n], i) => {
     amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 });
   });

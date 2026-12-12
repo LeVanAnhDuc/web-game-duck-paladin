@@ -115,8 +115,15 @@ export class HubScene extends Phaser.Scene {
     };
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
-    // clouds and cranes in the empty band of the map above the stage path
-    this.backdrop = buildBackdrop(this, prefersReducedMotion(), { seed: 11, clouds: [[150, 250, 4]], birds: [160, 240] });
+    // clouds and cranes in the empty band of the map, under the chapter title and above the
+    // stage path; the sun clear of the top bar; faint hills behind the hint line
+    this.backdrop = buildBackdrop(this, prefersReducedMotion(), {
+      seed: 11,
+      clouds: [[205, 250, 4]],
+      birds: [190, 245],
+      sunY: 165,
+      hillsAlpha: 0.4,
+    });
     this.render();
 
     const onResize = (): void => {

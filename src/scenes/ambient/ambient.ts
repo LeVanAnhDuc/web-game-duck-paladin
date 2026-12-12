@@ -16,7 +16,7 @@ import {
   wrap,
   type FlightOpts,
 } from "./schedule";
-import { AMB } from "./textures";
+import { AMB, POLE } from "./textures";
 
 /** One animated piece of scenery: a pose for any clock time, and a still pose for reduced motion. */
 interface Mover {
@@ -300,10 +300,12 @@ export class Ambient {
 
   /** A bamboo pole with two red lanterns that sway and flicker, standing at (x, groundY). */
   lanterns(x: number, groundY: number, depth: number): void {
-    const pole = this.img(x, groundY, AMB.pole, depth, 1).setOrigin(0.5, 1);
-    const top = groundY - pole.height + 10;
-    [22, 44].forEach((dx, i) => {
-      const lamp = this.img(x + dx - 7 + 7, top, AMB.lantern, depth + 0.1, 1).setOrigin(0.5, 0);
+    // the pole's centre stands at x; the arm runs right from it and both lanterns hang under it
+    const pole = this.img(x, groundY, AMB.pole, depth, 1);
+    pole.setOrigin(POLE.x / pole.width, 1);
+    const armY = groundY - pole.height + POLE.armY;
+    [20, 40].forEach((dx, i) => {
+      const lamp = this.img(x + dx, armY, AMB.lantern, depth + 0.1, 1).setOrigin(0.5, 0);
       this.mover((t) => {
         lamp.rotation = sway(t, 3100 + i * 500, 0.07, i * 1.3);
         const v = flicker(t, i * 2.1);

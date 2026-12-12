@@ -23,6 +23,9 @@ export const AMB = {
   hills: "amb:hills",
 } as const;
 
+/** Lantern pole texture: x of the pole's centre and y of the arm's underside the lanterns hang from. */
+export const POLE = { x: 7, armY: 13 } as const;
+
 type Draw = (g: Phaser.GameObjects.Graphics) => void;
 
 function make(scene: Phaser.Scene, key: string, w: number, h: number, draw: Draw): void {
@@ -191,12 +194,14 @@ export function ensureAmbientTextures(scene: Phaser.Scene): void {
     g.fillStyle(color.da, 1);
     g.fillEllipse(13, 4, 26, 5);
   });
-  make(scene, AMB.pole, 14, 170, (g) => {
+  // pole on the left (x 3..11, centre POLE.x) with an arm reaching right to x 54
+  make(scene, AMB.pole, 56, 170, (g) => {
     g.fillStyle(color.go, 1);
     g.fillRect(3, 0, 8, 170);
+    g.fillRect(7, 8, 47, 5);
     g.lineStyle(stroke.small, color.ink, 1);
     g.strokeRect(3, 0, 8, 170);
-    g.lineBetween(0, 10, 50, 10);
+    g.strokeRect(7, 8, 47, 5);
   });
   make(scene, AMB.lantern, 30, 44, (g) => {
     g.lineStyle(stroke.small, color.ink, 1);

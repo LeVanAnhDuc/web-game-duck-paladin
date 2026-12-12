@@ -2,7 +2,7 @@
 
 > **Trả lời:** Ngưỡng nào áp cho **mọi** feature, để không phải nhắc lại từng lần?
 > **Trạng thái:** 🟡 mặc định đề xuất, chưa rà theo dự án
-> **Cập nhật:** — · commit —
+> **Cập nhật:** 2026-12-12 · thêm NFR-PERF-05 (animated-backgrounds)
 > **Cập nhật khi:** thêm loại tài nguyên mới · thêm nhóm người dùng · sau sự cố sinh ra ngưỡng mới
 
 <!-- CÁCH ĐIỀN
@@ -29,6 +29,7 @@ Tài liệu thiết kế của feature tham chiếu ID ở dòng `Liên quan:` �
 | NFR-PERF-02 | p95 < 300ms cho endpoint đọc, < 800ms cho endpoint ghi (không tính tác vụ nền) | đo trên môi trường gần production |
 | NFR-PERF-03 | Không có truy vấn N+1 trên đường đi chính | bật log query rồi đi qua luồng chính |
 | NFR-PERF-04 | Mọi cột dùng để filter hoặc sort đều có index | review migration |
+| NFR-PERF-05 | Nền có hoạt ảnh trong trận ≤ 64 object mỗi màn (`AMBIENT_CAP`), tạo một lần, không cấp phát mỗi khung | test `src/scenes/ambient/schedule.test.ts` "battle scenery budget" (mọi màn, ảnh AI lẫn tile code) + e2e `e2e/scenery.spec.ts` (số thật) |
 
 ## Security
 
