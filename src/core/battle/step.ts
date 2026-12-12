@@ -4,6 +4,7 @@ import { resolveStats } from "../stats";
 import { countdown, updateField } from "./combat";
 import { tickAi } from "./enemyAi";
 import { moveHero, tickHero } from "./hero";
+import { castSkill } from "./skills";
 import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
 
 function summon(s: BattleState, rosterIndex: number): void {
@@ -29,7 +30,8 @@ function applyCommand(s: BattleState, c: Command): void {
     case "move":
       s.hero.moveDir = c.dir;
       return;
-    case "cast": // skills: Task 7
+    case "cast":
+      castSkill(s, c.slot);
       return;
   }
 }
@@ -57,6 +59,9 @@ export function step(s: BattleState, commands: readonly Command[]): void {
   tickPool(s.energy.skill, TICK_MS);
   tickPool(s.energy.enemy, TICK_MS);
   s.cooldowns.units = s.cooldowns.units.map((ms) => countdown(ms, TICK_MS));
+  for (const id of Object.keys(s.cooldowns.skills)) {
+    s.cooldowns.skills[id] = countdown(s.cooldowns.skills[id] ?? 0, TICK_MS);
+  }
 
   const queued = s.pendingCommands;
   s.pendingCommands = [];

@@ -1,6 +1,6 @@
 import { RESPAWN_MS } from "../balance";
 import { resolveStats, sumPct } from "../stats";
-import { barrierX, heroMatch, type BattleState, type Combatant } from "./state";
+import { barrierX, heroMatch, statusDefaults, type BattleState, type Combatant } from "./state";
 import { countdown } from "./combat";
 
 export interface HeroState {
@@ -41,6 +41,7 @@ export function spawnHero(s: BattleState): Combatant {
     atkTimerMs: 0,
     chargeReady: false,
     isHero: true,
+    ...statusDefaults(),
   };
   s.units.push(c);
   s.hero.combatantId = c.id;

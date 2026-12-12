@@ -81,14 +81,37 @@ function counterMul(attacker: Combatant, victim: Combatant): number {
   return COUNTER[attacker.unitClass] === victim.unitClass ? COUNTER_DAMAGE_MUL : 1;
 }
 
+/** Applies damage to a combatant: the shield absorbs first, the rest hits hp. */
+export function dealDamage(c: Combatant, amount: number): void {
+  const absorbed = Math.min(c.shield, amount);
+  c.shield -= absorbed;
+  c.hp -= amount - absorbed;
+}
+
 function strike(s: BattleState, u: Combatant, target: Combatant, raw: number): void {
-  target.hp -= raw * counterMul(u, target);
+  dealDamage(target, raw * counterMul(u, target));
   if (u.ability?.kind === "splash") {
     const r = u.ability.radius;
     for (const o of s.units) {
       if (o === target || o.side === u.side || o.hp <= 0) continue;
-      if (Math.abs(o.x - target.x) <= r) o.hp -= raw * counterMul(u, o);
+      if (Math.abs(o.x - target.x) <= r) dealDamage(o, raw * counterMul(u, o));
     }
+  }
+}
+
+/** Counts down shield, haste and lifetime timers; an expired lifetime kills the combatant. */
+function tickStatus(u: Combatant, dtMs: number): void {
+  if (u.shieldMs > 0) {
+    u.shieldMs = countdown(u.shieldMs, dtMs);
+    if (u.shieldMs === 0) u.shield = 0;
+  }
+  if (u.hasteMs > 0) {
+    u.hasteMs = countdown(u.hasteMs, dtMs);
+    if (u.hasteMs === 0) u.hastePct = 0;
+  }
+  if (u.lifeMs !== undefined) {
+    u.lifeMs = countdown(u.lifeMs, dtMs);
+    if (u.lifeMs === 0) u.hp = 0;
   }
 }
 
@@ -129,6 +152,8 @@ export function updateField(s: BattleState, dtMs: number): void {
   const auras = computeAuras(actors);
 
   for (const u of actors) {
+    tickStatus(u, dtMs);
+    if (u.stationary) continue; // a wall neither moves nor attacks
     const aura = auras.get(u) ?? { atk: 0, speed: 0 };
     u.atkTimerMs = countdown(u.atkTimerMs, dtMs);
     const ready = u.atkTimerMs === 0;
@@ -153,7 +178,7 @@ export function updateField(s: BattleState, dtMs: number): void {
       s.events.push({ type: "baseHit", side: foeSide(u.side) });
     }
 
-    if (!engaged && !u.isHero) move(s, u, aura.speed, dtMs);
+    if (!engaged && !u.isHero) move(s, u, aura.speed + (u.hasteMs > 0 ? u.hastePct : 0), dtMs);
   }
 
   const alive: Combatant[] = [];

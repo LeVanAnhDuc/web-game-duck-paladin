@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { RESPAWN_MS, TERRAIN_BUFF_PCT, TICK_MS } from "../balance";
 import { makeConfig, testContent } from "../testFixtures";
 import type { HeroDef, UnitDef } from "../types";

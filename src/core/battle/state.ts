@@ -35,6 +35,24 @@ export interface Combatant {
   /** true until the first hit of a unit with a `charge` ability lands */
   chargeReady: boolean;
   isHero?: boolean;
+  /** temporary absorb pool, depleted before hp; cleared when `shieldMs` runs out */
+  shield: number;
+  shieldMs: number;
+  /** speed bonus (fraction) while `hasteMs` > 0 */
+  hasteMs: number;
+  hastePct: number;
+  /** never moves or attacks (a wall) but still blocks and can be destroyed */
+  stationary: boolean;
+  /** remaining lifetime for a temporary combatant (a wall); undefined = permanent */
+  lifeMs?: number;
+}
+
+/** Defaults for the status fields every combatant carries. */
+export function statusDefaults(): Pick<
+  Combatant,
+  "shield" | "shieldMs" | "hasteMs" | "hastePct" | "stationary"
+> {
+  return { shield: 0, shieldMs: 0, hasteMs: 0, hastePct: 0, stationary: false };
 }
 
 export interface BaseState {
@@ -153,6 +171,7 @@ export function addCombatant(
     unitClass: def.unitClass,
     atkTimerMs: 0,
     chargeReady: def.ability?.kind === "charge",
+    ...statusDefaults(),
   };
   if (def.ability) c.ability = def.ability;
   s.units.push(c);
