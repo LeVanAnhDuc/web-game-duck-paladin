@@ -142,15 +142,26 @@ describe("queueUnitArt", () => {
   it("loads files from the manifest and placeholders for the rest, once per id", () => {
     const { scene, calls } = fakeScene();
     queueUnitArt(scene, ["danbinh", "nope", "danbinh"]);
-    expect(calls).toHaveLength(2);
-    expect(calls[0]).toMatchObject({ fn: "svg", key: "unit:danbinh", cfg: { width: 256, height: 256 } });
-    expect(calls[0]?.url).toMatch(/art\/units\/danbinh\.svg$/);
-    expect(calls[1]).toMatchObject({ fn: "svg", key: "unit:nope" });
-    expect(calls[1]?.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    const units = calls.filter((c) => c.key.startsWith("unit:"));
+    expect(units).toHaveLength(2);
+    expect(units[0]).toMatchObject({ fn: "svg", key: "unit:danbinh", cfg: { width: 256, height: 256 } });
+    expect(units[0]?.url).toMatch(/art\/units\/danbinh\.svg$/);
+    expect(units[1]).toMatchObject({ fn: "svg", key: "unit:nope" });
+    expect(units[1]?.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  });
+
+  it("also loads every rig part of an id that has a part sheet, once", () => {
+    const { scene, calls } = fakeScene();
+    queueUnitArt(scene, ["danbinh", "danbinh"]);
+    const parts = calls.filter((c) => c.key.startsWith("rig:danbinh:"));
+    const rig = RIG_MANIFEST.danbinh;
+    expect(parts).toHaveLength(rig ? Object.keys(rig.parts).length : 0);
+    for (const c of parts) expect(c).toMatchObject({ fn: "image", url: expect.stringMatching(/art\/parts\/danbinh\/\w+\.png$/) });
   });
 
   it("skips textures already cached", () => {
-    const { scene, calls } = fakeScene(["unit:danbinh"]);
+    const rigKeys = Object.keys(RIG_MANIFEST.danbinh?.parts ?? {}).map((p) => `rig:danbinh:${p}`);
+    const { scene, calls } = fakeScene(["unit:danbinh", ...rigKeys]);
     queueUnitArt(scene, ["danbinh"]);
     expect(calls).toEqual([]);
   });

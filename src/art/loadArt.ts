@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { content } from "../content";
 import type { TerrainId } from "../core/types";
 import { farArtId } from "./importPlan";
-import { ART_MANIFEST, SCENERY_ART } from "./manifest";
+import { ART_MANIFEST, RIG_MANIFEST, SCENERY_ART } from "./manifest";
 import { placeholderSvg } from "./placeholder";
 import { terrainLayers } from "./terrain";
 import { alphaBounds } from "./trim";
@@ -33,13 +33,28 @@ export function artRequestFor(id: string): ArtRequest {
   return { kind: "placeholder", url: svgDataUrl(svg) };
 }
 
+/** Texture key of one sliced rig part (`public/art/parts/<id>/<part>.png`). */
+export const rigPartKey = (id: string, part: string): string => `rig:${id}:${part}`;
+
+/** Part files to load for `id`'s skeletal rig; empty when it has no part sheet. */
+export function rigPartRequests(id: string): Array<{ key: string; url: string }> {
+  const rig = RIG_MANIFEST[id];
+  if (!rig) return [];
+  return Object.entries(rig.parts).map(([part, p]) => ({
+    key: rigPartKey(id, part),
+    url: `${import.meta.env.BASE_URL}${p.file}`,
+  }));
+}
+
 /**
  * Queue the textures for `ids` on the scene's loader (call inside preload, or before
  * `scene.load.start()`). Texture key is `unit:<id>`. SVGs are rasterised at 256x256, PNGs
- * are loaded as-is. Ids already in the texture cache are skipped.
+ * are loaded as-is. Ids with a part sheet also get their rig parts (`rig:<id>:<part>`); the
+ * full-body art is still loaded (it sizes the rig and is the fallback). Cached keys are skipped.
  */
 export function queueUnitArt(scene: Phaser.Scene, ids: string[]): void {
   for (const id of new Set(ids)) {
+    for (const r of rigPartRequests(id)) if (!scene.textures.exists(r.key)) scene.load.image(r.key, r.url);
     const key = unitTextureKey(id);
     if (scene.textures.exists(key)) continue;
     const req = artRequestFor(id);

@@ -1,11 +1,15 @@
 import Phaser from "phaser";
 import { trimmedFrame, unitTextureKey } from "../../art/loadArt";
-import { artFacing } from "../../art/manifest";
+import { RIG_MANIFEST, artFacing } from "../../art/manifest";
 import { TOKENS } from "../../art/tokens";
 import type { Combatant } from "../../core/battle/state";
 import type { ContentIndex } from "../../core/types";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
+import { skeletonFor } from "./rig/config";
+import { rigScale } from "./rig/skeleton";
+import { DIE_MS, HIT_MS, attackStyleFor, attackT } from "./rig/poses";
+import { RigView, rigTexturesReady, type RigFrame } from "./rig/RigView";
 
 const { color, stroke } = TOKENS;
 
@@ -35,6 +39,24 @@ export class UnitView {
   private flashTimer?: Phaser.Time.TimerEvent;
   private dying = false;
   private lastHpRatio = 1;
+  /** Skeletal rig (a part sheet exists for this id); otherwise `body` is moved as one image. */
+  private skeletal?: RigView;
+  private readonly frame: RigFrame = {
+    walkPhase: 0,
+    walk: 0,
+    breath: 0,
+    attack: null,
+    hit: null,
+    die: null,
+    wheelAngle: 0,
+  };
+  private atkIntervalMs = 1000;
+  private atkTimerMs = 0;
+  private moving = false;
+  /** Scene time of the last strike / hit, -1 = none yet. */
+  private strikeAt = -1;
+  private hitAt = -1;
+  private flashing = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -58,9 +80,25 @@ export class UnitView {
       this.root.add(ring);
     }
 
+    const rigEntry = RIG_MANIFEST[c.unitId];
+    const skel = rigEntry && rigTexturesReady(scene, c.unitId, rigEntry) ? skeletonFor(c.unitId) : undefined;
     if (c.stationary) {
       this.heightPx = 110;
       this.rig.add(drawWall(scene));
+    } else if (skel) {
+      // sized like the full-body art it replaces (unitFit), see rigScale
+      const key = unitTextureKey(c.unitId);
+      const art = scene.textures.getFrame(key, trimmedFrame(scene, key));
+      const scale = rigScale(skel, unitFit(c, content), art?.width ?? 0, art?.height ?? 0);
+      const def = content.units[c.unitId];
+      const style = attackStyleFor(c.unitId, c.unitClass, (c.ability ?? def?.ability)?.kind, skel.template);
+      const view = new RigView(scene, c.unitId, skel, scale, style);
+      this.heightPx = skel.height * view.scale;
+      // parts are drawn facing right: enemies mirror the whole rig
+      view.container.scaleX *= this.dir;
+      this.skeletal = view;
+      this.atkIntervalMs = c.stats.atkIntervalMs;
+      this.rig.add(view.container);
     } else {
       const key = unitTextureKey(c.unitId);
       const frame = trimmedFrame(scene, key);
@@ -83,9 +121,18 @@ export class UnitView {
   syncFrom(c: Combatant, dx = 0): void {
     if (this.dying) return;
     this.root.x = worldX(c.x);
-    this.walkPhase += (Math.abs(dx) * Math.PI) / STRIDE_PX;
+    const step = Math.abs(worldX(dx));
+    this.moving = step > 0.01;
+    this.walkPhase += (step * Math.PI) / STRIDE_PX;
     // walking fades in/out over a few frames so a stop does not snap the bob to zero
-    this.walkAmount = Phaser.Math.Linear(this.walkAmount, Math.abs(dx) > 0.01 ? 1 : 0, 0.25);
+    this.walkAmount = Phaser.Math.Linear(this.walkAmount, this.moving ? 1 : 0, 0.25);
+    this.atkTimerMs = c.atkTimerMs;
+    const rig = this.skeletal;
+    if (rig) {
+      // the cycle advances with the ground actually covered, so the feet do not slide
+      this.frame.walkPhase += step / Math.max(1, rig.stridePx);
+      if (rig.wheelRadiusPx > 0) this.frame.wheelAngle += step / rig.wheelRadiusPx;
+    }
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
       this.lastHpRatio = ratio;
@@ -96,6 +143,29 @@ export class UnitView {
   /** Per-frame procedural pose: breathing while idle, a bob while walking, plus the lunge. */
   animate(timeMs: number): void {
     if (this.dying) return;
+    const rig = this.skeletal;
+    if (rig) {
+      const f = this.frame;
+      f.breath = (timeMs + this.phase) / BREATH_MS;
+      f.walk = this.walkAmount;
+      f.attack = attackT(
+        this.strikeAt < 0 ? null : timeMs - this.strikeAt,
+        this.atkTimerMs,
+        this.atkIntervalMs,
+        rig.style,
+        !this.moving,
+      );
+      const sinceHit = this.hitAt < 0 ? -1 : (timeMs - this.hitAt) / HIT_MS;
+      f.hit = sinceHit >= 0 && sinceHit < 1 ? sinceHit : null;
+      f.die = null;
+      const white = this.hitAt >= 0 && timeMs - this.hitAt < FLASH_MS;
+      if (white !== this.flashing) {
+        this.flashing = white;
+        rig.flash(white);
+      }
+      rig.render(f);
+      return;
+    }
     const breath = Math.sin(((timeMs + this.phase) / BREATH_MS) * Math.PI * 2);
     const bob = Math.abs(Math.sin(this.walkPhase)) * BOB_PX * this.walkAmount;
     const idle = 1 - this.walkAmount;
@@ -107,6 +177,11 @@ export class UnitView {
 
   playAttack(): void {
     if (this.dying) return;
+    if (this.skeletal) {
+      // the clip is pinned to this moment: the blow frame lands now
+      this.strikeAt = this.scene.time.now;
+      return;
+    }
     this.scene.tweens.killTweensOf(this.lunge);
     this.lunge.x = 0;
     this.scene.tweens.add({
@@ -120,7 +195,14 @@ export class UnitView {
   }
 
   playHit(): void {
-    if (this.dying || !this.body) return;
+    if (this.dying) return;
+    const rig = this.skeletal;
+    if (this.skeletal) {
+      // recoil and flash are driven from animate() by this timestamp
+      this.hitAt = this.scene.time.now;
+      return;
+    }
+    if (!this.body) return;
     this.body.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
     this.flashTimer?.remove();
     this.flashTimer = this.scene.time.delayedCall(FLASH_MS, () => this.body?.clearTint());
@@ -134,7 +216,22 @@ export class UnitView {
     this.body?.clearTint();
     this.hpBar.setVisible(false);
     this.scene.tweens.killTweensOf(this.lunge);
-    this.scene.tweens.add({
+    const rig = this.skeletal;
+    if (rig) {
+      rig.flash(false);
+      // the views map has already dropped this unit, so the death clip drives itself
+      const f = this.frame;
+      f.attack = null;
+      f.hit = null;
+      f.die = 0;
+      rig.render(f);
+      this.scene.tweens.add({
+        targets: f,
+        die: 1,
+        duration: DIE_MS,
+        onUpdate: () => rig.render(f),
+      });
+    } else this.scene.tweens.add({
       targets: this.rig,
       angle: -80 * this.dir,
       x: -18 * this.dir,
@@ -156,7 +253,7 @@ export class UnitView {
 
   destroy(): void {
     this.flashTimer?.remove();
-    this.scene.tweens.killTweensOf([this.lunge, this.rig, this.root]);
+    this.scene.tweens.killTweensOf([this.lunge, this.rig, this.root, this.frame]);
     this.root.destroy();
   }
 

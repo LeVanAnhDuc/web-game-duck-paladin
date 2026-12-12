@@ -18,6 +18,9 @@ import { installRotateOverlay } from "./ui/rotateOverlay";
 document.body.style.margin = "0";
 document.body.style.background = TOKENS.css.paper;
 
+/** DEV only: `/?riglab` opens a gallery of the skeletal rigs (joint and clip tuning) instead of the game. */
+const rigLab = import.meta.env.DEV && new URLSearchParams(location.search).has("riglab");
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
@@ -30,9 +33,12 @@ const game = new Phaser.Game({
   },
   // mouse + 3 touches: hold ◀/▶ with one finger while tapping cells and skills with others
   input: { activePointers: 3 },
-  scene: [BootScene, LauncherScene, HubScene, BattleScene, BattleHudScene],
+  scene: rigLab ? [] : [BootScene, LauncherScene, HubScene, BattleScene, BattleHudScene],
 });
 
 installRotateOverlay();
 
-if (import.meta.env.DEV) installDevHooks(game);
+if (import.meta.env.DEV) {
+  installDevHooks(game);
+  if (rigLab) void import("./scenes/dev/RigLabScene").then((m) => game.scene.add("RigLab", m.RigLabScene, true));
+}
