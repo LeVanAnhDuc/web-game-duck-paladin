@@ -188,6 +188,7 @@
   "ui.forge.maxed": "Đã đạt +{n}, cấp tối đa",
   "ui.forge.success": "Thành công! {name} lên +{n}",
   "ui.forge.fail": "Thất bại — giữ nguyên +{n}",
+  "ui.forge.failZero": "Thất bại — giữ nguyên cấp",
   "ui.forge.short": "Thiếu {n} vàng",
   "ui.forge.readonly": "Hồ sơ thử nghiệm: chỉ xem, không rèn được",
   "ui.forge.stat.damage": "sát thương",

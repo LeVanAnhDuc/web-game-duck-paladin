@@ -1,11 +1,10 @@
 import type Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
-import { tf } from "../../i18n";
 import { Particles } from "../../scenes/battle/fx/impact";
 import { fxCount } from "../../scenes/battle/fx/pool";
 import { iconImage } from "../cardPick";
 import { NUMBER_CSS_MIN, textStyleFor } from "../hud/draw";
-import { failShake, FORGE_FX, forgeBurst } from "./forgeModel";
+import { failLine, failShake, FORGE_FX, forgeBurst } from "./forgeModel";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -26,6 +25,16 @@ export interface ForgeOutcome {
   /** The material slots used up (with the icons shown in them). */
   materials: (ForgeFxAnchor & { defId: string })[];
 }
+
+/** The crack's zigzag in units of the cell's half-size (scaled per frame; nothing allocated). */
+const CRACK: readonly (readonly [number, number])[] = [
+  [-1, -0.9],
+  [-0.35, -0.25],
+  [-0.1, -0.45],
+  [0.25, 0.15],
+  [0.05, 0.35],
+  [0.8, 0.95],
+];
 
 const easeOutBack = (x: number): number => {
   const k = 1.70158;
@@ -51,6 +60,8 @@ export class ForgeFx {
   private o: ForgeOutcome | null = null;
   private born = 0;
   private struck = false;
+  /** The hammer head's four corners as x,y pairs, rewritten each frame. */
+  private readonly corners = [0, 0, 0, 0, 0, 0, 0, 0];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -197,22 +208,25 @@ export class ForgeFx {
     const hh = size * 0.17;
     const nx = -s;
     const ny = c;
-    const corners = [
-      [hx + nx * hw - c * hh, hy + ny * hw - s * hh],
-      [hx + nx * hw + c * hh, hy + ny * hw + s * hh],
-      [hx - nx * hw * 0.7 + c * hh, hy - ny * hw * 0.7 + s * hh],
-      [hx - nx * hw * 0.7 - c * hh, hy - ny * hw * 0.7 - s * hh],
-    ] as const;
+    const k = this.corners;
+    k[0] = hx + nx * hw - c * hh;
+    k[1] = hy + ny * hw - s * hh;
+    k[2] = hx + nx * hw + c * hh;
+    k[3] = hy + ny * hw + s * hh;
+    k[4] = hx - nx * hw * 0.7 + c * hh;
+    k[5] = hy - ny * hw * 0.7 + s * hh;
+    k[6] = hx - nx * hw * 0.7 - c * hh;
+    k[7] = hy - ny * hw * 0.7 - s * hh;
     g.fillStyle(color.chamLo, a);
     g.beginPath();
-    g.moveTo(corners[0][0], corners[0][1]);
-    for (let i = 1; i < 4; i++) g.lineTo(corners[i]![0], corners[i]![1]);
+    g.moveTo(k[0]!, k[1]!);
+    for (let i = 1; i < 4; i++) g.lineTo(k[i * 2]!, k[i * 2 + 1]!);
     g.closePath();
     g.fillPath();
     g.lineStyle(stroke.main, color.ink, a);
     g.strokePath();
     g.lineStyle(stroke.small, color.chamHi, a);
-    g.lineBetween(corners[0][0] + c * 3, corners[0][1] + s * 3, corners[3][0] + c * 3, corners[3][1] + s * 3);
+    g.lineBetween(k[0]! + c * 3, k[1]! + s * 3, k[6]! + c * 3, k[7]! + s * 3);
   }
 
   /** The blow: sparks or a dull clank and smoke, and the materials puffing away. */
@@ -295,27 +309,17 @@ export class ForgeFx {
   /** Failure: a crack across the piece that flashes twice, then fades. */
   private drawCrack(o: ForgeOutcome, after: number, dx: number): void {
     const { x, y, size } = o.target;
-    const on = after < 110 || (after >= 180 && after < 600);
+    // reduced motion: no flashing, the crack just stays until it fades
+    const on = this.reduced || after < 110 || (after >= 180 && after < 600);
     const a = on ? 1 : after >= 600 ? Math.max(0, 1 - (after - 600) / 400) : 0.25;
     if (a <= 0) return;
     const g = this.g;
     const h = size * 0.38;
-    const pts = [
-      [-h, -h * 0.9],
-      [-h * 0.35, -h * 0.25],
-      [-h * 0.1, -h * 0.45],
-      [h * 0.25, h * 0.15],
-      [h * 0.05, h * 0.35],
-      [h * 0.8, h * 0.95],
-    ] as const;
-    for (const [w, c] of [
-      [7, color.ink],
-      [2, color.paper],
-    ] as const) {
-      g.lineStyle(w, c, a);
+    for (let pass = 0; pass < 2; pass++) {
+      g.lineStyle(pass === 0 ? 7 : 2, pass === 0 ? color.ink : color.paper, a);
       g.beginPath();
-      g.moveTo(x + dx + pts[0][0], y + pts[0][1]);
-      for (let i = 1; i < pts.length; i++) g.lineTo(x + dx + pts[i]![0], y + pts[i]![1]);
+      g.moveTo(x + dx + CRACK[0]![0] * h, y + CRACK[0]![1] * h);
+      for (let i = 1; i < CRACK.length; i++) g.lineTo(x + dx + CRACK[i]![0] * h, y + CRACK[i]![1] * h);
       g.strokePath();
     }
   }
@@ -332,7 +336,7 @@ export class ForgeFx {
       } else {
         big.setStyle(textStyleFor(this.scene, "display", 34, css.son));
         big.setStroke(css.paper, 8);
-        big.setText(tf("ui.forge.fail", { n: o.from }));
+        big.setText(failLine(o.from));
       }
       big.setVisible(true);
     }

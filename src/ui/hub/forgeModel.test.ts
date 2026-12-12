@@ -6,6 +6,7 @@ import { newProfile, type GearInstance, type Profile } from "../../core/profile"
 import type { Rng } from "../../core/rng";
 import { shopModel } from "./shopModel";
 import {
+  failLine,
   cleanSelection,
   emptySelection,
   failShake,
@@ -207,5 +208,13 @@ describe("shop card level", () => {
     expect(m.skills.find((e) => e.id === "hoi_mau")).toMatchObject({ owned: 2, bestPlus: 5 });
     expect(m.items.find((e) => e.id === "kiem_dong")).toMatchObject({ owned: 1, bestPlus: 7 });
     expect(m.items.find((e) => e.id === "giap_sat")?.bestPlus).toBeUndefined();
+  });
+});
+
+describe("failLine", () => {
+  it("never says +0: a failure at +0 keeps the level", () => {
+    expect(failLine(0)).not.toContain("+0");
+    expect(failLine(0)).toContain("giữ nguyên cấp");
+    expect(failLine(3)).toContain("+3");
   });
 });

@@ -15,6 +15,7 @@ import {
   FORGE_FX,
   forgeInventory,
   forgePreview,
+  failLine,
   forgeRun,
   ratePct,
   refusalText,
@@ -298,10 +299,10 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
     const t0 = s.time.now;
     fx.play({ success: r.success, defId: r.defId, from, to: r.plus, target: targetAnchor, materials }, t0);
     state.sel = { targetUid: state.sel.targetUid, materialUids: [] };
-    state.message = r.success ? { ok: true, text: tf("ui.forge.success", { name: t(r.defId), n: r.plus }) } : { ok: false, text: tf("ui.forge.fail", { n: r.plus }) };
+    state.message = r.success ? { ok: true, text: tf("ui.forge.success", { name: t(r.defId), n: r.plus }) } : { ok: false, text: failLine(r.plus) };
     // the line waits for the blow; the button wakes when the effect is over
     state.messageAt = t0 + FORGE_FX.strike;
-    s.time.delayedCall(FORGE_FX.strike, () => ctx.refresh());
+    // a few ms past the strike, so the scene clock has certainly reached the message gate\n    s.time.delayedCall(FORGE_FX.strike + 16, () => ctx.refresh());
     s.time.delayedCall(FORGE_FX.end + 20, () => ctx.refresh());
     ctx.commit(r.profile);
   };

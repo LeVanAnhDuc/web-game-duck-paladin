@@ -203,6 +203,9 @@ export function forgeRun(p: Profile, c: ContentIndex, sel: ForgeSelection, rng: 
   return { ok: true, profile: r.profile, success: r.success, plus: g.plus, defId: g.defId };
 }
 
+/** The failure line: at +0 there is no level to keep, so it says "keeps its level". */
+export const failLine = (plus: number): string => (plus > 0 ? tf("ui.forge.fail", { n: plus }) : t("ui.forge.failZero"));
+
 /** Timeline of the forge's result effect, ms from the tap. */
 export const FORGE_FX = {
   /** The hammer lands. */
