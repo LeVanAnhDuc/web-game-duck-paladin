@@ -2,7 +2,6 @@
 
 ## Bản đồ
 
-<!-- BEGIN:auto — bảng dưới do .claude/scripts/docs-regen.sh sinh từ header của từng file. Đừng sửa tay. -->
 | File | Trả lời câu hỏi | Trạng thái | Cập nhật khi |
 | --- | --- | --- | --- |
 | [`01-product/overview.md`](01-product/overview.md) | Sản phẩm này là gì, cho ai, và **KHÔNG** làm gì? | 🔴 chưa điền | định vị đổi · thêm/bớt một Non-Goal · trần chi phí đổi |
@@ -15,11 +14,10 @@
 | [`04-state/backlog.md`](04-state/backlog.md) | Đang làm gì, tiếp theo làm gì, và đang nợ những gì? | 🔴 chưa điền | bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý … |
 | [`decisions/`](decisions/README.md) | Tại sao lại làm thế này? | 0 ADR | mỗi quyết định kỹ thuật |
 | [`../.env.example`](../.env.example) | cần biến nào để chạy được dự án này? | 🔴 chưa điền | code đọc một biến mới (process.env.X / os.getenv / os.Gete… |
-<!-- END:auto -->
 
 🔴 chưa điền · 🟡 một phần · 🟢 đủ · ⚪ chưa áp dụng
 
-Bảng trên được sinh lại từ dòng `**Trạng thái:**` trong header của từng file, ở đầu mỗi phiên và cuối mỗi phiên. **File là nguồn đúng** — muốn đổi trạng thái thì sửa header của file đó, đừng sửa bảng.
+Bảng trên chép lại dòng `**Trạng thái:**` trong header của từng file. **File là nguồn đúng** — đổi trạng thái thì sửa header của file đó trước, rồi cập nhật dòng tương ứng trong bảng.
 
 ## Quy ước ID — truy vết bằng `grep`, không bằng trí nhớ
 
@@ -33,4 +31,3 @@ Bảng trên được sinh lại từ dòng `**Trạng thái:**` trong header c�
 - ID **không tái dùng, không xoá**. Bỏ một mục thì đổi trạng thái thành `(bỏ)`, giữ số.
 - Tài liệu thiết kế của feature, commit message và test **tham chiếu ID**, không chép nội dung sang.
 - Truy vết một yêu cầu: `grep -rn "NFR-PERF-01" .`
-- Một ID được nhắc ở đâu đó mà không có trong file nguồn sẽ bị `docs-regen.sh` báo là ID mồ côi.
