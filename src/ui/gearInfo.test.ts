@@ -28,10 +28,10 @@ describe("describeGear (FR-40 popover)", () => {
     expect(g?.next).toMatch(/^\+1: \+15\.\d% máu anh hùng$/);
   });
 
-  it("the max level shows no next line, and +9 is purple", () => {
+  it("the max level shows no next line, and +9 is rose", () => {
     const g = describeGear(content, { kind: "item", defId: "kiem_dong", plus: 10 });
     expect(g?.next).toBeNull();
-    expect(g?.tier).toBe("purple");
+    expect(g?.tier).toBe("rose");
     expect(g?.maxed).toBe(true);
   });
 

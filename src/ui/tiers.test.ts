@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../art/tokens";
-import { contrastRatio, gearTier, TIER_STYLE, tierStyle, TIERS, unitTier } from "./tiers";
+import { contrastRatio, gearTier, luminance, TIER_STYLE, tierStyle, TIERS, unitTier } from "./tiers";
 
 describe("gearTier", () => {
-  it("maps +N to plain / green / blue / purple", () => {
+  it("maps +N to plain / green / blue / rose", () => {
     expect([0, 1, 2].map(gearTier)).toEqual(["plain", "plain", "plain"]);
     expect([3, 4, 5].map(gearTier)).toEqual(["green", "green", "green"]);
     expect([6, 7, 8].map(gearTier)).toEqual(["blue", "blue", "blue"]);
-    expect([9, 10, 15].map(gearTier)).toEqual(["purple", "purple", "purple"]);
+    expect([9, 10, 15].map(gearTier)).toEqual(["rose", "rose", "rose"]);
   });
 
   it("treats a negative or fractional value by its whole part", () => {
@@ -21,7 +21,7 @@ describe("unitTier", () => {
     expect([1, 5].map(unitTier)).toEqual(["plain", "plain"]);
     expect([6, 10].map(unitTier)).toEqual(["green", "green"]);
     expect([11, 15].map(unitTier)).toEqual(["blue", "blue"]);
-    expect([16, 19].map(unitTier)).toEqual(["purple", "purple"]);
+    expect([16, 19].map(unitTier)).toEqual(["rose", "rose"]);
     expect([20, 25].map(unitTier)).toEqual(["gold", "gold"]);
   });
 });
@@ -50,10 +50,23 @@ describe("TIER_STYLE", () => {
   });
 });
 
+describe("the top tier is rose, never the enemy's purple (MASTER §2)", () => {
+  const rgb = (c: number): [number, number, number] => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
+  it("rose leans red where enemy purple leans blue", () => {
+    const [r, , b] = rgb(TIER_STYLE.rose.border);
+    const [er, , eb] = rgb(TOKENS.color.dich);
+    expect(r).toBeGreaterThan(b);
+    expect(er).toBeLessThan(eb);
+  });
+  it("differs from the blue tier in lightness, not only hue (protanopia)", () => {
+    expect(Math.abs(luminance(TIER_STYLE.rose.fill) - luminance(TIER_STYLE.blue.fill))).toBeGreaterThanOrEqual(0.08);
+  });
+});
+
 describe("tierStyle", () => {
-  it("lets purple gear glow but not a purple unit", () => {
-    expect(tierStyle("purple", "gear").glow).toBe(TOKENS.color.nghe);
-    expect(tierStyle("purple", "unit").glow).toBeNull();
+  it("lets rose gear glow but not a rose unit", () => {
+    expect(tierStyle("rose", "gear").glow).toBe(TOKENS.color.nghe);
+    expect(tierStyle("rose", "unit").glow).toBeNull();
     expect(tierStyle("gold", "unit").glow).toBe(TOKENS.color.ngheHi);
   });
 });

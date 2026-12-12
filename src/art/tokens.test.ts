@@ -31,8 +31,8 @@ const EXPECTED: Record<string, string> = {
   // section 2b, tiers
   tierGreen: "#DDEBC6",
   tierBlue: "#D6E0F3",
-  tierPurple: "#E7D8F0",
-  tierPurpleEdge: "#7A4FA6",
+  tierRose: "#EFC6D6",
+  tierRoseEdge: "#B3476F",
   tierGold: "#F9E6A6",
   tierGoldEdge: "#9A6A08",
   // section 6, scroll lists

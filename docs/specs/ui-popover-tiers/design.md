@@ -18,8 +18,8 @@
 
 ## 2. Màu bậc (FR-41)
 
-`gearTier(+N)`: 0–2 thường · 3–5 xanh lá · 6–8 xanh dương · ≥9 tím + vầng vàng.
-`unitTier(cấp)`: 1–5 · 6–10 xanh lá · 11–15 xanh dương · 16–19 tím · 20 vàng + vầng.
+`gearTier(+N)`: 0–2 thường · 3–5 xanh lá · 6–8 xanh dương · ≥9 hồng sen + vầng vàng.
+`unitTier(cấp)`: 1–5 · 6–10 xanh lá · 11–15 xanh dương · 16–19 hồng sen · 20 vàng + vầng.
 Áp vào ô Doanh trại (lưới + khung chi tiết), Chuẩn bị (anh hùng, ô gắn, danh sách đồ), Cửa hàng
 (thẻ anh hùng/lính đã có theo cấp, thẻ đồ theo +N cao nhất đang có), Lò rèn (kho, đe, nguyên liệu),
 ô lính trong trận. Vòng chọn `son` thay nền vàng cũ. Token: MASTER §2b.

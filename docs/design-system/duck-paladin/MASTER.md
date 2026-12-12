@@ -58,12 +58,12 @@ mực 3 px ngoài cùng giữ nguyên. Hàm `gearTier` / `unitTier` và bảng `
 | thường | +0–2 | cấp 1–5 | `da` `#FDE2C2` | (không, chỉ viền mực) | — |
 | xanh lá | +3–5 | cấp 6–10 | `tierGreen` `#DDEBC6` | `luc-lo` `#2F6B3C` | — |
 | xanh dương | +6–8 | cấp 11–15 | `tierBlue` `#D6E0F3` | `cham-hi` `#4A63A3` | — |
-| tím | +9 trở lên | cấp 16–19 | `tierPurple` `#E7D8F0` | `tierPurpleEdge` `#7A4FA6` | đồ: `nghe` 4 px; nhân vật: không |
+| hồng sen | +9 trở lên | cấp 16–19 | `tierRose` `#EFC6D6` | `tierRoseEdge` `#B3476F` | đồ: `nghe` 4 px; nhân vật: không |
 | vàng | — | cấp 20 | `tierGold` `#F9E6A6` | `tierGoldEdge` `#9A6A08` | `nghe-hi` 4 px |
 
 - Vầng ngoài là **vòng đặc** (không blur, mục 5). Vòng chọn `son` thay vầng, để chọn luôn đọc trước.
-- Chữ `ink` trên mọi nền bậc ≥ 12:1, `go-lo` ≥ 10:1; viền trong ≥ 3:1 với nền của nó (test trong `tiers.test.ts`).
-- **Ngoại lệ luật "tím chỉ phe địch":** tím bậc là tím hoa cà nhạt `#E7D8F0` + viền `#7A4FA6`, chỉ trên ô giấy của Hub/HUD, không bao giờ trên thân lính hay chấm bản đồ, nên không lẫn với tím địch trên chiến trường.
+- Chữ `ink` trên mọi nền bậc ≥ 11:1, `go-lo` ≥ 9:1; viền trong ≥ 3:1 với nền của nó (test trong `tiers.test.ts`).
+- Bậc trên cùng là **hồng sen** (ngả đỏ: R > B), không phải tím: luật "tím chỉ phe địch" giữ nguyên. Nền hồng sen tối hơn nền xanh dương ≥ 0,08 độ sáng, nên người mù màu đỏ (protanopia) vẫn tách được hai bậc (test trong `tiers.test.ts`).
 - Ô lính ★ trong trận giữ mặt `nghe`; bậc hiện bằng viền trong và vầng.
 
 ## 3. Chữ
