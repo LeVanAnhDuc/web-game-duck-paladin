@@ -4,6 +4,7 @@ import { RIG_MANIFEST, artFacing } from "../../art/manifest";
 import { TOKENS } from "../../art/tokens";
 import type { Combatant } from "../../core/battle/state";
 import type { ContentIndex } from "../../core/types";
+import { prefersReducedMotion } from "../../platform/device";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
@@ -112,9 +113,11 @@ export class UnitView {
       this.style = "ram";
       const wall = drawWall(scene);
       this.rig.add(wall);
-      // the wall bursts up out of the ground (doi_non)
-      wall.setScale(1.1, 0.05);
-      scene.tweens.add({ targets: wall, scaleX: 1, scaleY: 1, duration: 260, ease: "Back.easeOut" });
+      // the wall bursts up out of the ground (doi_non); under reduced motion it is simply there
+      if (!prefersReducedMotion()) {
+        wall.setScale(1.1, 0.05);
+        scene.tweens.add({ targets: wall, scaleX: 1, scaleY: 1, duration: 260, ease: "Back.easeOut" });
+      }
     } else if (skel) {
       // sized like the full-body art it replaces (unitFit), see rigScale
       const key = unitTextureKey(c.unitId);
@@ -257,7 +260,8 @@ export class UnitView {
     if (this.skeletal) {
       // every hit flashes; the recoil restarts at most every RECOIL_GAP_MS (focus fire)
       this.flashAt = now;
-      if (restartsRecoil(this.recoilAt, now)) this.recoilAt = now;
+      // reduced motion keeps the flash (it marks the hit) but drops the recoil jolt
+      if (!prefersReducedMotion() && restartsRecoil(this.recoilAt, now)) this.recoilAt = now;
       return;
     }
     if (!this.body) return;
@@ -275,8 +279,12 @@ export class UnitView {
     this.hpBar.setVisible(false);
     this.scene.tweens.killTweensOf(this.lunge);
     const rig = this.skeletal;
-    if (rig) {
-      rig.flash(false);
+    // reduced motion: no fall, the unit only fades out (same timing, so nothing waits longer)
+    const reduced = prefersReducedMotion();
+    rig?.flash(false);
+    if (reduced) {
+      // nothing to set up: the fade below ends the unit where it stood
+    } else if (rig) {
       // the views map has already dropped this unit, so the death clip drives itself; it
       // starts from the pose the unit was in
       rig.beginDeath();
