@@ -27,6 +27,8 @@ export interface ShopEntry {
   shortBy?: number;
   /** Gear: copies already owned (each copy is its own piece). */
   owned?: number;
+  /** Gear: highest forge level among the owned copies, only when above +0. */
+  bestPlus?: number;
   /** Hero: the ★ units buying him also grants. */
   grants?: string[];
 }
@@ -66,16 +68,19 @@ export function shopModel(profile: Profile, c: ContentIndex): ShopModel {
       if (u.unlockPrice === undefined) return { kind: "unit", id: u.id, price, state: "locked" };
       return { kind: "unit", id: u.id, price, ...priced(gold, price) };
     });
-  const count = (kind: "skill" | "item", id: string): number =>
-    profile.gear.filter((g) => g.kind === kind && g.defId === id).length;
+  const copies = (kind: "skill" | "item", id: string): Pick<ShopEntry, "owned" | "bestPlus"> => {
+    const mine = profile.gear.filter((g) => g.kind === kind && g.defId === id);
+    const best = mine.reduce((m, g) => Math.max(m, g.plus), 0);
+    return { owned: mine.length, ...(best > 0 ? { bestPlus: best } : {}) };
+  };
   const skills: ShopEntry[] = Object.values(c.skills)
     .filter((s) => !s.signature)
-    .map((s) => ({ kind: "skill", id: s.id, price: s.price, owned: count("skill", s.id), ...priced(gold, s.price) }));
+    .map((s) => ({ kind: "skill", id: s.id, price: s.price, ...copies("skill", s.id), ...priced(gold, s.price) }));
   const items: ShopEntry[] = Object.values(c.items).map((it) => ({
     kind: "item",
     id: it.id,
     price: it.price,
-    owned: count("item", it.id),
+    ...copies("item", it.id),
     ...priced(gold, it.price),
   }));
   return { heroes, units, skills, items };

@@ -161,7 +161,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       priceRight += free.width;
     }
     if (e.owned !== undefined) {
-      const count = tf("ui.shop.ownedCount", { n: e.owned });
+      const count = e.bestPlus ? tf("ui.shop.ownedPlus", { n: e.owned, plus: e.bestPlus }) : tf("ui.shop.ownedCount", { n: e.owned });
       const style = textStyleFor(s, "body", 14, css.goLo, "700");
       const ox = compact ? priceRight + 14 : x + cardW - 12;
       const owned = s.add.text(ox, priceY, count, style).setOrigin(compact ? 0 : 1, 0.5);
