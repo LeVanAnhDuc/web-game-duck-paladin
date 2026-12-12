@@ -104,26 +104,22 @@ describe("mission progress", () => {
 });
 
 describe("holdBase", () => {
-  it("counts a round only while base hp percent >= target", () => {
+  it("one round with base hp percent >= target completes it", () => {
     const s = arena([m("holdBase", 80)]);
-    s.roundsTotal = 3;
-    s.bases.player.hp = s.bases.player.maxHp * 0.8;
-    recordRoundEnd(s);
-    expect(s.missions[0]?.progress).toBe(1);
     s.bases.player.hp = s.bases.player.maxHp * 0.79;
-    recordRoundEnd(s);
-    expect(s.missions[0]?.progress).toBe(1);
-  });
-
-  it("completes after holding through every round, once", () => {
-    const s = arena([m("holdBase", 80)]);
-    s.roundsTotal = 2;
     s.events = [];
     recordRoundEnd(s);
     expect(s.missions[0]?.done).toBe(false);
+    s.bases.player.hp = s.bases.player.maxHp * 0.8;
     recordRoundEnd(s);
     expect(s.missions[0]?.done).toBe(true);
-    expect(completes(s.events)).toHaveLength(1);
+    expect(completes(s.events)).toEqual([{ type: "missionComplete", index: 0 }]);
+  });
+
+  it("a later qualifying round adds no second event", () => {
+    const s = arena([m("holdBase", 80)]);
+    s.events = [];
+    recordRoundEnd(s);
     recordRoundEnd(s);
     expect(completes(s.events)).toHaveLength(1);
   });
@@ -134,19 +130,18 @@ describe("holdBase", () => {
     s.hero.combatantId = null;
     s.hero.respawnMs = Infinity;
     s.missions = [m("holdBase", 80)];
+    s.bases.player.hp = s.bases.player.maxHp * 0.5;
     for (let i = 0; i < 20 * 60 && s.phase === "fighting"; i++) step(s, []);
     expect(s.phase).toBe("roundPause");
-    expect(s.missions[0]?.progress).toBe(1);
-    // pause does not count again
+    expect(s.missions[0]?.done).toBe(false); // checked, but 50% < 80%
     for (let i = 0; i < Math.ceil(ROUND_PAUSE_MS / TICK_MS) - 5; i++) step(s, []);
-    expect(s.missions[0]?.progress).toBe(1);
-    // win in the final round
+    expect(s.missions[0]?.progress).toBe(0); // the pause itself does not count
+    s.bases.player.hp = s.bases.player.maxHp * 0.9;
     s.round = s.roundsTotal;
     s.phase = "fighting";
     s.bases.enemy.hp = 0;
     step(s, []);
     expect(s.phase).toBe("won");
-    expect(s.missions[0]?.progress).toBe(2);
     expect(s.missions[0]?.done).toBe(true);
   });
 });

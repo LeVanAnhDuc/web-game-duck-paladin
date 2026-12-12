@@ -45,15 +45,16 @@ export function countKills(s: BattleState): void {
 
 /**
  * Called when a round's quota completes and when the battle is won. A holdBase mission
- * (target = base hp percent) scores a round when the player base still has at least that
- * share of its hp, and completes once every round of the stage has been held.
+ * (target = base hp percent) completes at the first such moment where the player base
+ * still has at least that share of its hp. `progress` counts qualifying rounds.
  */
 export function recordRoundEnd(s: BattleState): void {
   const { hp, maxHp } = s.bases.player;
   const pct = maxHp > 0 ? (hp / maxHp) * 100 : 0;
   s.missions.forEach((m, i) => {
     if (m.kind !== "holdBase" || m.done) return;
-    if (pct >= m.target) m.progress += 1;
-    if (m.progress >= s.roundsTotal) complete(s, i);
+    if (pct < m.target) return;
+    m.progress += 1;
+    complete(s, i);
   });
 }
