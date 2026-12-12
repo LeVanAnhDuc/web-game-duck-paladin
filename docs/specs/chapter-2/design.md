@@ -17,10 +17,10 @@ thẳng, không cần bảng ánh xạ:
 | Nữ binh · Voi chiến Mê Linh | `nu_binh` · `voi_me_linh` | có |
 | Nghĩa binh Cửu Chân · Cung nỏ núi | `nghia_binh_cuu_chan` · `cung_no_nui` | có |
 | lính kích · cung nỏ · khiên lớn · kỵ binh · lâu thuyền | `han_kich` · `han_no` · `han_khien` · `han_ky` · `han_thuy` | có |
-| quan sai · hiệu úy · thái thú | `han_quansai` · `han_hieuuy` · `han_thaithu` | **chưa có** → hình giữ chỗ bằng code |
+| quan sai · hiệu úy · thái thú | `han_quansai` · `han_hieuuy` · `han_thaithu` | có (thêm sau, cùng đợt) |
 
 Danh sách lính trong thiết kế khớp đúng 4 hình lính đã vẽ, nên **không phải đổi đội hình**.
-Chưa id chương 2 nào có bảng bộ phận: các id có hình chạy hình toàn thân + rig-lite (thở,
+Chưa id chương 2 nào có bảng bộ phận: cả 16 id chạy hình toàn thân + rig-lite (thở,
 nhún khi đi, lao khi đánh). Hình PNG của Gemini nằm trên giấy kem đục và rộng ~1250 px, nên
 lúc nhập được xóa nền theo màu giấy ở viền và thu về tối đa 512 px (FR-35).
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import vi from "../i18n/vi.json";
 import { content } from "./index";
-import { ART_MANIFEST } from "../art/manifest";
+import { ART_MANIFEST, RIG_MANIFEST } from "../art/manifest";
 import { artRequestFor } from "../art/loadArt";
 import { hasIcon } from "../art/icons";
 import { heroChapter } from "../core/campaign";
@@ -15,8 +15,8 @@ const ch2Skills = ["hich_me_linh", "voi_xung_tran", "hoa_cong", "khi_the"];
 const ch2Items = ["khien_lim", "vong_ngoc"];
 const ch2Cards = ["card_hich_me_linh", "card_voi_xung_tran", "card_voi_me_linh", "card_cung_no_nui"];
 
-/** Art files shipped for chapter 2 (assets/incoming, full-body only, no part sheets yet). */
-const WITH_ART = [...ch2Heroes, ...ch2Stars, "han_kich", "han_no", "han_khien", "han_ky", "han_thuy"];
+/** Every chapter 2 character has full-body art (assets/incoming); no part sheets yet. */
+const WITH_ART = [...ch2Heroes, ...ch2Stars, ...ch2Enemies];
 
 describe("chapter 2 content (chapters-2-5 design §2)", () => {
   it("has 10 stages, the 10th a boss stage with 2 missions and drops", () => {
@@ -103,10 +103,10 @@ describe("chapter 2 content: every id is named, iconed and drawn (or falls back)
     for (const id of WITH_ART) expect(ART_MANIFEST[id]?.ext, id).toBe("png");
   });
 
-  it("falls back to the code placeholder for the characters without art (officer, elite, boss)", () => {
-    for (const id of ["han_quansai", "han_hieuuy", "han_thaithu"]) {
-      expect(ART_MANIFEST[id], id).toBeUndefined();
-      expect(artRequestFor(id).kind, id).toBe("placeholder");
+  it("has no part sheet yet, so every chapter 2 character runs on its full-body art (rig-lite)", () => {
+    for (const id of WITH_ART) {
+      expect(RIG_MANIFEST[id], id).toBeUndefined();
+      expect(artRequestFor(id).kind, id).toBe("file");
     }
   });
 });
