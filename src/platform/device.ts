@@ -1,5 +1,23 @@
+import type Phaser from "phaser";
+import { TOKENS } from "../art/tokens";
+
 export const GAME_W = 1280;
 export const GAME_H = 720;
+
+/** Smallest touch target, in game pixels, that is still `touchMin` CSS pixels at this scale. */
+export function minTouchFor(cssPerGamePx: number): number {
+  if (!Number.isFinite(cssPerGamePx) || cssPerGamePx <= 0) return TOKENS.touchMin;
+  return Math.max(TOKENS.touchMin, Math.ceil(TOKENS.touchMin / cssPerGamePx));
+}
+
+/**
+ * `minTouchFor` for a running scene. Under Scale.FIT the canvas is drawn at
+ * displaySize (CSS px) from a baseSize (game px) backing store.
+ */
+export function minTouchLogical(scene: Phaser.Scene): number {
+  const { displaySize, baseSize } = scene.scale;
+  return minTouchFor(baseSize.width > 0 ? displaySize.width / baseSize.width : 1);
+}
 
 /** True on devices whose primary pointer is a finger. */
 export function isTouch(): boolean {

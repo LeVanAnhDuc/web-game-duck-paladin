@@ -39,7 +39,10 @@ export const TOKENS = {
   color,
   css: HEX as Record<ColorKey, string>,
   font: { display: "Baloo 2", body: "Be Vietnam Pro" },
+  /** CSS-quoted family names. Phaser builds a font shorthand, so names with a digit or space must be quoted. */
+  fontCss: { display: '"Baloo 2"', body: '"Be Vietnam Pro"' },
   stroke: { main: 3, small: 2 },
   radius: { cell: 8, panel: 16, bar: 6 },
+  /** Minimum touch target in CSS pixels (not game pixels); see minTouchLogical in platform/device. */
   touchMin: 44,
 } as const;

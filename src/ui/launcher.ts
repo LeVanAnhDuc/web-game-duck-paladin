@@ -15,14 +15,17 @@ export interface ButtonSpec {
   selected?: boolean;
   enabled?: boolean;
   fontSize?: number;
+  /** Smallest hit area in game pixels, from minTouchLogical(scene). */
+  minTouch?: number;
   onClick: () => void;
 }
 
 /** One rounded, inked button. Hit area is never smaller than TOKENS.touchMin. */
 export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, s: ButtonSpec): void {
   const enabled = s.enabled !== false;
-  const w = Math.max(s.w, TOKENS.touchMin);
-  const h = Math.max(s.h, TOKENS.touchMin);
+  const floor = Math.max(TOKENS.touchMin, s.minTouch ?? 0);
+  const w = Math.max(s.w, floor);
+  const h = Math.max(s.h, floor);
   const g = scene.add.graphics();
   g.fillStyle(s.selected ? color.son : color.da, 1);
   g.fillRoundedRect(s.x - w / 2, s.y - h / 2, w, h, TOKENS.radius.cell);
@@ -37,7 +40,7 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
   const textColor = s.selected ? css.paper : css.ink;
   const label = scene.add
     .text(s.x + (s.swatch !== undefined ? 10 : 0), s.y - (s.sub ? 9 : 0), s.label, {
-      fontFamily: `"${TOKENS.font.display}"`,
+      fontFamily: TOKENS.fontCss.display,
       fontStyle: "800",
       fontSize: `${s.fontSize ?? 26}px`,
       color: textColor,
@@ -47,7 +50,7 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
   if (s.sub) {
     const sub = scene.add
       .text(s.x + (s.swatch !== undefined ? 10 : 0), s.y + 16, s.sub, {
-        fontFamily: `"${TOKENS.font.body}"`,
+        fontFamily: TOKENS.fontCss.body,
         fontStyle: "500",
         fontSize: "14px",
         color: textColor,
@@ -77,7 +80,7 @@ export function drawRowLabel(
   parent.add(
     scene.add
       .text(x, y, text, {
-        fontFamily: `"${TOKENS.font.body}"`,
+        fontFamily: TOKENS.fontCss.body,
         fontStyle: "700",
         fontSize: "18px",
         color: css.goLo,
@@ -103,7 +106,7 @@ export function drawHint(
 ): Phaser.GameObjects.Text {
   return scene.add
     .text(x, y, text, {
-      fontFamily: `"${TOKENS.font.body}"`,
+      fontFamily: TOKENS.fontCss.body,
       fontStyle: "500",
       fontSize: "16px",
       color: css.goLo,

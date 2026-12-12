@@ -45,6 +45,8 @@ describe("TOKENS", () => {
     expect(TOKENS.touchMin).toBe(44);
     expect(TOKENS.font.display).toBe("Baloo 2");
     expect(TOKENS.font.body).toBe("Be Vietnam Pro");
+    expect(TOKENS.fontCss.display).toBe('"Baloo 2"');
+    expect(TOKENS.fontCss.body).toBe('"Be Vietnam Pro"');
     expect(TOKENS.stroke).toEqual({ main: 3, small: 2 });
     expect(TOKENS.radius).toEqual({ cell: 8, panel: 16, bar: 6 });
   });

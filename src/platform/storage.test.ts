@@ -74,6 +74,25 @@ describe("loadProfile", () => {
     expect(f.data.get("duck-paladin.save.backup")).toBe(raw);
   });
 
+  it("keeps the first backup and writes a timestamped one for a different raw string", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    f.data.set("duck-paladin.save.backup", "first");
+    f.data.set("duck-paladin.save", "{bad");
+    loadProfile(content, undefined, undefined, () => 123);
+    expect(f.data.get("duck-paladin.save.backup")).toBe("first");
+    expect(f.data.get("duck-paladin.save.backup.123")).toBe("{bad");
+  });
+
+  it("does not duplicate a backup that already holds the same string", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    f.data.set("duck-paladin.save.backup", "{bad");
+    f.data.set("duck-paladin.save", "{bad");
+    loadProfile(content, undefined, undefined, () => 5);
+    expect([...f.data.keys()].sort()).toEqual(["duck-paladin.save", "duck-paladin.save.backup"]);
+  });
+
   it("returns a new profile and no backup when nothing is stored", () => {
     const f = fakeStorage();
     vi.stubGlobal("window", { localStorage: f.api });
