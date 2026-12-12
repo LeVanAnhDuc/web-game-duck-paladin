@@ -88,6 +88,10 @@ test.describe("settings", () => {
     expect(after.stages).toEqual({});
     expect(after.settings.reducedMotion).toBe("auto");
     expect(dialogs).toBe(0);
+    // the wiped save is kept under its own backup key
+    const backup = await page.evaluate((key) => JSON.parse(localStorage.getItem(`${key}.backup.reset`) ?? "null"), SAVE_KEY);
+    expect(backup?.gold).toBe(1000);
+    expect(Object.keys(backup?.stages ?? {})).toHaveLength(3);
 
     // the map is back to one open stage
     await press(page, "Bản đồ");

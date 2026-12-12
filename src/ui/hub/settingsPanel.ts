@@ -3,6 +3,7 @@ import { content } from "../../content";
 import { MOTION_PREFS, resetProfile, setReducedMotion } from "../../core/settings";
 import { t } from "../../i18n";
 import { prefersReducedMotion, setMotionPreference } from "../../platform/device";
+import { backupBeforeReset } from "../../platform/storage";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { KEY_BINDINGS, keyLabel, motionHint, nextResetStep, type ResetStep } from "../settingsModel";
@@ -114,6 +115,8 @@ export function drawSettingsPanel(ctx: HubContext, state: SettingsUiState): void
       fontSize: 22,
       onClick: () => {
         state.reset = nextResetStep(state.reset, "confirm");
+        // a mistaken reset can still be recovered by hand from `<save>.backup.reset`
+        backupBeforeReset();
         const fresh = resetProfile(content);
         setMotionPreference(fresh.settings.reducedMotion);
         ctx.commit(fresh);
