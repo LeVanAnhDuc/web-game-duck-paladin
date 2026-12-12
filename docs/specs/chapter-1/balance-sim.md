@@ -206,20 +206,20 @@ trọng số. Bộ quái là núm chỉnh riêng từng màn, tìm bằng mô ph
 theo seed trận, `hpAtkPerStage = 0.053`). Profile kỳ vọng đi theo vị trí chiến dịch (thắng mọi màn
 trước ở Thường, nhận Hai Bà Trưng khi thắng 1-10); bot vẫn chơi **Thánh Gióng**
 (`docs/specs/chapter-2/design.md` §3). Cột Level là cấp của Gióng. Gate: `pnpm test:balance`
-(`src/sim/balance/chapter2-stage-*.test.ts`), 30/30 xanh.
+(`src/sim/balance/chapter2-stage-*.test.ts`), 30/30 xanh; thêm sàn Hai Bà Trưng (`chapter2-haibatrung-*`, Thường ≥ 45% ở 2-1/2-5/2-10, 40 seed), 3/3 xanh. Bot chỉ nâng cấp và chọn thẻ cho anh hùng nó đem ra trận.
 
 | Stage | Terrain | Level | Easy | Normal | Hard | Timeouts |
 | --- | --- | --- | --- | --- | --- | --- |
 | c2s1 | village | 17 | 91% | 70% | 36% | 0 |
-| c2s2 | plain | 18 | 94% | 71% | 40% | 0 |
-| c2s3 | mountain | 19 | 88% | 64% | 28% | 0 |
-| c2s4 | river | 20 | 94% | 78% | 44% | 0 |
-| c2s5 | plain | 20 | 92% | 69% | 42% | 0 |
-| c2s6 | mountain | 20 | 90% | 77% | 44% | 0 |
+| c2s2 | plain | 18 | 93% | 70% | 40% | 0 |
+| c2s3 | mountain | 19 | 87% | 63% | 29% | 0 |
+| c2s4 | river | 20 | 93% | 78% | 45% | 0 |
+| c2s5 | plain | 20 | 92% | 67% | 41% | 0 |
+| c2s6 | mountain | 20 | 90% | 77% | 45% | 0 |
 | c2s7 | village | 20 | 87% | 70% | 46% | 0 |
-| c2s8 | river | 20 | 89% | 76% | 48% | 0 |
-| c2s9 | mountain | 20 | 90% | 71% | 44% | 0 |
-| c2s10 | plain | 20 | 87% | 61% | 36% | 0 |
+| c2s8 | river | 20 | 90% | 77% | 47% | 0 |
+| c2s9 | mountain | 20 | 90% | 72% | 45% | 0 |
+| c2s10 | plain | 20 | 87% | 62% | 36% | 0 |
 
 **Đã chỉnh:** chỉ bộ quái `POOLS` trong `src/content/chapter2/stages.ts` (dò từng id một quanh
 một đạo quân gốc). Chỉ số quái, quota, vàng và `CHAPTER_SCALING` giữ như thiết kế.
