@@ -15,6 +15,7 @@ import type { CombatStats, ContentIndex } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { modifierText } from "../cardText";
 import { skillEffectText } from "../gearInfo";
+import { abilityLine } from "../unitInfo";
 
 export type ShopKind = "hero" | "unit" | "skill" | "item";
 export type ShopState = "buy" | "owned" | "locked" | "poor";
@@ -209,10 +210,9 @@ export function entryLine(c: ContentIndex, e: Pick<ShopEntry, "kind" | "id">): s
       const u = c.units[e.id];
       if (!u) return "";
       const line = tf("ui.shop.unitLine", { role: t(`ui.shop.role.${u.unitClass}`), cost: u.cost });
-      const a = u.ability;
-      if (a?.kind === "heal") return `${line} · ${tf("ui.shop.ability.heal", { n: a.amount })}`;
-      if (a?.kind === "aura") return `${line} · ${tf("ui.shop.ability.aura", { pct: Math.round(a.pct * 100), stat: t(`ui.card.stat.${a.stat}`) })}`;
-      return line;
+      // heal, aura or shield: what a support or guard brings instead of its blows
+      const ability = abilityLine(u);
+      return ability === null ? line : `${line} · ${ability}`;
     }
     case "skill": {
       const s = c.skills[e.id];

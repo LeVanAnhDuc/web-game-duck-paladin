@@ -75,7 +75,7 @@ export class Popover {
     if (info.cost !== null) line(info.cost, "body", 14, css.chamLo, "700", 2);
     const h = y + PAD - 4;
 
-    const tier = tierStyle(info.tier, "gear");
+    const tier = tierStyle(info.tier, info.tierKind ?? "gear");
     const g = s.add.graphics();
     if (tier.glow !== null) {
       g.fillStyle(tier.glow, 1);

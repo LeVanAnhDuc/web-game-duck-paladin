@@ -162,7 +162,9 @@ describe("entryLine", () => {
     const m = shopModel(p, content);
     expect(entryLine(content, find(m.units, "cungthu"))).toContain("30");
     expect(entryLine(content, find(m.units, "thaylang"))).toContain("hồi 6 máu");
-    expect(entryLine(content, find(m.units, "trongdong"))).toContain("+15% công");
+    expect(entryLine(content, find(m.units, "trongdong"))).toContain("+12% công");
+    expect(entryLine(content, find(m.units, "trongdong"))).toContain("giảm 5% sát thương");
+    expect(entryLine(content, find(m.units, "khienmay"))).toContain("giơ khiên: giảm 50% sát thương");
     expect(entryLine(content, find(m.items, "giap_sat"))).toContain("15%");
     expect(entryLine(content, find(m.skills, "hoi_mau"))).toContain("150");
     expect(entryLine(content, find(m.heroes, "sontinh"))).toContain("Voi chín ngà");

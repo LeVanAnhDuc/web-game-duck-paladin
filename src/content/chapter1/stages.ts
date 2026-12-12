@@ -36,17 +36,36 @@ const P6 = [...P5, "an_thuchien"];
  * the 900-gold drum unlock just before it leaves the army a stage of levels behind.
  */
 const POOLS: string[][] = [
-  ["an_giao", "an_giao", "an_khien", "an_cung"],
+  ["an_giao", "an_giao", "an_giao", "an_khien", "an_cung"],
   ["an_giao", "an_cung", "an_khien"],
-  ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"],
+  P6,
   [...P5, "an_cung", "an_cung", "an_phuthuy", "an_khien"],
   [...P5, ...P5, "an_cung", "an_khien", "an_khien"],
-  [...P6, "an_cung", "an_khien"],
+  [...P6, ...P6, "an_cung", "an_khien", "an_khien"],
   ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_thuchien"],
-  P6,
+  [...P6, ...P6, ...P6, "an_cung"],
   [...P6, "an_giao", "an_cung", "an_cung", "an_cung", "an_khien", "an_phuthuy"],
   [...P6, "an_khien", "an_khien"],
 ];
+
+/**
+ * Enemy level per stage at Normal (ADR-0012): drives the monsters' stats and, from level 8,
+ * their skills. Starts at 3 so Easy (-2) still has a level to give on stage 1.
+ */
+const LEVELS = [3, 3, 5, 6, 7, 8, 9, 9, 10, 10];
+
+/**
+ * The fine dial (lần 5): the pool above three times over, plus these ids. One more an_cung
+ * (harder) or an_khien (milder) in a pool of 15-60 moves Normal by a few points, where one
+ * enemy level moves it by 15-20. Searched over seeds 1-200 (the balance gate).
+ */
+const EXTRA: string[][] = [["an_khien"], [], [], [], [], ["an_khien", "an_khien"], [], ["an_cung"], ["an_khien"], ["an_khien", "an_khien", "an_khien"]];
+
+/** A stage's pool: POOLS three times, then EXTRA. */
+const poolAt = (i: number): string[] => {
+  const base = POOLS[i] as string[];
+  return [...base, ...base, ...base, ...(EXTRA[i] as string[])];
+};
 
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 4];
@@ -75,12 +94,12 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     rounds: roundsFor(index),
     quotaPerRound: 120 + (index - 1) * 20,
     boss: isBoss,
-    enemyPool: [...(POOLS[i] as string[])],
+    enemyPool: poolAt(i),
     eliteId: "an_tinhnhue",
     ...(isBoss ? { bossId: "an_tuong" } : {}),
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
-    enemyLevel: index,
+    enemyLevel: LEVELS[i] as number,
     ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

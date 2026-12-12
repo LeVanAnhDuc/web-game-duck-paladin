@@ -1,7 +1,7 @@
 # ADR-0009 · Quái mỗi chương nhân ×1,25 trên công thức màn tính lại từ màn 1; màn được gọi theo vị trí trong chiến dịch
 
 > **Ngày:** 2026-12-12
-> **Trạng thái:** accepted
+> **Trạng thái:** superseded by ADR-0012 (phần hệ số quái: STAGE_SCALING + CHAPTER_SCALING); thứ tự chiến dịch vẫn hiệu lực
 > **Liên quan:** FR-09 · FR-31 · FR-32 · FR-33 · ADR-0004
 
 ## 1. Bối cảnh

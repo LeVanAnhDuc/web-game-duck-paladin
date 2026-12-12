@@ -7,6 +7,8 @@ import { iconImage } from "../cardPick";
 import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { favouredTerrainLabel } from "../terrainBuff";
+import { abilityLine, describeUnit, roleLine, skillState } from "../unitInfo";
+import { skillBadge } from "./enemyPanel";
 import type { HubContext } from "./panel";
 import { unitTier } from "../tiers";
 import {
@@ -162,7 +164,12 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
       .setOrigin(0.5, 1);
     layer.add(clampText(name, grid.w - 8, 1));
     kindBadge(s, layer, x + 14, y + 14, e);
-    if (!selected) {
+    const def = e.kind === "unit" ? content.units[e.id] : undefined;
+    const sk = def ? skillState(def, e.level) : null;
+    // the level skill's seal once it is unlocked (FR-47)
+    if (sk?.unlocked) skillBadge(s, layer, x + grid.w - 15, y + 15, sk.tier === 2, 11);
+    const info = def ? () => describeUnit(def, e.level) : undefined;
+    if (!selected || info) {
       tap(
         s,
         layer,
@@ -171,11 +178,14 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
         grid.w,
         grid.h,
         mt,
-        scroller.guard(() => {
-          state.selected = { kind: e.kind, id: e.id };
-          state.message = null;
-          ctx.refresh();
-        }),
+        selected
+          ? null
+          : scroller.guard(() => {
+              state.selected = { kind: e.kind, id: e.id };
+              state.message = null;
+              ctx.refresh();
+            }),
+        info,
       );
     }
   });
@@ -245,6 +255,23 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
         layer.add(s.add.text(colNext, y, `→ ${r.next}`, textStyleFor(s, "display", 20, css.lucLo)).setOrigin(1, 0.5));
       }
     });
+
+    // the level skill (FR-47): name and where it stands, then what it does at this level
+    const skill = unit ? skillState(unit, sel.level) : null;
+    if (unit && skill) {
+      const sy = rowsTop + 3.5 * rowH + 10;
+      skillBadge(s, layer, dx + 32, sy + 14, skill.tier === 2, 13);
+      const head = s.add
+        .text(dx + 54, sy, `${t("ui.unitSkill.label")}: ${skill.name} · ${skill.status}`, textStyleFor(s, "body", 16, skill.unlocked ? css.lucLo : css.goLo, "700"))
+        .setOrigin(0, 0);
+      layer.add(clampText(head, dw - 74, 1));
+      const body = s.add
+        .text(dx + 54, head.y + head.height + 2, skill.unlocked && skill.strong !== null ? `${skill.effect} → ${skill.strong}` : skill.effect, textStyleFor(s, "body", 14, css.ink, "500"))
+        .setOrigin(0, 0);
+      layer.add(clampText(body, dw - 74, 2));
+      const role = s.add.text(dx + 54, body.y + body.height + 2, abilityLine(unit) ?? roleLine(unit), textStyleFor(s, "body", 14, css.goLo, "700")).setOrigin(0, 0);
+      layer.add(clampText(role, dw - 74, 1));
+    }
 
     // price and the button
     const btnH = Math.max(60, mt);

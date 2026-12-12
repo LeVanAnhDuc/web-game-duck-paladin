@@ -16,8 +16,10 @@ export const BALANCE_GATE = process.env.BALANCE_GATE === "1";
  * docs/specs/chapter-1/balance-sim.md: since the card offers follow the battle seed (lần 4),
  * the first 50 seeds alone strayed up to 10 points from the 100-seed rate. The smoke uses 40:
  * at 20 seeds c1s4 Normal read 40% against 67% over 100, outside even a ±12 band.
+ * Since lần 5 the gate runs seeds 1..200: data tuned on 1..100 alone drifted up to 12 points
+ * on 101..200 (chapter 2 Hard), so the held-out half is part of the gate.
  */
-export const SEEDS = BALANCE_GATE ? 100 : 40;
+export const SEEDS = BALANCE_GATE ? 200 : 40;
 /** How far the smoke widens each band: it only catches gross breakage, not drift. */
 export const SMOKE_SLACK = 0.12;
 /**
@@ -30,7 +32,7 @@ export const BANDS: Record<Difficulty, [number, number]> = {
   normal: [0.6, 0.8],
   hard: [0.25, 0.5],
 };
-const TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 600_000;
 
 const bandFor = (d: Difficulty): [number, number] => {
   const [lo, hi] = BANDS[d];

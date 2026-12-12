@@ -115,9 +115,9 @@ export class HubScene extends Phaser.Scene {
   preload(): void {
     queueStageMapArt(this);
     queueCardArt(this, content);
-    // heroes for prep, every player unit for the shop and barracks portraits
-    const playerUnits = Object.values(content.units).filter((u) => u.side === "player").map((u) => u.id);
-    queueUnitArt(this, [...Object.keys(content.heroes), ...playerUnits]);
+    // heroes for prep, every player unit for the shop and barracks portraits, every monster
+    // for the prep "Quân địch" step
+    queueUnitArt(this, [...Object.keys(content.heroes), ...Object.keys(content.units)]);
   }
 
   create(): void {
@@ -133,6 +133,8 @@ export class HubScene extends Phaser.Scene {
       slot: { kind: "skill", index: 0 },
       error: null,
       gearScroll: 0,
+      view: "loadout",
+      enemyScroll: 0,
     };
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
@@ -272,6 +274,9 @@ export class HubScene extends Phaser.Scene {
         this.prep.stageOrder = index;
         this.chapter = stageByOrder(content, index)?.chapter ?? this.chapter;
         this.prep.error = null;
+        // a stage opens on its enemy roster (FR-46), the loadout is one tab away
+        this.prep.view = "enemies";
+        this.prep.enemyScroll = 0;
         this.goTab("prep");
       },
       startBattle: (data) => this.startBattle(data),

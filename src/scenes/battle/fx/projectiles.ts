@@ -44,10 +44,13 @@ export function arcPoint(x0: number, y0: number, x1: number, y1: number, apex: n
   return out;
 }
 
-/** What a unit shoots: archers (any side, any chapter) arrows, the sorcerer a smoke orb. */
+/**
+ * What a unit shoots: archers (any side, any chapter) arrows; the sorcerer, and the drummers
+ * striking from their 150 range (unit-roles design §1), a smoke orb.
+ */
 export function projectileKind(unitId: string, unitClass: UnitClass): ProjectileKind | null {
   if (unitClass === "archer") return "arrow";
-  if (unitId === "an_phuthuy") return "orb";
+  if (unitId === "an_phuthuy" || unitId === "trongdong" || unitId === "han_quansai") return "orb";
   return null;
 }
 

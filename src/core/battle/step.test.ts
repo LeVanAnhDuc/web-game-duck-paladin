@@ -8,6 +8,7 @@ import {
   MAX_ELAPSED_MS,
   TICK_MS,
 } from "../balance";
+import { enemyLevelMultiplier } from "../stats";
 import { makeConfig, testContent } from "../testFixtures";
 import type { CombatStats, UnitDef } from "../types";
 import { advance, step } from "./step";
@@ -63,7 +64,10 @@ describe("createBattle", () => {
     expect(s.round).toBe(1);
     expect(s.roundsTotal).toBe(2);
     expect(s.bases.player).toEqual({ hp: BASE_HP, maxHp: BASE_HP, x: 0 });
-    expect(s.bases.enemy).toEqual({ hp: BASE_HP, maxHp: BASE_HP, x: 1000 });
+    // Hard lifts the enemy level by 2 (ADR-0012): level 3 here, and the enemy base with it
+    expect(s.enemyLevel).toBe(1 + DIFFICULTY.hard.enemyLevelOffset);
+    const enemyHp = BASE_HP * enemyLevelMultiplier(s.enemyLevel).hpAtk;
+    expect(s.bases.enemy).toEqual({ hp: enemyHp, maxHp: enemyHp, x: 1000 });
     expect(s.energy.unit.regenPerSec).toBe(ENERGY.unitRegenPerSec);
     expect(s.energy.skill.regenPerSec).toBe(ENERGY.skillRegenPerSec);
     expect(s.energy.enemy.regenPerSec).toBeCloseTo(

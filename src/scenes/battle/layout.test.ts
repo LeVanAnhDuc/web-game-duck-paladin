@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../content";
-import type { Combatant } from "../../core/battle/state";
+import { statusDefaults, type Combatant } from "../../core/battle/state";
 import {
   GROUND_Y,
   diffUnits,
@@ -25,11 +25,7 @@ function unit(over: Partial<Combatant>): Combatant {
     unitClass: "infantry",
     atkTimerMs: 0,
     chargeReady: false,
-    shield: 0,
-    shieldMs: 0,
-    hasteMs: 0,
-    hastePct: 0,
-    stationary: false,
+    ...statusDefaults(),
     ...over,
   };
 }

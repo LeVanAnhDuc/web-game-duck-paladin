@@ -5,6 +5,7 @@ import { content } from "./index";
 import { t } from "../i18n";
 import vi from "../i18n/vi.json";
 import { ENERGY } from "../core/balance";
+import { roleOf } from "../core/levelSkills";
 import { unitPower } from "../core/stats";
 import type { Modifier, UnitDef } from "../core/types";
 
@@ -250,23 +251,26 @@ describe("chapter 1 content: sanity of numbers", () => {
 });
 
 describe("chapter 1 content: price yardstick (spec 5.6)", () => {
+  // healers, drummers and guards are paid for their heal, aura or shield, not hp * dps
+  // (unit-roles design §1): the yardstick holds among the fighters
+  const fighters = players.filter((u) => !["healer", "drummer", "guard"].includes(roleOf(u)));
   const ratio = (u: UnitDef): number => unitPower(u.stats) / u.cost;
-  const sorted = players.map(ratio).sort((a, b) => a - b);
+  const sorted = fighters.map(ratio).sort((a, b) => a - b);
   const median =
     sorted.length % 2
       ? (sorted[(sorted.length - 1) / 2] as number)
       : ((sorted[sorted.length / 2 - 1] as number) + (sorted[sorted.length / 2] as number)) / 2;
 
-  it("keeps power per cost within 20% of the median for every player unit, stars included", () => {
-    for (const u of players) {
+  it("keeps power per cost within 20% of the median for every fighting player unit, stars included", () => {
+    for (const u of fighters) {
       expect(ratio(u) / median, u.id).toBeGreaterThanOrEqual(0.8);
       expect(ratio(u) / median, u.id).toBeLessThanOrEqual(1.2);
     }
   });
 
-  it("makes pricier units stronger", () => {
-    for (const a of players) {
-      for (const b of players) {
+  it("makes pricier fighting units stronger", () => {
+    for (const a of fighters) {
+      for (const b of fighters) {
         if (a.cost > b.cost) {
           expect(unitPower(a.stats), `${a.id} vs ${b.id}`).toBeGreaterThan(unitPower(b.stats));
         }

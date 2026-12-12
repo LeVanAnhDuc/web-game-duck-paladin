@@ -44,6 +44,9 @@ test.describe("chapter 2", () => {
 
     // prep: Hai Ba Trung can be picked, and the battle starts on stage 2-1
     await press(page, "2-1");
+    // prep opens on the enemy roster (FR-46); heroes are on the loadout step
+    await waitText(page, "Cung nỏ Hán");
+    await press(page, "Trang bị");
     await waitText(page, "Hai Bà Trưng");
     await press(page, "Hai Bà Trưng");
     await press(page, "Vào trận");

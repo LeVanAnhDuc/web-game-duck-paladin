@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CHAPTER_SCALING, LEVEL, STAGE_SCALING } from "./balance";
+import { DIFFICULTY, ENEMY_LEVEL, LEVEL } from "./balance";
 import {
-  chapterMultiplier,
+  enemyLevelFor,
+  enemyLevelMultiplier,
   levelMultiplier,
   levelPrice,
   resolveStats,
-  stageMultiplier,
   sumPct,
   unitPower,
 } from "./stats";
-import type { CombatStats, Modifier, StageDef } from "./types";
+import type { CombatStats, Modifier } from "./types";
 
 const base: CombatStats = {
   hp: 100,
@@ -20,7 +20,6 @@ const base: CombatStats = {
   size: 1,
 };
 
-const stage = (index: number) => ({ index }) as StageDef;
 const matchUnits = (t: unknown) => t === "units";
 
 describe("levelMultiplier", () => {
@@ -32,34 +31,31 @@ describe("levelMultiplier", () => {
   });
 });
 
-describe("stageMultiplier", () => {
-  it("scales per stage and caps speed/size", () => {
-    expect(stageMultiplier(stage(1))).toEqual({ hpAtk: 1, speed: 1, size: 1 });
-    expect(stageMultiplier(stage(6)).hpAtk).toBeCloseTo((1 + STAGE_SCALING.hpAtkPerStage) ** 5);
-    const s = stageMultiplier(stage(20));
-    expect(s.speed).toBeCloseTo(1.2);
-    expect(s.size).toBeCloseTo(1.25);
+describe("enemyLevelMultiplier (ADR-0012)", () => {
+  it("scales hp/atk on the players' level curve, uncapped, and caps speed/size", () => {
+    expect(enemyLevelMultiplier(1)).toEqual({ hpAtk: 1, speed: 1, size: 1 });
+    expect(enemyLevelMultiplier(6).hpAtk).toBeCloseTo(levelMultiplier(6));
+    expect(enemyLevelMultiplier(20).hpAtk).toBeCloseTo(levelMultiplier(20));
+    // past the players' cap of 20 a monster keeps growing
+    expect(enemyLevelMultiplier(22).hpAtk).toBeCloseTo(1 + 21 * LEVEL.statPctPerLevel);
+    const s = enemyLevelMultiplier(20);
+    expect(s.speed).toBeCloseTo(1 + ENEMY_LEVEL.speedCap);
+    expect(s.size).toBeCloseTo(1 + ENEMY_LEVEL.sizeCap);
+    expect(enemyLevelMultiplier(0)).toEqual({ hpAtk: 1, speed: 1, size: 1 });
+  });
+
+  it("enemyLevelFor shifts the stage level by the difficulty, floored at 1", () => {
+    expect(enemyLevelFor({ enemyLevel: 10 }, "normal")).toBe(10);
+    expect(enemyLevelFor({ enemyLevel: 10 }, "easy")).toBe(10 + DIFFICULTY.easy.enemyLevelOffset);
+    expect(enemyLevelFor({ enemyLevel: 10 }, "hard")).toBe(10 + DIFFICULTY.hard.enemyLevelOffset);
+    expect(enemyLevelFor({ enemyLevel: 1 }, "easy")).toBe(1);
+    expect(enemyLevelFor({}, "normal")).toBe(1);
+    // higher up a level is a smaller step: the offset grows to 3 from level 17
+    expect(enemyLevelFor({ enemyLevel: 16 }, "hard")).toBe(18);
+    expect(enemyLevelFor({ enemyLevel: 17 }, "hard")).toBe(20);
+    expect(enemyLevelFor({ enemyLevel: 20 }, "easy")).toBe(17);
   });
 });
-
-describe("chapter scaling (ADR-0009)", () => {
-  it("multiplies enemy hp/atk by 1 + hpAtkPerChapter per chapter past the first", () => {
-    expect(CHAPTER_SCALING.hpAtkPerChapter).toBeCloseTo(0.25);
-    expect(chapterMultiplier(1)).toBe(1);
-    expect(chapterMultiplier(2)).toBeCloseTo(1.25);
-    expect(chapterMultiplier(3)).toBeCloseTo(1.25 ** 2);
-  });
-
-  it("stacks on the stage formula, which restarts at each chapter's stage 1", () => {
-    const at = (chapter: number, index: number) => stageMultiplier({ chapter, index } as StageDef);
-    expect(at(2, 1).hpAtk).toBeCloseTo(1.25);
-    expect(at(2, 6).hpAtk).toBeCloseTo(1.25 * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
-    // speed and size are the stage's alone
-    expect(at(2, 6).speed).toBeCloseTo(at(1, 6).speed);
-    expect(at(2, 6).size).toBeCloseTo(at(1, 6).size);
-  });
-});
-
 describe("levelPrice", () => {
   it("grows by LEVEL.priceGrowth per level, rounded", () => {
     expect(levelPrice(100, 1)).toBe(100);

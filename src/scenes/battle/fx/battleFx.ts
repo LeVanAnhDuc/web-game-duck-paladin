@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
-import type { BattleState, Combatant } from "../../../core/battle/state";
+import type { BattleEvent, BattleState, Combatant } from "../../../core/battle/state";
+import { UnitSkillFx } from "./unitSkillFx";
 import type { ContentIndex, SkillDef } from "../../../core/types";
 import { GROUND_Y, PX_PER_UNIT, worldX } from "../layout";
 import type { AttackStyle } from "../rig/poses";
@@ -50,7 +51,10 @@ export class BattleFx {
     this.impacts = new Impacts(this.particles, reduced);
     this.projectiles = new Projectiles(scene, DEPTH.projectiles, (p, now) => this.land(p, now));
     this.skills = new SkillFx(scene, this.particles, this.projectiles, reduced, DEPTH);
+    this.unitSkills = new UnitSkillFx(this.particles, this.projectiles, reduced);
   }
+
+  readonly unitSkills: UnitSkillFx;
 
   /** Start of a frame's unit sync: forget last frame's bookkeeping. */
   beginFrame(): void {
@@ -122,6 +126,14 @@ export class BattleFx {
     // the blow comes from the front
     this.impacts.spark(v.x + v.dir * 8, GROUND_Y - v.heightPx * 0.5, -v.dir, now);
     if (isHeavy(u, this.content)) this.impacts.dust(v.x, GROUND_Y, now);
+  }
+
+  /** A level skill fired (core `unitSkill` event): its own effect (unit-roles design §4). */
+  unitSkill(e: Extract<BattleEvent, { type: "unitSkill" }>, s: BattleState, now: number): void {
+    const owner = s.units.find((u) => u.id === e.id);
+    const side = owner?.side ?? (this.viewOf(e.id)?.dir === -1 ? "enemy" : "player");
+    const stunned = e.skill === "stun" ? s.units.find((u) => u.id === e.targets[0])?.stunMs : undefined;
+    this.unitSkills.play(e, side, (id) => this.viewOf(id), now, stunned ?? 1000);
   }
 
   skillCast(def: SkillDef, heroCoreX: number, now: number, ctx: FxContext): void {

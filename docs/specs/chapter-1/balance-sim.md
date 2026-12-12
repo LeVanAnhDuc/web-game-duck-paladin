@@ -1,26 +1,29 @@
 # Chương 1 · Mô phỏng cân bằng
 
 > **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-12 · lần 4: thẻ năng lượng/hồi chiêu (cards-wave), bot chọn thẻ theo giá trị, cân bằng lại
-> **Chạy lại:** `pnpm sim` (100 seed mỗi ô, mỗi màn chạy ở một tiến trình con, ~5 phút) · `pnpm sim 50 normal` để xem nhanh
+> **Cập nhật:** 2026-12-13 · lần 5: vai trò lính, kỹ năng cấp, cấp quái thay hệ số màn/chương (unit-roles, ADR-0012)
+> **Chạy lại:** `pnpm sim 200` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con, ~5 phút) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
 
 100 seed mỗi ô (seed 1…100), anh hùng Gióng, profile `expectedProfileAt` của từng màn.
 Cột Level là level của Gióng; lính có level riêng (bảng profile bên dưới).
 
-| Màn | Địa hình | Level | Dễ | Thường | Khó | Hết giờ |
-| --- | --- | --- | --- | --- | --- | --- |
-| c1s1 | village | 1 | 86% | 67% | 28% | 0 |
-| c1s2 | plain | 2 | 94% | 72% | 34% | 0 |
-| c1s3 | bamboo | 4 | 89% | 63% | 29% | 0 |
-| c1s4 | plain | 5 | 91% | 67% | 30% | 0 |
-| c1s5 | mountain | 5 | 89% | 71% | 38% | 0 |
-| c1s6 | river | 9 | 90% | 63% | 25% | 0 |
-| c1s7 | bamboo | 9 | 88% | 72% | 38% | 0 |
-| c1s8 | mountain | 12 | 92% | 78% | 42% | 0 |
-| c1s9 | plain | 14 | 92% | 72% | 28% | 0 |
-| c1s10 | mountain | 16 | 91% | 71% | 30% | 0 |
+| Màn | Địa hình | Cấp quái | Level | Dễ | Thường | Khó | Hết giờ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c1s1 | village | 3 | 1 | 88% | 68% | 39% | 0 |
+| c1s2 | plain | 3 | 2 | 93% | 68% | 29% | 0 |
+| c1s3 | bamboo | 5 | 4 | 95% | 73% | 34% | 0 |
+| c1s4 | plain | 6 | 5 | 94% | 65% | 33% | 0 |
+| c1s5 | mountain | 7 | 5 | 93% | 67% | 32% | 0 |
+| c1s6 | river | 8 | 9 | 90% | 66% | 33% | 0 |
+| c1s7 | bamboo | 9 | 9 | 90% | 71% | 34% | 0 |
+| c1s8 | mountain | 9 | 12 | 93% | 71% | 35% | 0 |
+| c1s9 | plain | 10 | 14 | 93% | 71% | 43% | 0 |
+| c1s10 | mountain | 10 | 16 | 90% | 73% | 47% | 0 |
+
+Lần 5 (unit-roles, sau review): **200 seed mỗi ô (seed 1…200)**, đúng cổng `pnpm test:balance`.
+Cấp quái là cấp ở Thường; Dễ −2, Khó +2, từ cấp 17 là ±3 (ADR-0012).
 
 Mục tiêu (spec §2 và buổi duyệt của product owner), ở **mọi** màn: **Dễ 85–97%**, **Thường
 60–80%**, **Khó 25–50%**. Dễ không còn là thắng chắc, Khó thắng được. Test giữ mục tiêu đó:
@@ -69,6 +72,34 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 5 · vai trò lính, kỹ năng cấp, cấp quái (unit-roles)
+
+Đổi luật (`docs/specs/unit-roles/design.md`): tầm theo vai (giáo/đội tre 70, cung 220), thầy lang
+và trống đồng đứng sau tiền tuyến (lùi theo khi tiền tuyến lùi), khiên mây không đánh mà giơ khiên,
+kỹ năng lính từ cấp 8; quái theo **cấp màn** trên đường cấp của lính thay `hpAtkPerStage` +
+`CHAPTER_SCALING`; độ khó là ±2 cấp (±3 từ cấp 17); kỹ năng quái theo cấp Thường, số đếm nội suy.
+Chỉ chỉnh dữ liệu:
+
+| Dữ liệu | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| Hệ số quái | `1,053^(màn−1)` × `1,25^(chương−1)` | `1 + 0,06 × (cấp − 1)`, cấp từng màn | ADR-0012 |
+| Chỉ số gốc quái chương 1 | như cũ | × 1,054 | chỉ đổi luật thì Thường 93–100% mọi màn: tầm 70 cho lính đánh với đánh qua đầu hàng trước |
+| Chỉ số gốc quái chương 2 | như cũ | × 0,873 (thang trung lập) | bước nhảy chương nằm ở cấp màn |
+| `enemyLevel` chương 1 | 1…10 (chưa đọc) | 3,3,5,6,7,8,9,9,10,10 | ≥ 3 để Dễ còn hạ được 2 cấp |
+| `enemyLevel` chương 2 | 11…20 (chưa đọc) | 11…20, mỗi màn +1 | review: không bậc nhảy |
+| Bộ quái | một danh sách | `POOLS` × 3 + `EXTRA` (thêm `an_cung`/`han_no` là khó hơn, `an_khien` là dễ hơn) | nút tinh: một id trong bộ 15–60 dịch vài điểm, một cấp dịch 15–20 |
+| Hồi năng lượng địch Dễ/Thường/Khó | 0,915 / 1 / 1,12 | 1 / 1 / 1,03 | độ khó do cấp gánh |
+| Kỹ năng khiên lớn Hán | — | Giáp da (không phản đòn) | phản đòn trên khiên thường làm 2-1 còn 0% |
+| Nữ binh | melee 45, công 10 | reach 70, công 8,5 | sàn Hai Bà Trưng: ở tầm 30 còn 25/0/0% |
+
+**Cổng chạy seed 1…200** (trước là 1…100): bản dò theo 1…100 lệch tới 12 điểm trên 101…200 (Khó
+chương 2 lên 53–62%). Dò lại nhắm giữa dải (Dễ ≈ 90, Thường ≈ 70, Khó ≈ 37); dải thật đo được trên
+200 seed: chương 1 Dễ 88–95 · Thường 65–73 · Khó 29–47; chương 2 Dễ 85–91 · Thường 66–74 · Khó 31–46.
+Một số ô vẫn sát mép (2-4 Dễ 85, 1-10 Khó 47): kết quả nhạy với chuỗi ngẫu nhiên tới mức hai bộ quái
+cùng tỷ lệ (một danh sách và chính nó ×3) cho Thường lệch tới 14 điểm, nên ±5 điểm là ước lượng.
+
+Sàn Hai Bà Trưng (Thường, 40 seed): 2-1 93% · 2-5 78% · 2-10 57% (sàn 45%).
 
 ### Lần 4 · thẻ năng lượng và hồi chiêu (cards-wave)
 
@@ -210,19 +241,20 @@ trước ở Thường, nhận Hai Bà Trưng khi thắng 1-10); bot vẫn chơi
 
 | Stage | Terrain | Level | Easy | Normal | Hard | Timeouts |
 | --- | --- | --- | --- | --- | --- | --- |
-| c2s1 | village | 17 | 91% | 70% | 36% | 0 |
-| c2s2 | plain | 18 | 93% | 70% | 40% | 0 |
-| c2s3 | mountain | 19 | 87% | 63% | 29% | 0 |
-| c2s4 | river | 20 | 93% | 78% | 45% | 0 |
-| c2s5 | plain | 20 | 92% | 67% | 41% | 0 |
-| c2s6 | mountain | 20 | 90% | 77% | 45% | 0 |
-| c2s7 | village | 20 | 87% | 70% | 46% | 0 |
-| c2s8 | river | 20 | 90% | 77% | 47% | 0 |
-| c2s9 | mountain | 20 | 90% | 72% | 45% | 0 |
-| c2s10 | plain | 20 | 87% | 62% | 36% | 0 |
+| c2s1 | village | 17 | 89% | 72% | 44% | 0 |
+| c2s2 | plain | 18 | 91% | 68% | 32% | 0 |
+| c2s3 | mountain | 19 | 90% | 71% | 41% | 0 |
+| c2s4 | river | 20 | 85% | 67% | 41% | 0 |
+| c2s5 | plain | 20 | 87% | 66% | 35% | 0 |
+| c2s6 | mountain | 20 | 88% | 74% | 46% | 0 |
+| c2s7 | village | 20 | 90% | 67% | 31% | 0 |
+| c2s8 | river | 20 | 88% | 67% | 34% | 0 |
+| c2s9 | mountain | 20 | 90% | 67% | 33% | 0 |
+| c2s10 | plain | 20 | 88% | 68% | 36% | 0 |
 
-**Đã chỉnh:** chỉ bộ quái `POOLS` trong `src/content/chapter2/stages.ts` (dò từng id một quanh
-một đạo quân gốc). Chỉ số quái, quota, vàng và `CHAPTER_SCALING` giữ như thiết kế.
+Lần 5 (unit-roles, sau review): 200 seed mỗi ô, cấp quái 11…20 (mỗi màn +1) thay ×1,25 mỗi chương (ADR-0012).
+**Đã chỉnh (lần 4):** chỉ bộ quái `POOLS` trong `src/content/chapter2/stages.ts` (dò từng id một quanh
+một đạo quân gốc). Từ lần 5 cấp quái thay `CHAPTER_SCALING` (xem mục Lần 5).
 
 **Bảng này chưa nói:**
 - **Gióng chạm cấp 20 từ 2-4**, lính cũng sát trần; từ giữa chương người chơi chỉ còn mạnh lên nhờ
