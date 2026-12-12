@@ -33,7 +33,8 @@ function effectName(m: Modifier): string {
   return [t(`ui.card.stat.${m.stat}`), targetName(m.target)].filter((s) => s !== "").join(" ");
 }
 
-function modifierText(m: Modifier): string {
+/** "+15% máu anh hùng": one modifier as a line (cards, shop items). */
+export function modifierText(m: Modifier): string {
   return tf("ui.card.mod", { pct: signed(m.pct), effect: effectName(m) });
 }
 

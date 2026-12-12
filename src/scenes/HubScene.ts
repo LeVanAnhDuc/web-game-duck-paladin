@@ -19,8 +19,10 @@ import {
   type HubTab,
   type Preset,
 } from "../ui/hub/hubModel";
-import { comingSoonPanel, type HubContext, type HubPanel } from "../ui/hub/panel";
+import { drawBarracksPanel, newBarracksUiState, type BarracksUiState } from "../ui/hub/barracksPanel";
+import type { HubContext, HubPanel } from "../ui/hub/panel";
 import { drawPrepPanel, type PrepState } from "../ui/hub/prepPanel";
+import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
 
@@ -42,12 +44,6 @@ export interface HubStartData {
 /** The tabs with a button in the top bar, in order. `prep` opens from the map instead. */
 const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks"];
 
-/** One panel per tab button. Task 10 swaps the shop and barracks placeholders. */
-const PANELS: Record<Exclude<HubTab, "prep">, HubPanel> = {
-  map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
-  shop: comingSoonPanel,
-  barracks: comingSoonPanel,
-};
 
 /**
  * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại tabs over one
@@ -58,6 +54,14 @@ export class HubScene extends Phaser.Scene {
   private saved!: Profile;
   private tab: HubTab = "map";
   private prep!: PrepState;
+  private shop: ShopUiState = newShopUiState();
+  private barracks: BarracksUiState = newBarracksUiState();
+  /** One panel per tab button; shop and barracks keep their UI state on the scene. */
+  private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
+    map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
+    shop: (ctx) => drawShopPanel(ctx, this.shop),
+    barracks: (ctx) => drawBarracksPanel(ctx, this.barracks),
+  };
   private layer?: Phaser.GameObjects.Container;
   private pending = false;
 
@@ -69,12 +73,16 @@ export class HubScene extends Phaser.Scene {
     this.tab = data?.tab ?? "map";
     this.layer = undefined;
     this.pending = false;
+    this.shop = newShopUiState();
+    this.barracks = newBarracksUiState();
   }
 
   preload(): void {
     queueStageMapArt(this);
     queueCardArt(this, content);
-    queueUnitArt(this, Object.keys(content.heroes));
+    // heroes for prep, every player unit for the shop and barracks portraits
+    const playerUnits = Object.values(content.units).filter((u) => u.side === "player").map((u) => u.id);
+    queueUnitArt(this, [...Object.keys(content.heroes), ...playerUnits]);
   }
 
   create(): void {
@@ -88,6 +96,7 @@ export class HubScene extends Phaser.Scene {
       difficulty: difficulty && DIFFICULTIES.includes(difficulty) ? difficulty : "normal",
       slot: { kind: "skill", index: 0 },
       error: null,
+      gearPage: 0,
     };
     this.render();
 
@@ -122,6 +131,8 @@ export class HubScene extends Phaser.Scene {
   private goTab(tab: HubTab): void {
     this.tab = tab;
     this.prep.error = null;
+    this.shop.message = null;
+    this.barracks.message = null;
     this.refresh();
   }
 
@@ -176,7 +187,7 @@ export class HubScene extends Phaser.Scene {
       const profile = presetProfile(this.preset, this.saved, content, this.prep.stageIndex);
       drawPrepPanel(ctx, this.prep, profile, this.preset !== "save");
     } else {
-      PANELS[this.tab](ctx);
+      this.panels[this.tab](ctx);
     }
   }
 

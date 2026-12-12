@@ -31,6 +31,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Chạy design-bootstrap → MASTER.md | FR-15 | cao | phải có trước mọi UI |
 | Viết và làm kế hoạch 2 (màn hình trận đánh) | FR-01…FR-17 | cao | lõi đã xong, chưa chơi được |
 | Giai đoạn 2 hình: bộ hướng dẫn vẽ cho AI/họa sĩ | FR-15 · ADR-0002 | trung bình | sau khi chương 1 chơi được |
+| Lò rèn cường hóa +0…+10 (màn hình cho `src/core/forge.ts`) | FR-21 | trung bình | sau buổi chơi thử: Cửa hàng + Doanh trại đã có ở kế hoạch 2, cửa hàng chỉ bán món +0 |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
 ## Nợ kỹ thuật — cố ý làm tạm

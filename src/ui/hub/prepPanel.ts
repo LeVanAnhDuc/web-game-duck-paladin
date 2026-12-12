@@ -1,4 +1,3 @@
-import type Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Profile } from "../../core/profile";
@@ -9,9 +8,11 @@ import { paperPlate, textStyle } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
+import { paginate } from "./shopModel";
 import { DIFFICULTY_COLOR } from "./stageMap";
+import { cellPlate, drawPager, tap } from "./widgets";
 
-const { color, css, stroke, radius } = TOKENS;
+const { color, css } = TOKENS;
 
 export type SlotRef = { kind: "skill" | "item"; index: number };
 
@@ -24,6 +25,8 @@ export interface PrepState {
   slot: SlotRef;
   /** The last refused equip, already translated; cleared by the next change. */
   error: string | null;
+  /** Page of the owned gear list (clamped on draw). */
+  gearPage: number;
 }
 
 const CELL = 88;
@@ -32,33 +35,6 @@ const GEAR_CELL = 92;
 const GEAR_GAP = 10;
 const GEAR_COLS = 4;
 const GEAR_ROWS = 3;
-
-function cellPlate(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  fill: number,
-  ring: number | null,
-): void {
-  if (ring !== null) {
-    g.fillStyle(ring, 1);
-    g.fillRoundedRect(x - 5, y - 5, w + 10, h + 10, radius.cell + 3);
-  }
-  g.fillStyle(color.ink, 1);
-  g.fillRoundedRect(x, y + 3, w, h, radius.cell);
-  g.fillStyle(fill, 1);
-  g.fillRoundedRect(x, y, w, h, radius.cell);
-  g.lineStyle(stroke.main, color.ink, 1);
-  g.strokeRoundedRect(x, y, w, h, radius.cell);
-}
-
-function tap(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number, mt: number, onTap: () => void): void {
-  const zone = s.add.zone(x + w / 2, y + h / 2, Math.max(w, mt), Math.max(h, mt)).setInteractive({ useHandCursor: true });
-  zone.on("pointerup", onTap);
-  layer.add(zone);
-}
 
 /**
  * The battle prep panel: owned heroes, the hero's ★ skill plus 3 skill and 2 item slots,
@@ -144,6 +120,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     layer.add(s.add.text(x + CELL / 2, y + CELL + 14, tf("ui.prep.slotN", { n: slot.index + 1 }), textStyle("body", 13, css.goLo, "700")).setOrigin(0.5));
     if (!readonly && !selected) {
       tap(s, layer, x, y, CELL, CELL, mt, () => {
+        if (state.slot.kind !== kind) state.gearPage = 0;
         state.slot = { kind, index: slot.index };
         state.error = null;
         ctx.refresh();
@@ -214,8 +191,14 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
           .setOrigin(0, 0),
       );
     }
-    const shown = list.slice(0, GEAR_COLS * GEAR_ROWS);
-    shown.forEach((o, i) => {
+    const paged = paginate(list, state.gearPage, GEAR_COLS * GEAR_ROWS);
+    state.gearPage = paged.page;
+    // the pager sits in the header row: below the grid the start button needs the room
+    drawPager(ctx, area.x + area.w - 28, area.y + 16 + headH / 2, paged.page, paged.pages, (page) => {
+      state.gearPage = page;
+      ctx.refresh();
+    });
+    paged.items.forEach((o, i) => {
       const x = colC + (i % GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
       const y = y0 + 24 + Math.floor(i / GEAR_COLS) * (GEAR_CELL + GEAR_GAP);
       const here = o.equippedBy === model.heroId;
@@ -244,13 +227,6 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       // tapping the gear that already fills the selected slot takes it off again
       tap(s, layer, x, y, GEAR_CELL, GEAR_CELL, mt, () => equip(inSelected ? null : o.gear.uid));
     });
-    if (list.length > shown.length) {
-      layer.add(
-        s.add
-          .text(colC + GEAR_COLS * (GEAR_CELL + GEAR_GAP) - GEAR_GAP, y0 + 24 + GEAR_ROWS * (GEAR_CELL + GEAR_GAP), tf("ui.prep.more", { n: list.length - shown.length }), textStyle("body", 14, css.goLo, "700"))
-          .setOrigin(1, 0),
-      );
-    }
     if (list.length > 0 && !state.error) {
       layer.add(s.add.text(colB, errorY, t("ui.prep.pickSlot"), textStyle("body", 15, css.goLo, "500")).setOrigin(0, 0.5));
     }

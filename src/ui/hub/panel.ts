@@ -38,7 +38,7 @@ export interface HubContext {
   startBattle(data: BattleStartData): void;
 }
 
-/** Draws one tab into the context's layer. Task 10 registers shop and barracks here. */
+/** Draws one tab into the context's layer (HubScene's `panels` table). */
 export type HubPanel = (ctx: HubContext) => void;
 
 /** Placeholder for a tab that is not built yet. */
