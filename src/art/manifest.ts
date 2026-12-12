@@ -10,8 +10,21 @@ export interface ArtEntry {
   facing: Facing;
 }
 
-/** Only ids that have a file. Everything else falls back to a code placeholder. */
-export const ART_MANIFEST: Record<string, ArtEntry> = GENERATED_ART;
+const pick = (groups: readonly string[]): Record<string, ArtEntry> =>
+  Object.fromEntries(
+    Object.entries(GENERATED_ART)
+      .filter(([, e]) => groups.includes(e.group))
+      .map(([id, e]) => [id, { file: e.file, ext: e.ext, facing: e.facing }]),
+  );
+
+/** Characters (content ids) that have a file. Everything else falls back to a code placeholder. */
+export const ART_MANIFEST: Record<string, ArtEntry> = pick(["heroes", "units", "enemies"]);
+
+/**
+ * Scenery that has a file: bases (`base_player`, `base_enemy`) and far backgrounds
+ * (`<terrain>_far`). A missing id means the scene draws it in code.
+ */
+export const SCENERY_ART: Record<string, ArtEntry> = pick(["bases", "backgrounds"]);
 
 /** Which way the art faces as drawn. Without a file: players face right, enemies left. */
 export function artFacing(id: string): Facing {

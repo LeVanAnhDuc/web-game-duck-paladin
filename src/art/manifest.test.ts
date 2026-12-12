@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
-import { ART_MANIFEST, artFacing } from "./manifest";
+import { ART_MANIFEST, SCENERY_ART, artFacing } from "./manifest";
+import { BASE_IDS, FAR_IDS } from "./importPlan";
 import { artRequestFor, queueUnitArt } from "./loadArt";
 import { placeholderSvg } from "./placeholder";
 import type Phaser from "phaser";
@@ -52,15 +53,28 @@ describe("ART_MANIFEST", () => {
   });
 });
 
+describe("SCENERY_ART", () => {
+  it("only holds allow-listed base and far-background ids, never content ids", () => {
+    for (const [id, e] of Object.entries(SCENERY_ART)) {
+      expect(contentIds.has(id), id).toBe(false);
+      expect([...BASE_IDS, ...FAR_IDS], id).toContain(id);
+      expect(e.file, id).toMatch(/^art\/(bases|backgrounds)\/[a-z_]+\.(svg|png)$/);
+    }
+  });
+
+  it("keeps scenery out of the character manifest", () => {
+    for (const id of [...BASE_IDS, ...FAR_IDS]) expect(ART_MANIFEST[id], id).toBeUndefined();
+  });
+});
+
 describe("placeholder url", () => {
+  // every content id has a file by now, so an id outside content stands in for missing art
   it("round-trips through base64 back to the svg", () => {
-    const req = artRequestFor("an_cung");
+    const req = artRequestFor("nope");
     expect(req.kind).toBe("placeholder");
     const b64 = req.url.split(";base64,").pop() as string;
     const svg = decodeURIComponent(escape(atob(b64)));
-    const unit = content.units["an_cung"];
-    expect(unit).toBeDefined();
-    expect(svg).toBe(placeholderSvg("an_cung", unit!.side, unit!.unitClass));
+    expect(svg).toBe(placeholderSvg("nope", "player", "infantry"));
   });
 });
 
@@ -79,11 +93,11 @@ describe("queueUnitArt", () => {
 
   it("loads files from the manifest and placeholders for the rest, once per id", () => {
     const { scene, calls } = fakeScene();
-    queueUnitArt(scene, ["danbinh", "an_cung", "danbinh"]);
+    queueUnitArt(scene, ["danbinh", "nope", "danbinh"]);
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({ fn: "svg", key: "unit:danbinh", cfg: { width: 256, height: 256 } });
     expect(calls[0]?.url).toMatch(/art\/units\/danbinh\.svg$/);
-    expect(calls[1]).toMatchObject({ fn: "svg", key: "unit:an_cung" });
+    expect(calls[1]).toMatchObject({ fn: "svg", key: "unit:nope" });
     expect(calls[1]?.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
   });
 

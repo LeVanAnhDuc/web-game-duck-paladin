@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { manifestFromFiles, planImport, staleFiles } from "./importPlan";
+import { manifestFromFiles, planImport, shouldStripBackground, staleFiles } from "./importPlan";
 
 const IDS = ["giong", "danbinh", "an_giao"];
 
@@ -35,6 +35,55 @@ describe("planImport", () => {
   it("accepts windows separators", () => {
     const plan = planImport(["units\\danbinh_full.svg"], IDS);
     expect(plan.entries[0]?.dest).toBe("units/danbinh.svg");
+  });
+});
+
+describe("scenery groups", () => {
+  it("imports bases and far backgrounds from the allow-list, not from content", () => {
+    const plan = planImport(
+      ["bases/base_player_full.svg", "bases/base_enemy_full.svg", "backgrounds/village_far.svg"],
+      IDS,
+    );
+    expect(plan.skipped).toEqual([]);
+    expect(plan.entries).toEqual([
+      { id: "base_player", group: "bases", ext: "svg", source: "bases/base_player_full.svg", dest: "bases/base_player.svg", facing: "right" },
+      { id: "base_enemy", group: "bases", ext: "svg", source: "bases/base_enemy_full.svg", dest: "bases/base_enemy.svg", facing: "left" },
+      { id: "village_far", group: "backgrounds", ext: "svg", source: "backgrounds/village_far.svg", dest: "backgrounds/village_far.svg", facing: "right" },
+    ]);
+  });
+
+  it("skips scenery ids outside the allow-list and content ids in scenery groups", () => {
+    const plan = planImport(
+      ["bases/base_castle_full.svg", "backgrounds/moon_far.svg", "bases/danbinh_full.svg", "units/base_player_full.svg"],
+      IDS,
+    );
+    expect(plan.entries).toEqual([]);
+    expect(plan.skipped.map((s) => s.source)).toEqual([
+      "bases/base_castle_full.svg",
+      "backgrounds/moon_far.svg",
+      "bases/danbinh_full.svg",
+      "units/base_player_full.svg",
+    ]);
+  });
+
+  it("ignores background files without the _far suffix", () => {
+    expect(planImport(["backgrounds/village.svg", "backgrounds/village_far_full.svg"], IDS)).toEqual({
+      entries: [],
+      skipped: [],
+    });
+  });
+
+  it("strips the paper background of everything but backgrounds", () => {
+    expect(shouldStripBackground("units")).toBe(true);
+    expect(shouldStripBackground("bases")).toBe(true);
+    expect(shouldStripBackground("backgrounds")).toBe(false);
+  });
+
+  it("keeps present scenery files in the manifest and reports their stale extension", () => {
+    const entries = manifestFromFiles(["bases/base_enemy.svg", "backgrounds/plain_far.svg", "backgrounds/x.svg"], IDS);
+    expect(entries.map((e) => e.id).sort()).toEqual(["base_enemy", "plain_far"]);
+    const imported = planImport(["backgrounds/plain_far.png"], IDS).entries;
+    expect(staleFiles(["backgrounds/plain_far.svg"], imported)).toEqual(["backgrounds/plain_far.svg"]);
   });
 });
 
