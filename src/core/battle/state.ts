@@ -1,0 +1,198 @@
+import { BARRIER_OFFSET, BASE_HP, DIFFICULTY, ENERGY } from "../balance";
+import { createPool, type EnergyPool } from "../energy";
+import { createRng, type Rng } from "../rng";
+import { stageMultiplier, sumPct } from "../stats";
+import type {
+  CombatStats,
+  ContentIndex,
+  Difficulty,
+  HeroDef,
+  ModTarget,
+  Modifier,
+  SkillDef,
+  SpecialBonus,
+  StageDef,
+  UnitAbility,
+  UnitClass,
+  UnitDef,
+} from "../types";
+
+export type Side = "player" | "enemy";
+
+export interface Combatant {
+  id: number;
+  side: Side;
+  unitId: string;
+  x: number;
+  hp: number;
+  maxHp: number;
+  stats: CombatStats;
+  unitClass: UnitClass;
+  atkTimerMs: number;
+  ability?: UnitAbility;
+  /** true until the first hit of a unit with a `charge` ability lands */
+  chargeReady: boolean;
+  isHero?: boolean;
+}
+
+export interface BaseState {
+  hp: number;
+  maxHp: number;
+  x: number;
+}
+
+export type BattlePhase = "fighting" | "roundPause" | "won" | "lost";
+
+export interface RosterEntry {
+  def: UnitDef;
+  level: number;
+}
+
+export interface BattleConfig {
+  content: ContentIndex;
+  stage: StageDef;
+  difficulty: Difficulty;
+  hero: { def: HeroDef; level: number };
+  roster: RosterEntry[];
+  skills: { signature: SkillDef; slots: ({ def: SkillDef; plus: number } | null)[] };
+  mods: Modifier[];
+  specials: SpecialBonus[];
+  seed: number;
+}
+
+export type Command =
+  | { type: "move"; dir: -1 | 0 | 1 }
+  | { type: "summon"; rosterIndex: number }
+  | { type: "cast"; slot: 0 | 1 | 2 | "sig" };
+
+export type BattleEvent =
+  | { type: "spawned"; id: number; side: Side; unitId: string }
+  | { type: "died"; id: number; side: Side; unitId: string }
+  | { type: "baseHit"; side: Side }
+  | { type: "roundStarted"; round: number }
+  | { type: "barrierDown" }
+  | { type: "skillCast"; skillId: string; x: number }
+  | { type: "missionComplete"; index: number }
+  | { type: "heroDied" }
+  | { type: "heroRespawned" }
+  | { type: "ended"; result: "won" | "lost" };
+
+export interface BattleState {
+  cfg: BattleConfig;
+  rng: Rng;
+  nowMs: number;
+  phase: BattlePhase;
+  phaseTimerMs: number;
+  round: number;
+  roundsTotal: number;
+  barrierUp: boolean;
+  nextId: number;
+  units: Combatant[];
+  bases: { player: BaseState; enemy: BaseState };
+  energy: { unit: EnergyPool; skill: EnergyPool; enemy: EnergyPool };
+  cooldowns: { units: number[]; skills: Record<string, number> };
+  events: BattleEvent[];
+  /** time handed to `advance` that has not yet filled a whole tick */
+  accMs: number;
+  /** commands from an `advance` call that ran zero steps; applied by the next step */
+  pendingCommands: Command[];
+}
+
+/** Modifier target matcher for a unit: 'units', its class, or its id. */
+export function unitMatch(def: { id: string; unitClass: UnitClass }): (t: ModTarget) => boolean {
+  return (t) => {
+    if (t === "units") return true;
+    if (typeof t !== "object") return false;
+    if ("unitClass" in t) return t.unitClass === def.unitClass;
+    if ("unitId" in t) return t.unitId === def.id;
+    return false;
+  };
+}
+
+export const heroMatch = (t: ModTarget): boolean => t === "hero";
+const economyMatch = (t: ModTarget): boolean => t === "economy";
+const baseMatch = (t: ModTarget): boolean => t === "base";
+
+/** Enemy stats: def stats scaled by the stage multipliers (enemies have no level or mods). */
+export function enemyStats(def: UnitDef, stage: StageDef): CombatStats {
+  const m = stageMultiplier(stage);
+  return {
+    ...def.stats,
+    hp: def.stats.hp * m.hpAtk,
+    atk: def.stats.atk * m.hpAtk,
+    speed: def.stats.speed * m.speed,
+    size: def.stats.size * m.size,
+  };
+}
+
+/** The barrier stands BARRIER_OFFSET in front of the enemy base. */
+export function barrierX(s: BattleState): number {
+  return s.bases.enemy.x - BARRIER_OFFSET;
+}
+
+/** Puts a combatant on the field at x with full hp and emits `spawned`. */
+export function addCombatant(
+  s: BattleState,
+  side: Side,
+  def: UnitDef,
+  stats: CombatStats,
+  x: number,
+): Combatant {
+  const c: Combatant = {
+    id: s.nextId++,
+    side,
+    unitId: def.id,
+    x,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    stats,
+    unitClass: def.unitClass,
+    atkTimerMs: 0,
+    chargeReady: def.ability?.kind === "charge",
+  };
+  if (def.ability) c.ability = def.ability;
+  s.units.push(c);
+  s.events.push({ type: "spawned", id: c.id, side, unitId: def.id });
+  return c;
+}
+
+export function createBattle(cfg: BattleConfig): BattleState {
+  const rng = createRng(cfg.seed);
+  const { stage, mods } = cfg;
+  const playerBaseHp = BASE_HP * (1 + sumPct(mods, "baseHp", baseMatch));
+  const enemyBaseHp = BASE_HP * stageMultiplier(stage).hpAtk;
+  return {
+    cfg,
+    rng,
+    nowMs: 0,
+    phase: "fighting",
+    phaseTimerMs: 0,
+    round: 1,
+    roundsTotal: rng.int(stage.rounds[0], stage.rounds[1]),
+    barrierUp: true,
+    nextId: 1,
+    units: [],
+    bases: {
+      player: { hp: playerBaseHp, maxHp: playerBaseHp, x: 0 },
+      enemy: { hp: enemyBaseHp, maxHp: enemyBaseHp, x: stage.length },
+    },
+    energy: {
+      unit: createPool(
+        ENERGY.unitMax,
+        ENERGY.unitRegenPerSec * (1 + sumPct(mods, "unitEnergyRegen", economyMatch)),
+      ),
+      skill: createPool(
+        ENERGY.skillMax,
+        ENERGY.skillRegenPerSec * (1 + sumPct(mods, "skillEnergyRegen", economyMatch)),
+      ),
+      enemy: createPool(
+        ENERGY.enemyMax,
+        ENERGY.enemyRegenPerSec * DIFFICULTY[cfg.difficulty].enemyRegen,
+      ),
+    },
+    cooldowns: { units: cfg.roster.map(() => 0), skills: {} },
+    events: [],
+    accMs: 0,
+    pendingCommands: [],
+  };
+}

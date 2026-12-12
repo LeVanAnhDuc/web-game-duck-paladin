@@ -1,0 +1,88 @@
+import { MAX_ELAPSED_MS, TICK_MS } from "../balance";
+import { tickPool, trySpend } from "../energy";
+import { resolveStats } from "../stats";
+import { countdown, updateField } from "./combat";
+import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
+
+function summon(s: BattleState, rosterIndex: number): void {
+  const entry = s.cfg.roster[rosterIndex];
+  if (!entry || (s.cooldowns.units[rosterIndex] ?? 0) > 0) return;
+  if (!trySpend(s.energy.unit, entry.def.cost)) return;
+  const { hero, stage, mods } = s.cfg;
+  const stats = resolveStats(entry.def.stats, {
+    level: entry.level,
+    buffed: entry.def.heroId === hero.def.id && hero.def.affinity === stage.terrain,
+    mods,
+    match: unitMatch(entry.def),
+  });
+  addCombatant(s, "player", entry.def, stats, s.bases.player.x);
+  s.cooldowns.units[rosterIndex] = entry.def.cooldownMs;
+}
+
+function applyCommand(s: BattleState, c: Command): void {
+  switch (c.type) {
+    case "summon":
+      summon(s, c.rosterIndex);
+      return;
+    case "move": // hero: Task 5
+    case "cast": // skills: Task 7
+      return;
+  }
+}
+
+const isOver = (s: BattleState): boolean => s.phase === "won" || s.phase === "lost";
+
+function checkEnd(s: BattleState): void {
+  // a simultaneous double knockout counts as a loss
+  const result = s.bases.player.hp <= 0 ? "lost" : s.bases.enemy.hp <= 0 ? "won" : null;
+  if (!result) return;
+  s.phase = result;
+  s.events.push({ type: "ended", result });
+}
+
+/**
+ * Advances the battle by exactly one TICK_MS. Once the battle has ended it changes
+ * nothing except emptying `events`, so `ended` is reported exactly once.
+ */
+export function step(s: BattleState, commands: readonly Command[]): void {
+  s.events = [];
+  if (isOver(s)) return;
+  s.nowMs += TICK_MS;
+
+  tickPool(s.energy.unit, TICK_MS);
+  tickPool(s.energy.skill, TICK_MS);
+  tickPool(s.energy.enemy, TICK_MS);
+  s.cooldowns.units = s.cooldowns.units.map((ms) => countdown(ms, TICK_MS));
+
+  const queued = s.pendingCommands;
+  s.pendingCommands = [];
+  for (const c of [...queued, ...commands]) applyCommand(s, c);
+
+  updateField(s, TICK_MS);
+  checkEnd(s);
+}
+
+/**
+ * Runs as many whole ticks as the elapsed time covers, clamped to MAX_ELAPSED_MS per
+ * call; the remainder carries over. Commands go to the first sub-step (or wait for the
+ * next step if none runs). `s.events` ends up holding the events of every sub-step.
+ */
+export function advance(s: BattleState, elapsedMs: number, commands: readonly Command[]): void {
+  if (isOver(s)) {
+    s.events = [];
+    return;
+  }
+  s.accMs = Math.min(MAX_ELAPSED_MS, s.accMs + Math.max(0, elapsedMs));
+  const all: BattleEvent[] = [];
+  let pending: readonly Command[] = commands;
+  let ran = false;
+  while (s.accMs >= TICK_MS && !isOver(s)) {
+    s.accMs -= TICK_MS;
+    step(s, pending);
+    pending = [];
+    ran = true;
+    all.push(...s.events);
+  }
+  if (!ran) s.pendingCommands.push(...commands);
+  s.events = all;
+}

@@ -30,6 +30,8 @@ export const ROUND_PAUSE_MS = 3000;
 export const TICK_MS = 1000 / 60;
 export const MAX_ELAPSED_MS = 250;
 export const BARRIER_OFFSET = 60;
+/** base max hp before modifiers; the enemy base also scales with the stage hp/atk multiplier */
+export const BASE_HP = 1000;
 
 export const ENERGY = {
   unitMax: 100,
