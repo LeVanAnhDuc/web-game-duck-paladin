@@ -108,10 +108,14 @@ describe("chapter 2 content: every id is named, iconed and drawn (or falls back)
     for (const id of WITH_ART) expect(ART_MANIFEST[id]?.ext, id).toBe("png");
   });
 
-  it("has no part sheet yet, so every chapter 2 character runs on its full-body art (rig-lite)", () => {
+  // riders (the two heroes on elephants, the Han horseman) wait for a rider template; the
+  // war elephant's sheet sliced into a broken quadruped and is held back (backlog)
+  const RIG_LITE = ["haibatrung", "batrieu", "han_ky", "voi_me_linh"];
+
+  it("rigs every chapter 2 character from its part sheet except the riders and the war elephant", () => {
     for (const id of WITH_ART) {
-      expect(RIG_MANIFEST[id], id).toBeUndefined();
       expect(artRequestFor(id).kind, id).toBe("file");
+      expect(RIG_MANIFEST[id] !== undefined, id).toBe(!RIG_LITE.includes(id));
     }
   });
 });
