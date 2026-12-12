@@ -1,5 +1,5 @@
-import { CHAPTER_SCALING, LEVEL, STAGE_SCALING, TERRAIN_BUFF_PCT } from "./balance";
-import type { CombatStats, ModTarget, Modifier, StageDef, StatKey } from "./types";
+import { DIFFICULTY, ENEMY_LEVEL, LEVEL, TERRAIN_BUFF_PCT } from "./balance";
+import type { CombatStats, Difficulty, ModTarget, Modifier, StageDef, StatKey } from "./types";
 
 const clampLevel = (level: number): number =>
   Math.min(LEVEL.max, Math.max(LEVEL.min, level));
@@ -8,17 +8,24 @@ export function levelMultiplier(level: number): number {
   return 1 + (clampLevel(level) - 1) * LEVEL.statPctPerLevel;
 }
 
-/** Chapter part of the enemy hp/atk multiplier: 1 in chapter 1, ×(1 + hpAtkPerChapter) per later chapter. */
-export function chapterMultiplier(chapter: number): number {
-  return (1 + CHAPTER_SCALING.hpAtkPerChapter) ** Math.max(0, Math.floor(chapter) - 1);
+/**
+ * The enemies' level on a stage at a difficulty (ADR-0012): the stage's `enemyLevel` (1 when
+ * absent) shifted by the difficulty's offset, never below ENEMY_LEVEL.min.
+ */
+export function enemyLevelFor(stage: Pick<StageDef, "enemyLevel">, d: Difficulty): number {
+  return Math.max(ENEMY_LEVEL.min, Math.floor(stage.enemyLevel ?? 1) + DIFFICULTY[d].enemyLevelOffset);
 }
 
-export function stageMultiplier(stage: StageDef): { hpAtk: number; speed: number; size: number } {
-  const n = Math.max(0, stage.index - 1);
+/**
+ * Enemy stat multipliers at an enemy level (ADR-0012). hp/atk: the players' own level curve
+ * without its cap at 20, so a level 12 monster is scaled exactly like a level 12 unit.
+ */
+export function enemyLevelMultiplier(level: number): { hpAtk: number; speed: number; size: number } {
+  const n = Math.max(0, Math.floor(level) - ENEMY_LEVEL.min);
   return {
-    hpAtk: (1 + STAGE_SCALING.hpAtkPerStage) ** n * chapterMultiplier(stage.chapter ?? 1),
-    speed: 1 + Math.min(STAGE_SCALING.speedCap, n * STAGE_SCALING.speedPerStage),
-    size: 1 + Math.min(STAGE_SCALING.sizeCap, n * STAGE_SCALING.sizePerStage),
+    hpAtk: 1 + n * LEVEL.statPctPerLevel,
+    speed: 1 + Math.min(ENEMY_LEVEL.speedCap, n * ENEMY_LEVEL.speedPerLevel),
+    size: 1 + Math.min(ENEMY_LEVEL.sizeCap, n * ENEMY_LEVEL.sizePerLevel),
   };
 }
 

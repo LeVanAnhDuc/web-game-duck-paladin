@@ -18,10 +18,57 @@ export interface CombatStats {
 }
 
 export type UnitAbility =
+  /** heals `amount` × the unit's level multiplier on the weakest hurt ally within `radius` */
   | { kind: "heal"; amount: number; radius: number }
-  | { kind: "aura"; stat: "atk" | "speed"; pct: number; radius: number }
+  /**
+   * allies within `radius` get +`pct` of `stat`, and +`defPct` damage reduction; both grow by
+   * `perLevel` for every level of the source above 1 (unit-roles design §1)
+   */
+  | { kind: "aura"; stat: "atk" | "speed"; pct: number; radius: number; defPct?: number; perLevel?: number }
   | { kind: "splash"; radius: number }
   | { kind: "charge"; bonusPct: number };
+
+/**
+ * How a unit fights (unit-roles design §1). `healer` and `drummer` are supports: they never
+ * walk past the frontmost own melee / reach / guard unit. A `guard` has no attack: with a
+ * foe in range it raises its shield (`UnitDef.block`).
+ */
+export type UnitRole = "melee" | "reach" | "ranged" | "healer" | "drummer" | "guard";
+
+/**
+ * A level skill's value at the unlock level and at the strong level (SKILL_LEVELS). Shares
+ * and timings in between are interpolated by level; counts step up at the strong level.
+ */
+export type SkillPair = readonly [number, number];
+
+export type LevelSkillEffect =
+  /** a share of the damage melee attackers deal to this unit is dealt back to them */
+  | { kind: "reflect"; pct: SkillPair }
+  /** each hit also strikes up to `extra` foes within `depth` behind the target, at `pct` */
+  | { kind: "pierce"; extra: SkillPair; pct: number; depth: number }
+  /** every `every`-th shot looses `arrows` arrows at `pct` each, nearest foes in range first */
+  | { kind: "volley"; every: SkillPair; arrows: number; pct: number }
+  /** +`perAlly` atk for each living same-kind ally within `radius`, at most `max` */
+  | { kind: "crowd"; perAlly: SkillPair; max: SkillPair; radius: number }
+  /** every `everyMs` the heal is `mul` times as strong and goes to the weakest ally in range */
+  | { kind: "surge"; everyMs: SkillPair; mul: number }
+  /** the unit's aura also makes allies attack `pct` faster */
+  | { kind: "tempo"; pct: SkillPair }
+  /** the charge's first hit shoves the target `distance` back */
+  | { kind: "knockback"; distance: SkillPair }
+  /** each hit strikes the `targets` nearest foes in range at full damage */
+  | { kind: "cleave"; targets: SkillPair }
+  /** the charge's first hit stuns the target for `ms` */
+  | { kind: "stun"; ms: SkillPair }
+  /** takes `pct` less damage */
+  | { kind: "stoneskin"; pct: SkillPair };
+
+/** A unit's level skill: off below SKILL_LEVELS.unlock, stronger from SKILL_LEVELS.strong. */
+export interface LevelSkillDef {
+  /** i18n key of the skill's name. */
+  id: string;
+  effect: LevelSkillEffect;
+}
 
 export interface UnitDef {
   id: string;
@@ -36,6 +83,13 @@ export interface UnitDef {
   ability?: UnitAbility;
   elite?: boolean;
   boss?: boolean;
+  /** Absent: derived from class and ability (core roles.ts roleOf). */
+  role?: UnitRole;
+  /** Share of every hit it takes that is ignored (0..1). */
+  defense?: number;
+  /** Extra damage reduction while a guard holds its shield up. */
+  block?: number;
+  levelSkill?: LevelSkillDef;
 }
 
 export interface HeroDef {
@@ -169,9 +223,9 @@ export interface StageDef {
   missions: number;
   drops?: DropEntry[];
   /**
-   * The monsters' level on this stage, rising across the whole campaign. Data only for now:
-   * the next wave replaces STAGE_SCALING + CHAPTER_SCALING with per-level enemy stats
-   * (ADR-0009 will be superseded). Not read by the core yet.
+   * The monsters' level on this stage at Normal, rising across the whole campaign. It drives
+   * their hp/atk/speed/size and unlocks their level skills (ADR-0012); Easy and Hard shift
+   * it by DIFFICULTY[d].enemyLevelOffset. Absent: level 1.
    */
   enemyLevel?: number;
 }

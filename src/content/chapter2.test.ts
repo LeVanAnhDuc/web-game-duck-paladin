@@ -49,9 +49,14 @@ describe("chapter 2 content (chapters-2-5 design §2)", () => {
     }
   });
 
-  it("gives every stage an enemy level that rises across the campaign (next wave's data)", () => {
-    const levels = campaignStages(content).map((s) => s.enemyLevel);
-    expect(levels).toEqual(Array.from({ length: levels.length }, (_, i) => i + 1));
+  it("gives every stage an enemy level that never falls across the campaign (ADR-0012)", () => {
+    const levels = campaignStages(content).map((s) => s.enemyLevel ?? 0);
+    // Normal at 3 or more, so Easy (-2) has a level to give on every stage
+    for (const l of levels) expect(l).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < levels.length; i++) expect(levels[i], `stage ${i + 1}`).toBeGreaterThanOrEqual(levels[i - 1] as number);
+    // the whole campaign climbs, and chapter 2 opens where chapter 1 ends
+    expect(levels[levels.length - 1]).toBeGreaterThan((levels[0] as number) + 15);
+    expect(ch2Stages[0]?.enemyLevel).toBeGreaterThanOrEqual(content.stages.find((s) => s.id === "c1s10")?.enemyLevel ?? 0);
   });
 
   it("pays more than chapter 1 and keeps rising", () => {

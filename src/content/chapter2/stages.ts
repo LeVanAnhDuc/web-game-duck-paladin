@@ -33,15 +33,18 @@ const ALL6 = ["han_kich", "han_no", "han_khien", "han_ky", "han_thuy", "han_quan
 const POOLS: string[][] = [
   ["han_no", "han_khien", "han_khien"],
   ["han_kich", "han_kich", "han_no", "han_no", "han_khien", "han_ky", "han_quansai"],
-  ["han_kich", "han_kich", "han_kich", "han_no", "han_ky", "han_quansai"],
+  ["han_kich", "han_kich", "han_kich", "han_no", "han_no", "han_no", "han_ky", "han_ky", "han_quansai", "han_khien", "han_khien", "han_khien"],
   ["han_kich", "han_no", "han_khien", "han_khien", "han_ky", "han_thuy"],
   ["han_kich", "han_no", "han_no", "han_khien", "han_ky"],
   ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_quansai", "han_thuy"],
   ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_thuy"],
   ["han_kich", "han_no", "han_khien", "han_khien", "han_ky", "han_thuy", "han_thuy", "han_quansai"],
-  ["han_kich", "han_kich", "han_no", "han_khien", "han_khien", "han_khien", "han_khien", "han_thuy", "han_thuy", "han_quansai"],
-  ["han_kich", "han_no", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai"],
+  ["han_kich", "han_kich", "han_no", "han_khien", "han_khien", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai"],
+  ["han_kich", "han_no", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai", "han_quansai"],
 ];
+
+/** Enemy level per stage at Normal (ADR-0012), picking up after chapter 1's last stage. */
+const LEVELS = [11, 13, 14, 15, 16, 20, 21, 23, 23, 23];
 
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 5];
@@ -72,8 +75,7 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     ...(isBoss ? { bossId: "han_thaithu" } : {}),
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
-    // continues chapter 1's 1..10 (StageDef.enemyLevel, not read yet)
-    enemyLevel: 10 + index,
+    enemyLevel: LEVELS[i] as number,
     ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

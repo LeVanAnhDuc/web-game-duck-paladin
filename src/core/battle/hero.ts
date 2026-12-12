@@ -48,6 +48,7 @@ export function spawnHero(s: BattleState): Combatant {
     chargeReady: false,
     isHero: true,
     ...statusDefaults(),
+    level: s.cfg.hero.level,
   };
   s.units.push(c);
   s.hero.combatantId = c.id;

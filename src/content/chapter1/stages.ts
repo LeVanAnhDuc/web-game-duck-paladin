@@ -36,17 +36,23 @@ const P6 = [...P5, "an_thuchien"];
  * the 900-gold drum unlock just before it leaves the army a stage of levels behind.
  */
 const POOLS: string[][] = [
-  ["an_giao", "an_giao", "an_khien", "an_cung"],
+  ["an_giao", "an_giao", "an_giao", "an_khien", "an_cung"],
   ["an_giao", "an_cung", "an_khien"],
-  ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_phuthuy"],
+  P6,
   [...P5, "an_cung", "an_cung", "an_phuthuy", "an_khien"],
   [...P5, ...P5, "an_cung", "an_khien", "an_khien"],
-  [...P6, "an_cung", "an_khien"],
+  [...P6, ...P6, "an_cung", "an_khien", "an_khien"],
   ["an_giao", "an_cung", "an_khien", "an_chienxa", "an_thuchien"],
-  P6,
+  [...P6, ...P6, ...P6, "an_cung"],
   [...P6, "an_giao", "an_cung", "an_cung", "an_cung", "an_khien", "an_phuthuy"],
   [...P6, "an_khien", "an_khien"],
 ];
+
+/**
+ * Enemy level per stage at Normal (ADR-0012): drives the monsters' stats and, from level 8,
+ * their skills. Starts at 3 so Easy (-2) still has a level to give on stage 1.
+ */
+const LEVELS = [3, 3, 5, 6, 7, 8, 9, 10, 11, 11];
 
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 4];
@@ -80,7 +86,7 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     ...(isBoss ? { bossId: "an_tuong" } : {}),
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
-    enemyLevel: index,
+    enemyLevel: LEVELS[i] as number,
     ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chương 1 và chương 2
-> **Cập nhật:** 2026-12-12 · thêm FR-31…FR-35 (chapter-2), FR-40 … FR-43 (ui-popover-tiers)
+> **Cập nhật:** 2026-12-13 · thêm FR-44…FR-48 (unit-roles), bỏ FR-33
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -52,10 +52,15 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-30 | Nền có hoạt ảnh theo địa hình (mây, nắng, cò bay, cây cỏ đung đưa, khói/đèn lồng, lá rơi, sương, sóng nước) + trời động ở màn tiêu đề và Hub; đứng yên khi giảm chuyển động | US-02 | xong |
 | FR-31 | Nhiều chương: bản đồ có tab chương, mở khóa tuần tự xuyên chương (màn 2-1 mở khi thắng 1-10), thắng xong một chương thì bản đồ nhảy sang chương mới | US-01 | xong |
 | FR-32 | Anh hùng tặng khi mở chương; anh hùng chương sau (tặng hay mua) vào ở `giftLevel` của chương, không vượt anh hùng mạnh nhất, kèm lính ★; chỉ bán khi chương đó đã mở | US-03 | xong |
-| FR-33 | Quái mạnh thêm ×1,25 máu/công mỗi chương (CHAPTER_SCALING, ADR-0009) | US-02 | xong |
+| FR-33 | Quái mạnh thêm ×1,25 máu/công mỗi chương (CHAPTER_SCALING, ADR-0009) — thay bằng FR-48 | US-02 | (bỏ) |
 | FR-34 | Nội dung chương 2: 10 màn (làng, đồng bằng, núi, sông), quân Hán 6 loại + hiệu úy + trùm Thái thú; Hai Bà Trưng (tặng) và Bà Triệu (mua), 4 lính ★, 2 kỹ năng ★ (Hịch Mê Linh, Voi xung trận), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | xong |
 | FR-35 | Nhập hình PNG toàn thân của AI: tự xóa nền giấy kem, thu về tối đa 512 px | US-02 | xong |
 | FR-40 | Bảng thông tin kỹ năng/vật phẩm khi rê chuột hoặc giữ ~0,4 s: tên, +N, loại, hiệu ứng cấp hiện tại và cấp sau, năng lượng, hồi chiêu (Hub và nút kỹ năng trong trận) | US-03 | xong |
 | FR-41 | Màu bậc cho ô đồ theo +N và ô anh hùng/lính theo cấp (Doanh trại, Chuẩn bị, Cửa hàng, Lò rèn, ô lính trong trận) | US-03 | xong |
 | FR-42 | Lọc Doanh trại: Tất cả / Anh hùng / Lính | US-03 | xong |
 | FR-43 | Danh sách dài trong Hub (kho Lò rèn, Doanh trại, Cửa hàng, đồ ở Chuẩn bị) cuộn dọc bằng bánh xe / kéo có quán tính, thay phân trang | US-03 | xong |
+| FR-44 | Vai trò và tầm đánh: cận chiến 30, đánh với 70, tầm xa 220, thầy lang 170 (không đánh, hồi máu người yếu nhất), trống đồng 150 (đánh nhẹ, hào quang +công +giảm sát thương theo cấp), khiên mây giơ khiên khi địch trong tầm; lính hỗ trợ không vượt quá tiền tuyến | US-02 | xong |
+| FR-45 | Kỹ năng theo cấp của lính (mở ở cấp 8, mạnh hơn ở cấp 15) và hiệu ứng trận của chúng (tia phản, đường xuyên, tên chùm, hồi máu bùng, hất lùi, sao choáng) | US-02 | xong |
+| FR-46 | Màn chuẩn bị có bước "Quân địch": các loại quân của màn với chân dung, tên, cấp (màu bậc), vai và tầm, tỷ lệ ra quân, kỹ năng; rê/giữ để xem bảng thông tin | US-02 | xong |
+| FR-47 | Doanh trại và bảng thông tin lính hiện kỹ năng cấp, cấp mở và số hiện tại; dấu kỹ năng trên ô khi đã mở | US-03 | xong |
+| FR-48 | Cấp quái từng màn thay hệ số màn/chương (ADR-0012); Dễ −2 cấp, Khó +2 cấp; quái từ cấp 8 có kỹ năng theo vai | US-02 | xong |

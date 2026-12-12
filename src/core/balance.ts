@@ -1,26 +1,45 @@
 import type { Difficulty, UnitClass } from "./types";
 
-export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number }> = {
-  easy: { enemyRegen: 0.915, gold: 0.8 },
-  normal: { enemyRegen: 1.0, gold: 1.0 },
-  hard: { enemyRegen: 1.12, gold: 1.5 },
+/**
+ * Per difficulty: the enemy energy regen multiplier, the gold multiplier and how many levels
+ * the stage's `enemyLevel` moves (ADR-0012). The level offset carries the difficulty now:
+ * with the old regen spread on top, Easy and Hard drifted 25+ points past their bands.
+ */
+export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number; enemyLevelOffset: number }> = {
+  easy: { enemyRegen: 1.0, gold: 0.8, enemyLevelOffset: -2 },
+  normal: { enemyRegen: 1.0, gold: 1.0, enemyLevelOffset: 0 },
+  hard: { enemyRegen: 1.03, gold: 1.5, enemyLevelOffset: 2 },
 };
 
-export const STAGE_SCALING = {
-  hpAtkPerStage: 0.053,
-  speedPerStage: 0.02,
+export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
+
+/**
+ * Enemy stats by enemy level (ADR-0012, replaces STAGE_SCALING + CHAPTER_SCALING): hp and
+ * atk follow the players' own curve, LEVEL.statPctPerLevel per level, with no cap at 20;
+ * speed and size grow per level up to their caps.
+ */
+export const ENEMY_LEVEL = {
+  min: 1,
+  speedPerLevel: 0.02,
   speedCap: 0.2,
-  sizePerStage: 0.03,
+  sizePerLevel: 0.03,
   sizeCap: 0.25,
 };
 
-/**
- * Enemy hp/atk multiplier per chapter past the first, on top of STAGE_SCALING, which
- * restarts at each chapter's stage 1 (ADR-0009). Chapter N: (1 + hpAtkPerChapter)^(N - 1).
- */
-export const CHAPTER_SCALING = { hpAtkPerChapter: 0.25 };
+/** Level skills (unit-roles design §2) switch on at `unlock` and reach full strength at `strong`. */
+export const SKILL_LEVELS = { unlock: 8, strong: 15 };
 
-export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
+/** Roles (unit-roles design §1). */
+export const ROLES = {
+  /** a support stops this far behind the frontmost own melee / reach / guard unit */
+  supportHoldOffset: 40,
+  /** with no such unit on the field, a support waits this far out of its own gate */
+  supportHomeOffset: 60,
+  /** a hit from at most this range is a melee hit (reflect answers only those) */
+  meleeMaxRange: 80,
+  /** damage reduction never goes past this share, however many sources stack */
+  defenseCap: 0.75,
+};
 
 export const TERRAIN_BUFF_PCT = 0.15;
 
@@ -53,7 +72,7 @@ export const ROUND_PAUSE_MS = 3000;
 export const TICK_MS = 1000 / 60;
 export const MAX_ELAPSED_MS = 250;
 export const BARRIER_OFFSET = 60;
-/** base max hp before modifiers; the enemy base also scales with the stage hp/atk multiplier */
+/** base max hp before modifiers; the enemy base also scales with the enemy level's hp/atk multiplier */
 export const BASE_HP = 1000;
 
 export const ENERGY = {

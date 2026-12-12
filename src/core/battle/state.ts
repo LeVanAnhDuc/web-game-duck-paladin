@@ -4,7 +4,8 @@ import { createRng, type Rng } from "../rng";
 import { rollMissions } from "./missions";
 import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
-import { stageMultiplier, sumPct } from "../stats";
+import { resolveLevelSkill, roleOf, type ResolvedSkill } from "../levelSkills";
+import { enemyLevelFor, enemyLevelMultiplier, sumPct } from "../stats";
 import type {
   CombatStats,
   ContentIndex,
@@ -19,6 +20,7 @@ import type {
   UnitAbility,
   UnitClass,
   UnitDef,
+  UnitRole,
 } from "../types";
 
 export type Side = "player" | "enemy";
@@ -50,14 +52,63 @@ export interface Combatant {
   stationary: boolean;
   /** remaining lifetime for a temporary combatant (a wall); undefined = permanent */
   lifeMs?: number;
+  /** unit level (player: roster level, hero: hero level, enemy: the battle's enemy level) */
+  level: number;
+  role: UnitRole;
+  /** own damage reduction share (UnitDef.defense) */
+  defense: number;
+  /** extra damage reduction while blocking (UnitDef.block) */
+  block: number;
+  /** a guard with a foe in range: its shield is up (recomputed every tick) */
+  blocking: boolean;
+  /** damage reduction from allied auras this tick */
+  auraDef: number;
+  /** the unlocked level skill at this unit's level, null while locked */
+  skill: ResolvedSkill | null;
+  /** attacks landed so far (volley counts them) */
+  shots: number;
+  /** time left until a `surge` heal is ready */
+  skillTimerMs: number;
+  /** while > 0 the unit neither moves nor attacks */
+  stunMs: number;
 }
 
 /** Defaults for the status fields every combatant carries. */
 export function statusDefaults(): Pick<
   Combatant,
-  "shield" | "shieldMs" | "hasteMs" | "hastePct" | "stationary"
+  | "shield"
+  | "shieldMs"
+  | "hasteMs"
+  | "hastePct"
+  | "stationary"
+  | "level"
+  | "role"
+  | "defense"
+  | "block"
+  | "blocking"
+  | "auraDef"
+  | "skill"
+  | "shots"
+  | "skillTimerMs"
+  | "stunMs"
 > {
-  return { shield: 0, shieldMs: 0, hasteMs: 0, hastePct: 0, stationary: false };
+  return {
+    shield: 0,
+    shieldMs: 0,
+    hasteMs: 0,
+    hastePct: 0,
+    stationary: false,
+    level: 1,
+    role: "melee",
+    defense: 0,
+    block: 0,
+    blocking: false,
+    auraDef: 0,
+    skill: null,
+    shots: 0,
+    skillTimerMs: 0,
+    stunMs: 0,
+  };
 }
 
 export interface BaseState {
@@ -108,7 +159,16 @@ export type BattleEvent =
   | { type: "missionComplete"; index: number }
   | { type: "heroDied" }
   | { type: "heroRespawned" }
+  /**
+   * A level skill fired (unit-roles design §2), for the battle effects: `id` is the unit
+   * whose skill it is, `targets` the combatants it touched (reflect: the attacker; surge:
+   * the healed ally).
+   */
+  | { type: "unitSkill"; skill: UnitSkillKind; id: number; targets: number[] }
   | { type: "ended"; result: "won" | "lost" };
+
+/** The level skills that announce themselves (the passive ones never do). */
+export type UnitSkillKind = "reflect" | "pierce" | "volley" | "surge" | "knockback" | "cleave" | "stun";
 
 export interface BattleState {
   cfg: BattleConfig;
@@ -141,6 +201,8 @@ export interface BattleState {
   accMs: number;
   /** commands from an `advance` call that ran zero steps; applied by the next step */
   pendingCommands: Command[];
+  /** every monster's level this battle: the stage's enemyLevel at this difficulty (ADR-0012) */
+  enemyLevel: number;
 }
 
 /** Modifier target matcher for a unit: 'units', its class, or its id. */
@@ -158,9 +220,9 @@ export const heroMatch = (t: ModTarget): boolean => t === "hero";
 const economyMatch = (t: ModTarget): boolean => t === "economy";
 const baseMatch = (t: ModTarget): boolean => t === "base";
 
-/** Enemy stats: def stats scaled by the stage multipliers (enemies have no level or mods). */
-export function enemyStats(def: UnitDef, stage: StageDef): CombatStats {
-  const m = stageMultiplier(stage);
+/** Enemy stats: def stats scaled by the enemy level (ADR-0012); enemies have no mods. */
+export function enemyStats(def: UnitDef, level: number): CombatStats {
+  const m = enemyLevelMultiplier(level);
   return {
     ...def.stats,
     hp: def.stats.hp * m.hpAtk,
@@ -175,14 +237,19 @@ export function barrierX(s: BattleState): number {
   return s.bases.enemy.x - BARRIER_OFFSET;
 }
 
-/** Puts a combatant on the field at x with full hp and emits `spawned`. */
+/**
+ * Puts a combatant on the field at x with full hp and emits `spawned`. `level` sets its role
+ * numbers: the heal / aura strength and the level skill (locked below SKILL_LEVELS.unlock).
+ */
 export function addCombatant(
   s: BattleState,
   side: Side,
   def: UnitDef,
   stats: CombatStats,
   x: number,
+  level = 1,
 ): Combatant {
+  const skill = resolveLevelSkill(def.levelSkill, level);
   const c: Combatant = {
     id: s.nextId++,
     side,
@@ -195,6 +262,13 @@ export function addCombatant(
     atkTimerMs: 0,
     chargeReady: def.ability?.kind === "charge",
     ...statusDefaults(),
+    level,
+    role: roleOf(def),
+    defense: def.defense ?? 0,
+    block: def.block ?? 0,
+    skill,
+    // the first surge comes one full wait after the healer arrives
+    skillTimerMs: skill?.kind === "surge" ? skill.everyMs : 0,
   };
   if (def.ability) c.ability = def.ability;
   s.units.push(c);
@@ -239,7 +313,8 @@ export function createBattle(cfg: BattleConfig): BattleState {
   const rng = createRng(cfg.seed);
   const { stage, mods } = cfg;
   const playerBaseHp = playerBaseMaxHp(mods);
-  const enemyBaseHp = BASE_HP * stageMultiplier(stage).hpAtk;
+  const enemyLevel = enemyLevelFor(stage, cfg.difficulty);
+  const enemyBaseHp = BASE_HP * enemyLevelMultiplier(enemyLevel).hpAtk;
   const s: BattleState = {
     cfg,
     rng,
@@ -270,6 +345,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     events: [],
     accMs: 0,
     pendingCommands: [],
+    enemyLevel,
   };
   spawnHero(s);
   return s;

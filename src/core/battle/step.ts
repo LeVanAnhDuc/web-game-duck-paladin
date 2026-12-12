@@ -19,7 +19,7 @@ function summon(s: BattleState, rosterIndex: number): void {
     mods,
     match: unitMatch(entry.def),
   });
-  addCombatant(s, "player", entry.def, stats, s.bases.player.x);
+  addCombatant(s, "player", entry.def, stats, s.bases.player.x, entry.level);
   const cooldown = summonCooldownMs(entry.def, mods);
   s.cooldowns.units[rosterIndex] = cooldown;
   s.cooldowns.unitTotals[rosterIndex] = cooldown;

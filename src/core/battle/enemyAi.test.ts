@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BASE_HP, ROUND_PAUSE_MS, STAGE_SCALING, TICK_MS } from "../balance";
-import { stageMultiplier } from "../stats";
+import { BASE_HP, DIFFICULTY, LEVEL, ROUND_PAUSE_MS, TICK_MS } from "../balance";
+import { enemyLevelMultiplier } from "../stats";
 import { makeConfig, testContent } from "../testFixtures";
 import type { Difficulty, StageDef } from "../types";
 import { pickEnemy } from "./enemyAi";
@@ -46,14 +46,14 @@ describe("enemy ai", () => {
     for (let i = 0; i < 20; i++) expect(stage1.enemyPool).toContain(pickEnemy(s).id);
   });
 
-  it("hard spawns faster than easy", () => {
+  it("hard spawns a little faster; easy and normal spawn alike (the level carries difficulty, ADR-0012)", () => {
     const count = (d: Difficulty): number =>
       enemySpawns(run(arena(makeConfig({ difficulty: d })), 60000)).length;
     const easy = count("easy");
     const normal = count("normal");
     const hard = count("hard");
     expect(hard).toBeGreaterThan(normal);
-    expect(normal).toBeGreaterThan(easy);
+    expect(normal).toBe(easy);
   });
 
   it("emits roundStarted for round 1 on the first step", () => {
@@ -149,32 +149,45 @@ describe("enemy ai", () => {
     expect(s.units.some((u) => u.unitId === "anElite")).toBe(true);
   });
 
-  it("enemies at stage 6 have hp x (1 + hpAtkPerStage)^5", () => {
-    const stage: StageDef = { ...stage1, index: 6 };
+  it("enemies at enemy level 6 have hp and atk x the level 6 multiplier, and carry that level", () => {
+    const stage: StageDef = { ...stage1, enemyLevel: 6 };
     const s = arena(makeConfig({ stage }));
     run(s, 20000);
     const bandit = s.units.find((u) => u.side === "enemy" && u.unitId === "bandit");
     const wolf = s.units.find((u) => u.side === "enemy" && u.unitId === "wolfRider");
     const e = (bandit ?? wolf)!;
     const base = testContent.units[e.unitId]!.stats;
-    expect(e.maxHp).toBeCloseTo(base.hp * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
-    expect(e.stats.atk).toBeCloseTo(base.atk * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
+    expect(e.maxHp).toBeCloseTo(base.hp * (1 + 5 * LEVEL.statPctPerLevel));
+    expect(e.stats.atk).toBeCloseTo(base.atk * (1 + 5 * LEVEL.statPctPerLevel));
+    expect(e.level).toBe(6);
   });
 
-  it("enemy base hp is BASE_HP x stage hpAtk at a stage above 1", () => {
-    const stage: StageDef = { ...stage1, index: 4 };
+  it("enemy base hp is BASE_HP x the enemy level's hpAtk", () => {
+    const stage: StageDef = { ...stage1, enemyLevel: 4 };
     const s = createBattle(makeConfig({ stage }));
-    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * stageMultiplier(stage).hpAtk);
-    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * (1 + STAGE_SCALING.hpAtkPerStage) ** 3);
+    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * enemyLevelMultiplier(4).hpAtk);
+    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * (1 + 3 * LEVEL.statPctPerLevel));
+  });
+
+  it("difficulty shifts the enemy level: Easy -2, Hard +2, never below 1 (ADR-0012)", () => {
+    const stage: StageDef = { ...stage1, enemyLevel: 5 };
+    const at = (difficulty: Difficulty): number => createBattle(makeConfig({ stage, difficulty })).enemyLevel;
+    expect(DIFFICULTY.easy.enemyLevelOffset).toBe(-2);
+    expect(DIFFICULTY.hard.enemyLevelOffset).toBe(2);
+    expect(at("easy")).toBe(3);
+    expect(at("normal")).toBe(5);
+    expect(at("hard")).toBe(7);
+    expect(createBattle(makeConfig({ stage: { ...stage1, enemyLevel: 2 }, difficulty: "easy" })).enemyLevel).toBe(1);
+    // no enemyLevel: level 1
+    expect(createBattle(makeConfig()).enemyLevel).toBe(1);
   });
 });
 
 describe("enemyStats", () => {
-  it("scales hp, atk, speed and size by the stage multipliers", () => {
-    const stage: StageDef = { ...stage1, index: 6 };
-    const m = stageMultiplier(stage);
+  it("scales hp, atk, speed and size by the enemy level multipliers", () => {
+    const m = enemyLevelMultiplier(6);
     const def = testContent.units.bandit!;
-    const st = enemyStats(def, stage);
+    const st = enemyStats(def, 6);
     expect(st.hp).toBeCloseTo(def.stats.hp * m.hpAtk);
     expect(st.atk).toBeCloseTo(def.stats.atk * m.hpAtk);
     expect(st.speed).toBeCloseTo(def.stats.speed * m.speed);
