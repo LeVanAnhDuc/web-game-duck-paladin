@@ -3,6 +3,7 @@ import {
   forceWin,
   hasZone,
   openGame,
+  SAVE_KEY,
   playerUnits,
   press,
   pressFirst,
@@ -78,7 +79,7 @@ test.describe("smoke: title to unlock", () => {
       const p = JSON.parse(localStorage.getItem(key) ?? "{}");
       p.gold = 5000;
       localStorage.setItem(key, JSON.stringify(p));
-    }, "duck-paladin.save");
+    }, SAVE_KEY);
     await page.reload();
     await openGame(page);
     await press(page, "Vào game");

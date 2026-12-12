@@ -72,8 +72,22 @@ export async function pressFirst(page: Page, label: string): Promise<void> {
   await page.mouse.click(hits[0]!.x, hits[0]!.y);
 }
 
+/** Takes a card whenever an offer is open (a completed mission opens one; picks are ignored for a short grace period). */
+export async function takeOfferedCards(page: Page): Promise<void> {
+  const open = (): Promise<boolean> => page.evaluate(() => (window.__duck?.session.offer ?? null) !== null);
+  if (await open()) await page.keyboard.press("1");
+}
+
 /** Wins the running battle through the DEV helper and waits for the result panel. */
 export async function forceWin(page: Page): Promise<void> {
   await page.evaluate(() => window.__duck?.debug.win());
-  await waitText(page, "Thắng!");
+  await expect
+    .poll(
+      async () => {
+        await takeOfferedCards(page);
+        return (await texts(page)).includes("Thắng!");
+      },
+      { message: "result panel", intervals: [250] },
+    )
+    .toBe(true);
 }
