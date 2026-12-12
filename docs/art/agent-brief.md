@@ -85,14 +85,36 @@ an_tuong: enemy general BOSS, large, ornate bronze armor, purple cape, bronze ax
 **Batch 4 — bảng bộ phận để ghép chuyển động (cho từng nhân vật đã chọn ở batch 1–3)**
 ```
 Character parts sheet of <ID / description> for 2D skeletal animation, SAME design as the reference
-image. Canvas 2048x1024, transparent background. Separate parts laid out left to right with clear
-gaps, no overlap, all at the same scale as the full-body image, each part drawn in a neutral
-straight pose, with a little extra overlap area at the joint ends:
-head (with helmet/hat), torso, upper arm L, forearm+hand L, upper arm R, forearm+hand R,
-thigh L, shin+foot L, thigh R, shin+foot R, weapon, cape/accessory.
-(For animals/vehicles: body, head, neck, 4 legs, tail, wheels/rider/weapon as applicable.)
-No labels, no text.
+image. Plain white background. A strict grid of 4 columns x 3 rows of equal square cells (target
+1152x864, 288x288 per cell); one part per cell, centred, at the same scale as the full-body image,
+nothing crossing a cell edge. Limbs drawn straight and vertical, joint end at the TOP of the part,
+with a little extra overlap area at the joint ends. Faint light-grey grid lines are fine.
+No labels, no text. Cells in reading order (left to right, top to bottom):
+<TEMPLATE LIST — paste exactly one of the three below>
 ```
+
+Chọn **một** mẫu theo id (`src/art/rig/templates.ts`); thay `<TEMPLATE LIST>` bằng đúng danh sách dưới đây:
+
+- **humanoid** (mọi id còn lại):
+  ```
+  row 1: head (with helmet/hat), torso, accessory (cape/shield/basket/drum; leave EMPTY if none), weapon
+  row 2: upper arm FRONT, forearm+hand FRONT, upper arm BACK, forearm+hand BACK
+  row 3: thigh FRONT, shin+foot FRONT, thigh BACK, shin+foot BACK
+  ```
+- **quadruped** (`ngua_sat`, `voi_chin_nga`, `an_thuchien`):
+  ```
+  row 1: body, head, tail, accessory (saddle/armour; leave EMPTY if none)
+  row 2: front upper leg NEAR, front lower leg NEAR, front upper leg FAR, front lower leg FAR
+  row 3: back upper leg NEAR, back lower leg NEAR, back upper leg FAR, back lower leg FAR
+  ```
+- **chariot** (`an_chienxa`):
+  ```
+  row 1: horse body, horse head, chariot body, wheel
+  row 2: driver torso, driver head, driver arm, weapon (banner or spear)
+  row 3: horse front leg NEAR, horse front leg FAR, horse back leg NEAR, horse back leg FAR
+  ```
+
+"FRONT/NEAR" là phía gần người xem. File lưu `assets/incoming/parts/<id>_parts.png`; bảng vẽ lệch ô/xoay/khớp thì thêm `<id>_rig.json` (xem README, mục "Bảng bộ phận"). Nhập bằng `pnpm art:import`.
 
 **Batch 5 — nền (2 lớp mỗi địa hình, ngang 2048 x 512, nối liền 2 đầu)**
 ```
@@ -136,6 +158,8 @@ D:\Learn\web-app-ecosystem\web-game\web-game-duck-paladin\assets\incoming\
   backgrounds\  village_far.png  village_ground.png  plain_far.png ...
   icons\        nho_tre.svg  hoi_mau.svg  giap_sat.svg ...
 ```
+
+Bảng bộ phận (batch 4) đi vào `assets\incoming\parts\<id>_parts.png` (PNG, nền trắng, lưới 4×3), không vào thư mục nhóm.
 
 Quy tắc tên: **chữ thường, đúng id ở trên, hậu tố `_full` / `_parts` / `_far` / `_ground`**, đuôi `.svg` hoặc `.png`.
 Nhiều bản thử cho cùng một hình? Chỉ để **bản đã chọn** trong thư mục; bản loại để chỗ khác.

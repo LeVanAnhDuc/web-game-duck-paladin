@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-12 · commit —
+> **Cập nhật:** 2026-12-12 · đóng đợt chapter-1-polish
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -24,7 +24,9 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 
 **Kế hoạch 2/4 (trận đánh chơi được trên Phaser) đã xong:** màn tiêu đề → Hub (bản đồ mở màn lần lượt, chuẩn bị trận, Cửa hàng, Doanh trại) → trận đánh + HUD (cảm ứng và bàn phím) → chọn thẻ giữa trận → bảng kết quả → về Hub. Có smoke e2e Playwright (`pnpm e2e`, cổng 5410: máy tính 1280×720 + Pixel 7 nằm ngang) và hướng dẫn chạy trong `README.md`.
 
-**Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi lò rèn cường hóa (FR-21) và phần còn lại của kế hoạch 3/4.
+**Đợt hoàn thiện chương 1 (`docs/specs/chapter-1-polish/plan.md`) đã xong** trên nhánh `feat/chapter-1-polish`: rig chạy từ bảng bộ phận (ADR-0006), hiệu ứng kỹ năng và đạn, lính ×1,6 và anh hùng ×2 tốc độ kèm cân bằng lại (`balance-sim.md` "Lần 3"), hiện buff địa hình, và lò rèn (FR-21) có e2e. Chưa có việc dang dở của đợt này.
+
+**Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 
 ## Việc tiếp theo
 
@@ -32,8 +34,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | --- | --- | --- | --- |
 | Chơi thử kế hoạch 2 và ghi phản hồi | FR-01…FR-17 | cao | trận đánh đã chơi được; cần số liệu thật trước khi chỉnh cân bằng |
 | Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
-| Giai đoạn 2 hình: bộ hướng dẫn vẽ cho AI/họa sĩ | FR-15 · ADR-0002 | trung bình | sau khi chương 1 chơi được |
-| Lò rèn cường hóa +0…+10 (màn hình cho `src/core/forge.ts`) | FR-21 | trung bình | sau buổi chơi thử: Cửa hàng + Doanh trại đã có ở kế hoạch 2, cửa hàng chỉ bán món +0 |
+| Vẽ bảng bộ phận bằng AI cho từng id (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | rig đã chạy; id nào chưa có bảng vẫn dùng hình toàn thân + rig-lite |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
 ## Nợ kỹ thuật — cố ý làm tạm
@@ -41,3 +42,8 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Chỗ nào | Đã đánh đổi gì | Vì sao chấp nhận | Khi nào buộc phải trả |
 | --- | --- | --- | --- |
 | `src/sim/bot.ts` | Cân bằng chương 1 chỉnh theo một bot đơn giản (luôn triệu lính đắt nhất đủ năng lượng, nên thực tế là spam lính rẻ) | Đủ để có bảng tỷ lệ thắng tất định; chưa có màn hình để chơi thử | Khi kế hoạch 2 chơi thử được: so tỷ lệ thắng thật với `balance-sim.md`, chỉnh lại dữ liệu (bộ quái từng màn được dò theo bot này, xem `balance-sim.md` §Điều bảng này chưa nói) |
+| Mũi tên (`src/scenes/battle/fx/`) | Mũi tên nhắm vào vị trí x lúc bắn, không bám mục tiêu đang chạy | Đạn bay ngắn, lệch ít; bám mục tiêu cần lưu tham chiếu và xử lý mục tiêu chết giữa chừng | Khi chơi thử thấy mũi tên trượt rõ ràng |
+| Hiệu ứng hạ gục | Hiệu ứng mục tiêu chết có thể chạy trước khi mũi tên cuối tới nơi | Tách thời điểm chết khỏi thời điểm đạn tới phải đụng vào lõi luật chơi | Khi nhìn bằng mắt thấy lệch nhịp |
+| Rig vũ khí (`src/scenes/battle/rig/`) | Đầu vũ khí bị kéo giãn trên vũ khí dài như kích; dây cung không cong khi giương | Cả hai chỉ là chi tiết thẩm mỹ; sửa thật cần bộ phận riêng cho dây cung và đầu vũ khí | Khi vẽ bảng bộ phận thật cho `an_tinhnhue` và lính cung |
+| Lò rèn, giảm chuyển động | Chưa ai nhìn bằng mắt hiệu ứng rèn khi bật `prefers-reduced-motion` (vết nứt đứng yên, không rung, hạt giảm 30%) | Đã có test cho số hạt và độ rung; chỉ thiếu bước kiểm bằng mắt | Trước khi phát hành bản có lò rèn |
+| Cân bằng lần 3 | Một số mức thắng nằm sát mép dải mục tiêu (Dễ 85–97% · Thường 60–80% · Khó 25–50%) | Dữ liệu bot đơn giản vẫn dao động quanh mép; chỉnh thêm là đuổi theo nhiễu | Khi chơi thử cho số thật, chỉnh theo số thật thay vì bot (xem `balance-sim.md` "Lần 3") |
