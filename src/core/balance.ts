@@ -1,20 +1,20 @@
 import type { Difficulty, UnitClass } from "./types";
 
 export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number }> = {
-  easy: { enemyRegen: 0.7, gold: 0.8 },
+  easy: { enemyRegen: 0.915, gold: 0.8 },
   normal: { enemyRegen: 1.0, gold: 1.0 },
-  hard: { enemyRegen: 1.4, gold: 1.5 },
+  hard: { enemyRegen: 1.12, gold: 1.5 },
 };
 
 export const STAGE_SCALING = {
-  hpAtkPerStage: 0.08,
+  hpAtkPerStage: 0.05,
   speedPerStage: 0.02,
   speedCap: 0.2,
   sizePerStage: 0.03,
   sizeCap: 0.25,
 };
 
-export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.25 };
+export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
 
 export const TERRAIN_BUFF_PCT = 0.15;
 

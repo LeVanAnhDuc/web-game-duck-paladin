@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEVEL, STAGE_SCALING } from "./balance";
 import {
   levelMultiplier,
   levelPrice,
@@ -33,7 +34,7 @@ describe("levelMultiplier", () => {
 describe("stageMultiplier", () => {
   it("scales per stage and caps speed/size", () => {
     expect(stageMultiplier(stage(1))).toEqual({ hpAtk: 1, speed: 1, size: 1 });
-    expect(stageMultiplier(stage(6)).hpAtk).toBeCloseTo(1.08 ** 5);
+    expect(stageMultiplier(stage(6)).hpAtk).toBeCloseTo((1 + STAGE_SCALING.hpAtkPerStage) ** 5);
     const s = stageMultiplier(stage(20));
     expect(s.speed).toBeCloseTo(1.2);
     expect(s.size).toBeCloseTo(1.25);
@@ -41,9 +42,9 @@ describe("stageMultiplier", () => {
 });
 
 describe("levelPrice", () => {
-  it("grows by 1.25 per level, rounded", () => {
+  it("grows by LEVEL.priceGrowth per level, rounded", () => {
     expect(levelPrice(100, 1)).toBe(100);
-    expect(levelPrice(100, 3)).toBe(156);
+    expect(levelPrice(100, 3)).toBe(Math.round(100 * LEVEL.priceGrowth ** 2));
   });
 });
 

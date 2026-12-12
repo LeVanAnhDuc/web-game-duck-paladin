@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASE_HP, ROUND_PAUSE_MS, TICK_MS } from "../balance";
+import { BASE_HP, ROUND_PAUSE_MS, STAGE_SCALING, TICK_MS } from "../balance";
 import { stageMultiplier } from "../stats";
 import { makeConfig, testContent } from "../testFixtures";
 import type { Difficulty, StageDef } from "../types";
@@ -147,7 +147,7 @@ describe("enemy ai", () => {
     expect(s.units.some((u) => u.unitId === "anElite")).toBe(true);
   });
 
-  it("enemies at stage 6 have hp x 1.08^5", () => {
+  it("enemies at stage 6 have hp x (1 + hpAtkPerStage)^5", () => {
     const stage: StageDef = { ...stage1, index: 6 };
     const s = arena(makeConfig({ stage }));
     run(s, 20000);
@@ -155,15 +155,15 @@ describe("enemy ai", () => {
     const wolf = s.units.find((u) => u.side === "enemy" && u.unitId === "wolfRider");
     const e = (bandit ?? wolf)!;
     const base = testContent.units[e.unitId]!.stats;
-    expect(e.maxHp).toBeCloseTo(base.hp * 1.08 ** 5);
-    expect(e.stats.atk).toBeCloseTo(base.atk * 1.08 ** 5);
+    expect(e.maxHp).toBeCloseTo(base.hp * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
+    expect(e.stats.atk).toBeCloseTo(base.atk * (1 + STAGE_SCALING.hpAtkPerStage) ** 5);
   });
 
   it("enemy base hp is BASE_HP x stage hpAtk at a stage above 1", () => {
     const stage: StageDef = { ...stage1, index: 4 };
     const s = createBattle(makeConfig({ stage }));
     expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * stageMultiplier(stage).hpAtk);
-    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * 1.08 ** 3);
+    expect(s.bases.enemy.maxHp).toBeCloseTo(BASE_HP * (1 + STAGE_SCALING.hpAtkPerStage) ** 3);
   });
 });
 

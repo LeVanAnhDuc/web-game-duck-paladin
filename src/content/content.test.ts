@@ -207,8 +207,8 @@ describe("chapter 1 content: sanity of numbers", () => {
     for (const s of content.stages) expect(s.quotaPerRound).toBeGreaterThan(0);
     const gold = content.stages.map((s) => s.goldReward);
     expect([...gold].sort((a, b) => a - b)).toEqual(gold);
-    expect(gold[0]).toBe(60);
-    expect(gold[9]).toBe(250);
+    expect(gold[0]).toBe(150);
+    expect(gold[9]).toBe(600);
   });
 });
 
