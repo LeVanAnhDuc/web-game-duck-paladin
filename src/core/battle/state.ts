@@ -1,6 +1,7 @@
 import { BARRIER_OFFSET, BASE_HP, DIFFICULTY, ENERGY } from "../balance";
 import { createPool, type EnergyPool } from "../energy";
 import { createRng, type Rng } from "../rng";
+import { initialHero, spawnHero, type HeroState } from "./hero";
 import { stageMultiplier, sumPct } from "../stats";
 import type {
   CombatStats,
@@ -88,6 +89,7 @@ export interface BattleState {
   barrierUp: boolean;
   nextId: number;
   units: Combatant[];
+  hero: HeroState;
   bases: { player: BaseState; enemy: BaseState };
   energy: { unit: EnergyPool; skill: EnergyPool; enemy: EnergyPool };
   cooldowns: { units: number[]; skills: Record<string, number> };
@@ -161,7 +163,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
   const { stage, mods } = cfg;
   const playerBaseHp = BASE_HP * (1 + sumPct(mods, "baseHp", baseMatch));
   const enemyBaseHp = BASE_HP * stageMultiplier(stage).hpAtk;
-  return {
+  const s: BattleState = {
     cfg,
     rng,
     nowMs: 0,
@@ -172,6 +174,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     barrierUp: true,
     nextId: 1,
     units: [],
+    hero: initialHero(),
     bases: {
       player: { hp: playerBaseHp, maxHp: playerBaseHp, x: 0 },
       enemy: { hp: enemyBaseHp, maxHp: enemyBaseHp, x: stage.length },
@@ -195,4 +198,6 @@ export function createBattle(cfg: BattleConfig): BattleState {
     accMs: 0,
     pendingCommands: [],
   };
+  spawnHero(s);
+  return s;
 }

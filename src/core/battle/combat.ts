@@ -153,13 +153,13 @@ export function updateField(s: BattleState, dtMs: number): void {
       s.events.push({ type: "baseHit", side: foeSide(u.side) });
     }
 
-    if (!engaged) move(s, u, aura.speed, dtMs);
+    if (!engaged && !u.isHero) move(s, u, aura.speed, dtMs);
   }
 
   const alive: Combatant[] = [];
   for (const u of s.units) {
     if (u.hp > 0) alive.push(u);
-    else s.events.push({ type: "died", id: u.id, side: u.side, unitId: u.unitId });
+    else if (!u.isHero) s.events.push({ type: "died", id: u.id, side: u.side, unitId: u.unitId });
   }
   s.units = alive;
 }

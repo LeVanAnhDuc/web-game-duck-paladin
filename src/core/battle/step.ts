@@ -2,6 +2,7 @@ import { MAX_ELAPSED_MS, TICK_MS } from "../balance";
 import { tickPool, trySpend } from "../energy";
 import { resolveStats } from "../stats";
 import { countdown, updateField } from "./combat";
+import { moveHero, tickHero } from "./hero";
 import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
 
 function summon(s: BattleState, rosterIndex: number): void {
@@ -24,7 +25,9 @@ function applyCommand(s: BattleState, c: Command): void {
     case "summon":
       summon(s, c.rosterIndex);
       return;
-    case "move": // hero: Task 5
+    case "move":
+      s.hero.moveDir = c.dir;
+      return;
     case "cast": // skills: Task 7
       return;
   }
@@ -56,9 +59,18 @@ export function step(s: BattleState, commands: readonly Command[]): void {
 
   const queued = s.pendingCommands;
   s.pendingCommands = [];
-  for (const c of [...queued, ...commands]) applyCommand(s, c);
+  const all = [...queued, ...commands];
+  let lastMove = -1;
+  all.forEach((c, i) => {
+    if (c.type === "move") lastMove = i;
+  });
+  all.forEach((c, i) => {
+    if (c.type !== "move" || i === lastMove) applyCommand(s, c);
+  });
 
+  moveHero(s, TICK_MS);
   updateField(s, TICK_MS);
+  tickHero(s, TICK_MS);
   checkEnd(s);
 }
 

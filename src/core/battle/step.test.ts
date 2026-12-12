@@ -21,6 +21,14 @@ import {
   type Combatant,
 } from "./state";
 
+/** createBattle without the hero, so world tests see only the combatants they put there. */
+function bare(cfg: ReturnType<typeof makeConfig>): BattleState {
+  const s = createBattle(cfg);
+  s.units = [];
+  s.hero.combatantId = null;
+  s.hero.respawnMs = Infinity;
+  return s;
+}
 const def = (id: string): UnitDef => testContent.units[id] as UnitDef;
 
 /** Puts a combatant on the field directly (enemy AI is Task 6). */
@@ -48,7 +56,7 @@ const secs = (sec: number): number => Math.ceil((sec * 1000) / TICK_MS);
 
 describe("createBattle", () => {
   it("sets bases, barrier, round and pools from config", () => {
-    const s = createBattle(makeConfig({ difficulty: "hard" }));
+    const s = bare(makeConfig({ difficulty: "hard" }));
     expect(s.phase).toBe("fighting");
     expect(s.barrierUp).toBe(true);
     expect(s.round).toBe(1);
@@ -64,7 +72,7 @@ describe("createBattle", () => {
   });
 
   it("applies economy regen and base hp modifiers", () => {
-    const s = createBattle(
+    const s = bare(
       makeConfig({
         mods: [
           { target: "economy", stat: "unitEnergyRegen", pct: 0.25 },
@@ -100,7 +108,7 @@ describe("target match helpers", () => {
 
 describe("summon", () => {
   it("summon spends energy and spawns at x=0", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.energy.unit.value = 50;
     step(s, [{ type: "summon", rosterIndex: 0 }]);
     const regen = (ENERGY.unitRegenPerSec * TICK_MS) / 1000;
@@ -119,7 +127,7 @@ describe("summon", () => {
   });
 
   it("two summons same tick spawn once", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.energy.unit.value = 100;
     step(s, [
       { type: "summon", rosterIndex: 0 },
@@ -131,7 +139,7 @@ describe("summon", () => {
   });
 
   it("insufficient energy does nothing", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.energy.unit.value = 5;
     step(s, [{ type: "summon", rosterIndex: 1 }]);
     expect(s.units).toHaveLength(0);
@@ -141,7 +149,7 @@ describe("summon", () => {
   });
 
   it("cooldown blocks a second summon until it runs out", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.energy.unit.value = 100;
     step(s, [{ type: "summon", rosterIndex: 0 }]);
     step(s, [{ type: "summon", rosterIndex: 0 }]);
@@ -154,7 +162,7 @@ describe("summon", () => {
   });
 
   it("hero ★ unit is buffed only on the hero's affinity terrain", () => {
-    const onTerrain = createBattle(makeConfig());
+    const onTerrain = bare(makeConfig());
     onTerrain.energy.unit.value = 100;
     step(onTerrain, [{ type: "summon", rosterIndex: 2 }]);
     const base = def("ironHorse").stats.hp;
@@ -162,14 +170,14 @@ describe("summon", () => {
     expect(onTerrain.units[0]!.maxHp).toBeCloseTo(base * 1.15);
 
     const stage = { ...testContent.stages[0]!, terrain: "plain" as const };
-    const offTerrain = createBattle(makeConfig({ stage }));
+    const offTerrain = bare(makeConfig({ stage }));
     offTerrain.energy.unit.value = 100;
     step(offTerrain, [{ type: "summon", rosterIndex: 2 }]);
     expect(offTerrain.units[0]!.stats.hp).toBeCloseTo(base);
   });
 
   it("unit modifiers apply through resolveStats", () => {
-    const s = createBattle(
+    const s = bare(
       makeConfig({ mods: [{ target: { unitClass: "infantry" }, stat: "atk", pct: 0.5 }] }),
     );
     s.energy.unit.value = 100;
@@ -186,7 +194,7 @@ describe("summon", () => {
 
 describe("world", () => {
   it("units stop at barrier while barrierUp", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", def("militia"), 0);
     run(s, secs(60));
     expect(s.units[0]!.x).toBeLessThanOrEqual(1000 - BARRIER_OFFSET);
@@ -195,7 +203,7 @@ describe("world", () => {
   });
 
   it("units walk past the barrier spot and hit the base once barrier is down", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.barrierUp = false;
     put(s, "player", def("militia"), 0);
     const events = run(s, secs(30));
@@ -206,7 +214,7 @@ describe("world", () => {
   });
 
   it("enemies walk left and stop at the player base", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "enemy", def("bandit"), 1000);
     run(s, 10);
     expect(s.units[0]!.x).toBeLessThan(1000);
@@ -216,7 +224,7 @@ describe("world", () => {
   });
 
   it("huge elapsed is clamped", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     const t0 = s.nowMs;
     advance(s, 30000, []);
     expect(s.nowMs - t0).toBeLessThanOrEqual(MAX_ELAPSED_MS);
@@ -224,7 +232,7 @@ describe("world", () => {
   });
 
   it("advance carries fractional time and applies commands on the first sub-step", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.energy.unit.value = 100;
     advance(s, TICK_MS / 2, [{ type: "summon", rosterIndex: 0 }]);
     expect(s.nowMs).toBe(0); // no full tick yet
@@ -237,7 +245,7 @@ describe("world", () => {
   });
 
   it("melee fight resolves", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", def("militia"), 400);
     put(s, "enemy", def("bandit"), 600);
     const events = run(s, secs(30));
@@ -250,7 +258,7 @@ describe("world", () => {
   });
 
   it("player base destroyed → lost", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.bases.player.hp = 1;
     put(s, "enemy", def("bandit"), 5);
     const events = run(s, secs(2));
@@ -260,7 +268,7 @@ describe("world", () => {
   });
 
   it("enemy base destroyed when barrier down → won, then step is a no-op", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     s.barrierUp = false;
     s.bases.enemy.hp = 1;
     put(s, "player", def("militia"), 995);
@@ -278,7 +286,7 @@ describe("world", () => {
   });
 
   it("enemy base takes no damage while barrier is up even in range", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", def("militia"), 995, { range: 200 });
     run(s, secs(5));
     expect(s.bases.enemy.hp).toBe(s.bases.enemy.maxHp);
@@ -288,7 +296,7 @@ describe("world", () => {
 describe("combat rules", () => {
   /** damage dealt by one hit of attacker vs a dummy of the given class */
   function oneHit(attacker: UnitDef, victimClass: UnitDef["unitClass"]): number {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", attacker, 500);
     const v = put(s, "enemy", { ...def("bandit"), unitClass: victimClass }, 510, {
       hp: 10000,
@@ -306,7 +314,7 @@ describe("combat rules", () => {
   });
 
   it("targets the nearest enemy ahead within range", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", def("spearman"), 500);
     const far = put(s, "enemy", def("bandit"), 535, { hp: 1000, atk: 0 });
     const near = put(s, "enemy", def("bandit"), 520, { hp: 1000, atk: 0 });
@@ -316,7 +324,7 @@ describe("combat rules", () => {
   });
 
   it("heal: support heals the most-damaged ally in radius and deals no damage", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     const healerDef: UnitDef = {
       ...def("militia"),
       id: "monk",
@@ -351,7 +359,7 @@ describe("combat rules", () => {
       unitClass: "support",
       ability: { kind: "aura", stat: "atk", pct, radius: 50 },
     });
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     // drummers stand far behind the front so they never attack themselves
     put(s, "player", auraDef(0.2), 470, { range: 1 });
     put(s, "player", auraDef(0.5), 460, { range: 1 });
@@ -361,7 +369,7 @@ describe("combat rules", () => {
     expect(dummy.maxHp - dummy.hp).toBeCloseTo(def("spearman").stats.atk * 1.5);
 
     // out of radius: no bonus
-    const s2 = createBattle(makeConfig());
+    const s2 = bare(makeConfig());
     put(s2, "player", auraDef(0.5), 300, { range: 1, speed: 0 });
     put(s2, "player", def("spearman"), 500);
     const d2 = put(s2, "enemy", def("bandit"), 520, { hp: 10000, atk: 0, speed: 0 });
@@ -370,7 +378,7 @@ describe("combat rules", () => {
   });
 
   it("aura: speed aura makes allies walk faster", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", {
       ...def("militia"),
       id: "piper",
@@ -382,7 +390,7 @@ describe("combat rules", () => {
   });
 
   it("splash: damage also hits other enemies near the target", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     put(s, "player", { ...def("militia"), id: "bomber", ability: { kind: "splash", radius: 30 } }, 500);
     const a = put(s, "enemy", def("bandit"), 520, { hp: 1000, atk: 0, speed: 0 });
     const b = put(s, "enemy", def("bandit"), 545, { hp: 1000, atk: 0, speed: 0 });
@@ -395,7 +403,7 @@ describe("combat rules", () => {
   });
 
   it("charge: first hit after spawn deals +bonusPct, later hits do not", () => {
-    const s = createBattle(makeConfig());
+    const s = bare(makeConfig());
     const rider = put(s, "player", {
       ...def("ironHorse"),
       ability: { kind: "charge", bonusPct: 1 },
