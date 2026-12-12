@@ -79,7 +79,9 @@ describe("mapTerrainBuff (chapter map)", () => {
   });
 
   it("names only the heroes it is given (a chapter map never names a later chapter's hero)", () => {
-    expect(mapTerrainBuff(content, "plain")).toBe(`★ Thánh Gióng, Hai Bà Trưng +${PCT}% máu, công`);
+    // two heroes: short names, the percent kept
+    expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng +${PCT}%`);
+    expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh, Triệu +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain", ["batrieu"])).toBe(`★ Bà Triệu +${PCT}% máu, công`);
     expect(mapTerrainBuff(content, "plain", [])).toBeNull();
   });

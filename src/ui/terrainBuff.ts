@@ -40,6 +40,13 @@ export function terrainHeroIds(c: ContentIndex, terrain: TerrainId): string[] {
 
 const gain = (pct: number): string => tf("ui.terrain.gain", { pct });
 
+/** A hero's short name for tight labels (`ui.short.<id>`), else the full name. */
+export function shortName(id: string): string {
+  const key = `ui.short.${id}`;
+  const short = t(key);
+  return short === key ? t(id) : short;
+}
+
 /**
  * The prep panel line: on-terrain, who gets how much; off-terrain, that there is no buff and
  * which hero would get it (an owned one first).
@@ -74,7 +81,9 @@ export function heroTerrainBuffLabel(hero: HeroDef, terrain: TerrainId): string 
 export function mapTerrainBuff(c: ContentIndex, terrain: TerrainId, among?: readonly string[]): string | null {
   const heroIds = terrainHeroIds(c, terrain).filter((id) => among === undefined || among.includes(id));
   if (heroIds.length === 0) return null;
-  return tf("ui.terrain.mapHero", { hero: heroIds.map((id) => t(id)).join(", "), pct: TERRAIN_PCT });
+  if (heroIds.length === 1) return tf("ui.terrain.mapHero", { hero: t(heroIds[0] as string), pct: TERRAIN_PCT });
+  // several heroes: short names and the percent only, so the +% survives a node column
+  return tf("ui.terrain.mapHeroes", { heroes: heroIds.map(shortName).join(", "), pct: TERRAIN_PCT });
 }
 
 /** The terrain a hero, or a hero's ★ unit, is buffed on; null for a common unit. */
