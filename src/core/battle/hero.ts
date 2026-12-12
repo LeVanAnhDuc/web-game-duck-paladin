@@ -1,5 +1,6 @@
 import { RESPAWN_MS } from "../balance";
 import { resolveStats, sumPct } from "../stats";
+import type { CombatStats } from "../types";
 import { barrierX, heroMatch, statusDefaults, type BattleState, type Combatant } from "./state";
 import { countdown } from "./combat";
 
@@ -20,19 +21,24 @@ export function respawnDelay(s: BattleState): number {
   return Math.max(0, RESPAWN_MS * (1 + sumPct(s.cfg.mods, "respawnMs", heroMatch)));
 }
 
-/** Puts the hero on the field at x = 0 with full hp. Does not emit events. */
-export function spawnHero(s: BattleState): Combatant {
+/** The hero's stats from level, terrain buff and the current modifiers. */
+export function heroStats(s: BattleState): CombatStats {
   const { hero, stage, mods } = s.cfg;
-  const stats = resolveStats(hero.def.stats, {
+  return resolveStats(hero.def.stats, {
     level: hero.level,
     buffed: hero.def.affinity === stage.terrain,
     mods,
     match: heroMatch,
   });
+}
+
+/** Puts the hero on the field at x = 0 with full hp. Does not emit events. */
+export function spawnHero(s: BattleState): Combatant {
+  const stats = heroStats(s);
   const c: Combatant = {
     id: s.nextId++,
     side: "player",
-    unitId: hero.def.id,
+    unitId: s.cfg.hero.def.id,
     x: 0,
     hp: stats.hp,
     maxHp: stats.hp,

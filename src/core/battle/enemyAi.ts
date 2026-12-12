@@ -1,5 +1,6 @@
 import { ROUND_PAUSE_MS } from "../balance";
 import { trySpend } from "../energy";
+import { recordRoundEnd } from "./missions";
 import { addCombatant, enemyStats, type BattleState } from "./state";
 import type { UnitDef } from "../types";
 
@@ -64,6 +65,7 @@ export function tickAi(s: BattleState, dtMs: number): void {
   if (!final && ai.spentThisRound >= ai.quota) {
     s.phase = "roundPause";
     s.phaseTimerMs = ROUND_PAUSE_MS;
+    recordRoundEnd(s);
     return;
   }
 

@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+import { createRng } from "./rng";
+import { applyCardMidBattle, cardModifiers, rollCardOffer } from "./cards";
+import { step } from "./battle/step";
+import { addCombatant, createBattle, type BattleState } from "./battle/state";
+import { makeConfig, testContent } from "./testFixtures";
+import type { SpecialBonus, UnitDef } from "./types";
+
+const owned = (over: Partial<Parameters<typeof rollCardOffer>[2]> = {}) => ({
+  cards: {},
+  heroes: ["giong"],
+  units: ["militia", "ironHorse"],
+  ...over,
+});
+
+describe("cardModifiers", () => {
+  it("level 3/5 scales perLevel by 3 and has no max bonus", () => {
+    const r = cardModifiers(testContent, { drill: 3 });
+    expect(r.mods).toHaveLength(1);
+    expect(r.mods[0]?.stat).toBe("atk");
+    expect(r.mods[0]?.pct).toBeCloseTo(3 * 0.02);
+    expect(r.specials).toEqual([]);
+  });
+
+  it("level 5/5 adds a modifier maxBonus", () => {
+    const r = cardModifiers(testContent, { drill: 5 });
+    expect(r.mods).toHaveLength(2);
+    expect(r.mods[0]?.pct).toBeCloseTo(5 * 0.02);
+    expect(r.mods[1]).toEqual({ target: "units", stat: "hp", pct: 0.05 });
+  });
+
+  it("level 5/5 adds a special maxBonus", () => {
+    const r = cardModifiers(testContent, { granary: 5 });
+    expect(r.specials).toEqual([{ kind: "killEnergy", amount: 2 }]);
+  });
+
+  it("ignores level 0 and unknown cards", () => {
+    expect(cardModifiers(testContent, { drill: 0, nope: 2 })).toEqual({ mods: [], specials: [] });
+  });
+});
+
+describe("rollCardOffer", () => {
+  it("offers distinct cards, at most count", () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const o = rollCardOffer(createRng(seed), testContent, owned());
+      expect(new Set(o).size).toBe(o.length);
+      expect(o.length).toBeLessThanOrEqual(3);
+    }
+    expect(rollCardOffer(createRng(1), testContent, owned(), 2)).toHaveLength(2);
+  });
+
+  it("skips maxed cards", () => {
+    for (let seed = 1; seed < 30; seed++) {
+      expect(rollCardOffer(createRng(seed), testContent, owned({ cards: { drill: 5 } }))).not.toContain(
+        "drill",
+      );
+    }
+  });
+
+  it("skips cards whose hero or unit is not owned", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const o = rollCardOffer(createRng(seed), testContent, owned());
+      expect(o).not.toContain("mountainWard");
+    }
+    const none = owned({ heroes: [], units: [] });
+    for (let seed = 1; seed < 40; seed++) {
+      const o = rollCardOffer(createRng(seed), testContent, none, 9);
+      expect(o).not.toContain("ironStable");
+      expect(o).not.toContain("mountainWard");
+    }
+    const withSon = rollCardOffer(createRng(1), testContent, owned({ heroes: ["giong", "sonTinh"] }), 9);
+    expect(withSon).toContain("mountainWard");
+  });
+
+  it("returns fewer than count, and [] when every card is maxed", () => {
+    const some = rollCardOffer(createRng(1), testContent, owned({ cards: { drill: 5, granary: 5 } }));
+    expect(some).toEqual(["ironStable"]);
+    const all = rollCardOffer(
+      createRng(1),
+      testContent,
+      owned({ cards: { drill: 5, granary: 5, ironStable: 5 } }),
+    );
+    expect(all).toEqual([]);
+  });
+
+  it("is deterministic for a seed", () => {
+    expect(rollCardOffer(createRng(7), testContent, owned(), 2)).toEqual(
+      rollCardOffer(createRng(7), testContent, owned(), 2),
+    );
+  });
+});
+
+function bare(): BattleState {
+  const s = createBattle(makeConfig());
+  s.units = [];
+  s.hero.combatantId = null;
+  s.hero.respawnMs = Infinity;
+  s.ai.enabled = false;
+  return s;
+}
+
+describe("applyCardMidBattle", () => {
+  it("later summons are stronger; units already out keep their stats", () => {
+    const s = bare();
+    s.energy.unit.value = s.energy.unit.max;
+    step(s, [{ type: "summon", rosterIndex: 0 }]);
+    const before = s.units[0]!;
+    const atk0 = before.stats.atk;
+    applyCardMidBattle(s, [{ target: "units", stat: "atk", pct: 0.5 }], []);
+    s.cooldowns.units = [0, 0, 0];
+    step(s, [{ type: "summon", rosterIndex: 0 }]);
+    const after = s.units[s.units.length - 1]!;
+    expect(before.stats.atk).toBe(atk0);
+    expect(after.stats.atk).toBeGreaterThan(atk0);
+    expect(after.stats.atk).toBeCloseTo(atk0 * 1.5);
+  });
+
+  it("does not mutate the caller's config arrays and records specials", () => {
+    const cfg = makeConfig();
+    const s = createBattle(cfg);
+    applyCardMidBattle(s, [{ target: "units", stat: "atk", pct: 0.1 }], [{ kind: "killEnergy", amount: 1 }]);
+    expect(cfg.mods).toHaveLength(0);
+    expect(cfg.specials).toHaveLength(0);
+    expect(s.cfg.mods).toHaveLength(1);
+    expect(s.cfg.specials).toHaveLength(1);
+  });
+
+  it("recomputes the live hero stats, keeping the hp ratio", () => {
+    const s = createBattle(makeConfig());
+    s.ai.enabled = false;
+    const hero = s.units.find((u) => u.isHero)!;
+    hero.hp = hero.maxHp / 2;
+    const maxBefore = hero.maxHp;
+    applyCardMidBattle(s, [{ target: "hero", stat: "hp", pct: 0.2 }], []);
+    // giong is on his own terrain: modifiers add to the +15% buff, not multiply it
+    const grown = (maxBefore / 1.15) * (1.15 + 0.2);
+    expect(hero.maxHp).toBeCloseTo(grown);
+    expect(hero.hp / hero.maxHp).toBeCloseTo(0.5);
+    expect(hero.stats.hp).toBeCloseTo(grown);
+  });
+
+  it("raises the energy regen rates", () => {
+    const s = createBattle(makeConfig());
+    const r = s.energy.unit.regenPerSec;
+    const k = s.energy.skill.regenPerSec;
+    applyCardMidBattle(
+      s,
+      [
+        { target: "economy", stat: "unitEnergyRegen", pct: 0.5 },
+        { target: "economy", stat: "skillEnergyRegen", pct: 0.25 },
+      ],
+      [],
+    );
+    expect(s.energy.unit.regenPerSec).toBeCloseTo(r * 1.5);
+    expect(s.energy.skill.regenPerSec).toBeCloseTo(k * 1.25);
+  });
+});
+
+describe("specials in battle", () => {
+  it("killEnergy adds amount per enemy death, summed across bonuses", () => {
+    const s = bare();
+    s.cfg = { ...s.cfg, specials: [{ kind: "killEnergy", amount: 2 }, { kind: "killEnergy", amount: 3 }] };
+    s.energy.unit.value = 0;
+    s.energy.unit.regenPerSec = 0;
+    const bandit = testContent.units.bandit as UnitDef;
+    for (let i = 0; i < 2; i++) {
+      addCombatant(s, "enemy", bandit, { ...bandit.stats }, 500).hp = 0;
+    }
+    step(s, []);
+    expect(s.energy.unit.value).toBe(10);
+  });
+
+  it("without killEnergy a death adds nothing", () => {
+    const s = bare();
+    s.energy.unit.value = 0;
+    s.energy.unit.regenPerSec = 0;
+    const bandit = testContent.units.bandit as UnitDef;
+    addCombatant(s, "enemy", bandit, { ...bandit.stats }, 500).hp = 0;
+    step(s, []);
+    expect(s.energy.unit.value).toBe(0);
+  });
+
+  function duel(specials: SpecialBonus[], foeId: string): number {
+    const s = createBattle(makeConfig({ specials }));
+    s.units = [];
+    s.hero.combatantId = null;
+    s.hero.respawnMs = Infinity;
+    s.ai.enabled = false;
+    const mil = testContent.units.militia as UnitDef;
+    const foe = testContent.units[foeId] as UnitDef;
+    addCombatant(s, "player", mil, { ...mil.stats, atk: 10 }, 500);
+    const f = addCombatant(s, "enemy", foe, { ...foe.stats, hp: 1000, atk: 0, speed: 0 }, 520);
+    step(s, []);
+    return 1000 - f.hp;
+  }
+
+  it("pierce raises player damage against shield-class enemies only", () => {
+    expect(duel([], "anElite")).toBeCloseTo(10);
+    expect(duel([{ kind: "pierce", pct: 0.5 }], "anElite")).toBeCloseTo(15);
+    expect(duel([{ kind: "pierce", pct: 0.5 }], "bandit")).toBeCloseTo(10);
+  });
+});

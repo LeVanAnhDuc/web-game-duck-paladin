@@ -176,6 +176,13 @@ export const testContent: ContentIndex = {
       maxBonus: { kind: "pierce", pct: 0.1 },
       requires: { heroId: "giong", unitId: "ironHorse" },
     },
+    mountainWard: {
+      id: "mountainWard",
+      maxLevel: 3,
+      perLevel: { target: "hero", stat: "hp", pct: 0.04 },
+      maxBonus: { target: "base", stat: "baseHp", pct: 0.1 },
+      requires: { heroId: "sonTinh" },
+    },
   },
   stages: [stage1],
   missionTemplates: [

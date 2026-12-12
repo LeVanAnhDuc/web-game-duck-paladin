@@ -81,6 +81,15 @@ function counterMul(attacker: Combatant, victim: Combatant): number {
   return COUNTER[attacker.unitClass] === victim.unitClass ? COUNTER_DAMAGE_MUL : 1;
 }
 
+/** Class counter, plus the `pierce` specials when the player hits a shield-class defender. */
+function hitMul(s: BattleState, attacker: Combatant, victim: Combatant): number {
+  let mul = counterMul(attacker, victim);
+  if (attacker.side === "player" && victim.unitClass === "shield") {
+    for (const b of s.cfg.specials) if (b.kind === "pierce") mul *= 1 + b.pct;
+  }
+  return mul;
+}
+
 /** Applies damage to a combatant: the shield absorbs first, the rest hits hp. */
 export function dealDamage(c: Combatant, amount: number): void {
   const absorbed = Math.min(c.shield, amount);
@@ -89,12 +98,12 @@ export function dealDamage(c: Combatant, amount: number): void {
 }
 
 function strike(s: BattleState, u: Combatant, target: Combatant, raw: number): void {
-  dealDamage(target, raw * counterMul(u, target));
+  dealDamage(target, raw * hitMul(s, u, target));
   if (u.ability?.kind === "splash") {
     const r = u.ability.radius;
     for (const o of s.units) {
       if (o === target || o.side === u.side || o.hp <= 0) continue;
-      if (Math.abs(o.x - target.x) <= r) dealDamage(o, raw * counterMul(u, o));
+      if (Math.abs(o.x - target.x) <= r) dealDamage(o, raw * hitMul(s, u, o));
     }
   }
 }

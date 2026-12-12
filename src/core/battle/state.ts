@@ -1,6 +1,7 @@
 import { BARRIER_OFFSET, BASE_HP, DIFFICULTY, ENERGY } from "../balance";
 import { createPool, type EnergyPool } from "../energy";
 import { createRng, type Rng } from "../rng";
+import { rollMissions } from "./missions";
 import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
 import { stageMultiplier, sumPct } from "../stats";
@@ -12,6 +13,7 @@ import type {
   ModTarget,
   Modifier,
   SkillDef,
+  MissionKind,
   SpecialBonus,
   StageDef,
   UnitAbility,
@@ -59,6 +61,14 @@ export interface BaseState {
   hp: number;
   maxHp: number;
   x: number;
+}
+
+export interface MissionState {
+  kind: MissionKind;
+  /** kill/summon/cast: how many; holdBase: the base hp percent to keep at each round end */
+  target: number;
+  progress: number;
+  done: boolean;
 }
 
 export type BattlePhase = "fighting" | "roundPause" | "won" | "lost";
@@ -113,6 +123,7 @@ export interface BattleState {
   bases: { player: BaseState; enemy: BaseState };
   energy: { unit: EnergyPool; skill: EnergyPool; enemy: EnergyPool };
   cooldowns: { units: number[]; skills: Record<string, number> };
+  missions: MissionState[];
   events: BattleEvent[];
   /** time handed to `advance` that has not yet filled a whole tick */
   accMs: number;
@@ -179,6 +190,16 @@ export function addCombatant(
   return c;
 }
 
+/** Unit energy regen per second after economy modifiers. */
+export function unitRegenPerSec(mods: Modifier[]): number {
+  return ENERGY.unitRegenPerSec * (1 + sumPct(mods, "unitEnergyRegen", economyMatch));
+}
+
+/** Skill energy regen per second after economy modifiers. */
+export function skillRegenPerSec(mods: Modifier[]): number {
+  return ENERGY.skillRegenPerSec * (1 + sumPct(mods, "skillEnergyRegen", economyMatch));
+}
+
 export function createBattle(cfg: BattleConfig): BattleState {
   const rng = createRng(cfg.seed);
   const { stage, mods } = cfg;
@@ -202,20 +223,15 @@ export function createBattle(cfg: BattleConfig): BattleState {
       enemy: { hp: enemyBaseHp, maxHp: enemyBaseHp, x: stage.length },
     },
     energy: {
-      unit: createPool(
-        ENERGY.unitMax,
-        ENERGY.unitRegenPerSec * (1 + sumPct(mods, "unitEnergyRegen", economyMatch)),
-      ),
-      skill: createPool(
-        ENERGY.skillMax,
-        ENERGY.skillRegenPerSec * (1 + sumPct(mods, "skillEnergyRegen", economyMatch)),
-      ),
+      unit: createPool(ENERGY.unitMax, unitRegenPerSec(mods)),
+      skill: createPool(ENERGY.skillMax, skillRegenPerSec(mods)),
       enemy: createPool(
         ENERGY.enemyMax,
         ENERGY.enemyRegenPerSec * DIFFICULTY[cfg.difficulty].enemyRegen,
       ),
     },
     cooldowns: { units: cfg.roster.map(() => 0), skills: {} },
+    missions: rollMissions(rng, cfg.content, stage.missions),
     events: [],
     accMs: 0,
     pendingCommands: [],

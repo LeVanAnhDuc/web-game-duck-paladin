@@ -1,6 +1,7 @@
 import { trySpend, addEnergy } from "../energy";
 import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
 import { dealDamage } from "./combat";
+import { advanceMissions } from "./missions";
 import { addCombatant, type BattleState } from "./state";
 
 export type SkillSlot = 0 | 1 | 2 | "sig";
@@ -88,5 +89,6 @@ export function castSkill(s: BattleState, slot: SkillSlot): boolean {
     : 1;
   for (let i = 0; i < repeats; i++) applyEffect(s, def.id, def.effect, power);
   s.events.push({ type: "skillCast", skillId: def.id, x: s.hero.x });
+  advanceMissions(s, "cast");
   return true;
 }

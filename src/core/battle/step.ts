@@ -3,6 +3,7 @@ import { tickPool, trySpend } from "../energy";
 import { resolveStats } from "../stats";
 import { countdown, updateField } from "./combat";
 import { tickAi } from "./enemyAi";
+import { advanceMissions, countKills, recordRoundEnd } from "./missions";
 import { moveHero, tickHero } from "./hero";
 import { castSkill } from "./skills";
 import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
@@ -20,6 +21,7 @@ function summon(s: BattleState, rosterIndex: number): void {
   });
   addCombatant(s, "player", entry.def, stats, s.bases.player.x);
   s.cooldowns.units[rosterIndex] = entry.def.cooldownMs;
+  advanceMissions(s, "summon");
 }
 
 function applyCommand(s: BattleState, c: Command): void {
@@ -43,6 +45,7 @@ function checkEnd(s: BattleState): void {
   const result = s.bases.player.hp <= 0 ? "lost" : s.bases.enemy.hp <= 0 ? "won" : null;
   if (!result) return;
   s.phase = result;
+  if (result === "won") recordRoundEnd(s);
   s.events.push({ type: "ended", result });
 }
 
@@ -77,6 +80,7 @@ export function step(s: BattleState, commands: readonly Command[]): void {
   tickAi(s, TICK_MS);
   moveHero(s, TICK_MS);
   updateField(s, TICK_MS);
+  countKills(s);
   tickHero(s, TICK_MS);
   checkEnd(s);
 }
