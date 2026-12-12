@@ -313,8 +313,14 @@ const LIMBS = new Set([
   "frontUpperNear", "frontLowerNear", "frontUpperFar", "frontLowerFar",
   "backUpperNear", "backLowerNear", "backUpperFar", "backLowerFar",
   "driverArm", "horseLegFrontNear", "horseLegFrontFar", "horseLegBackNear", "horseLegBackFar",
+  "upperArm", "forearm", "legFrontNear", "legFrontFar", "legBackNear", "legBackFar",
   "tail",
 ]);
+/**
+ * Where a seated rider (one piece) sits on the mount: under the middle of the hips. Riders
+ * are drawn with the legs hanging down, so the seat is a little over halfway down the image.
+ */
+export const RIDER_SEAT: Anchor = [0.5, 0.62];
 const HANGING_HEADS = new Set(["head", "driverHead"]);
 
 const round3 = (v: number): number => Math.round(v * 1000) / 1000;
@@ -398,11 +404,18 @@ function weaponGrip(img: Rgba): [number, number] {
  * Default pivot of a part, normalised to its image. Limbs (and a tail) hang from the middle
  * of their top joint, a head sits on the bottom middle of its chin/neck, a weapon is gripped
  * 30% in from its butt, and everything else (torso, beast body, wheel, accessory) turns
- * about its centre. `<id>_rig.json` overrides any of these per part.
+ * about its centre. A seated rider sits on RIDER_SEAT and a rider's accessory (a flag) is
+ * held at its lowest point, the butt of the pole. `<id>_rig.json` overrides any of these per part.
  */
 export function defaultAnchor(template: RigTemplate, part: string, cut: Cut): Anchor {
   const { image: img, content: c } = cut;
-  void template;
+  if (template === "rider" && part === "rider") return RIDER_SEAT;
+  if (template === "rider" && part === "accessory") {
+    // a flag on its pole is held at the butt of the pole, its lowest point
+    const band = Math.max(1, Math.round(c.h * 0.04));
+    const bottom = meanX(img, c.y + c.h - band, c.y + c.h);
+    return [round3((bottom?.x ?? img.width / 2) / img.width), round3((c.y + c.h - band) / img.height)];
+  }
   if (LIMBS.has(part)) {
     const band = Math.max(1, Math.round(c.h * 0.15));
     const top = meanX(img, c.y, c.y + band);

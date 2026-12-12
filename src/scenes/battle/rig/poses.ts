@@ -37,6 +37,10 @@ export const BONES: Record<RigTemplate, readonly string[]> = {
     "root", "chariotBody", "wheel", "driverTorso", "driverHead", "driverArm", "weapon", "horseBody",
     "horseHead", "horseLegFrontFar", "horseLegBackFar", "horseLegFrontNear", "horseLegBackNear",
   ],
+  rider: [
+    "root", "body", "head", "tail", "legFrontFar", "legBackFar", "legFrontNear", "legBackNear",
+    "rider", "upperArm", "forearm", "weapon", "accessory",
+  ],
 };
 
 /** Bones an attack does not drive: the legs keep walking or standing under it. */
@@ -49,6 +53,8 @@ export const LEG_BONES: Record<RigTemplate, ReadonlySet<string>> = {
   chariot: new Set([
     "wheel", "horseBody", "horseHead", "horseLegFrontFar", "horseLegBackFar", "horseLegFrontNear", "horseLegBackNear",
   ]),
+  // the mount keeps walking under a rider who strikes
+  rider: new Set(["body", "legFrontFar", "legBackFar", "legFrontNear", "legBackNear"]),
 };
 
 /** Where in the attack clip (0..1) the blow lands — the frame core deals its damage. */
@@ -80,6 +86,10 @@ export interface PoseParams {
   fx: boolean;
   /** Arm that holds the weapon (humanoid): the far one when the near arm bears a shield. */
   weaponArm: "front" | "back";
+  /** Rider: the mount is an elephant, whose trunk sways slow and wide (a horse nods). */
+  trunk: boolean;
+  /** Reduced motion: decorative loops (flag, trunk, tail, rider bob) are kept small. */
+  calm: boolean;
 }
 
 export const DEFAULT_PARAMS: PoseParams = {
@@ -90,6 +100,8 @@ export const DEFAULT_PARAMS: PoseParams = {
   wheelAngle: 0,
   fx: false,
   weaponArm: "front",
+  trunk: false,
+  calm: false,
 };
 
 const DEG = Math.PI / 180;
@@ -257,8 +269,39 @@ const CHARIOT_ATTACK: readonly Driver[] = [
   [1, 0, 0, -40, -70],
 ];
 
+/**
+ * [t, lunge(screen px), rider lean, upperArm, forearm, aim, mount head] — a seated rider
+ * strikes from the waist up: the sword goes up behind the head and arcs down in front (the
+ * arm over the top, as a humanoid's slash), the lance is drawn back and driven forward.
+ */
+type Rider = readonly [number, number, number, number, number, number, number];
+const RIDER_REST: Record<"slash" | "thrust", Rider> = {
+  slash: [0, 0, 0, -15, -95, -75, 0],
+  thrust: [0, 0, 0, -25, -65, -20, 0],
+};
+const RIDER_ATTACK: Record<"slash" | "thrust", readonly Rider[]> = {
+  slash: [
+    RIDER_REST.slash,
+    // the arm swings back and up behind the rider (drawn behind it, see riderArmBehind), the
+    // body leans back with it, then the blade comes over the top as the rider leans into it
+    [0.35, -3, -9, 160, -35, -150, -4],
+    [0.5, 8, 12, 300, -18, 40, 6],
+    [0.62, 7, 9, 306, -14, 46, 5],
+    [1, 0, 0, 345, -95, -75, 0],
+  ],
+  thrust: [
+    RIDER_REST.thrust,
+    [0.3, -4, -8, 15, -100, -10, -3],
+    [0.5, 10, 12, -80, -8, 0, 5],
+    [0.66, 8, 9, -74, -12, 0, 4],
+    [1, 0, 0, -25, -65, -20, 0],
+  ],
+};
+const riderStyle = (s: AttackStyle): "slash" | "thrust" => (s === "thrust" ? "thrust" : "slash");
+
 /** The keyframes of an attack style (for tests: exactly one sits on ATTACK_HIT). */
 export function attackKeyTimes(template: RigTemplate, style: AttackStyle): number[] {
+  if (template === "rider") return RIDER_ATTACK[riderStyle(style)].map((k) => k[0]);
   if (template === "chariot") return CHARIOT_ATTACK.map((k) => k[0]);
   if (template === "quadruped") return BEAST_ATTACK[style === "ram" ? "ram" : "bite"].map((k) => k[0]);
   return HUMANOID_ATTACK[humanStyle(style)].map((k) => k[0]);
@@ -292,6 +335,7 @@ export function pose(template: RigTemplate, clip: Clip, t01: number, params: Pos
   const t = clip === "idle" || clip === "walk" ? t01 - Math.floor(t01) : clamp01(t01);
   if (template === "humanoid") humanoid(clip, t, params, out);
   else if (template === "quadruped") quadruped(clip, t, params, out);
+  else if (template === "rider") rider(clip, t, params, out);
   else chariot(clip, t, params, out);
   return out;
 }
@@ -474,6 +518,118 @@ function quadruped(clip: Clip, t: number, p: PoseParams, out: Pose): void {
   }
 }
 
+/** One-piece mount legs, diagonal gait: near-front with far-back, against the other pair. */
+const RIDER_LEGS = [
+  ["legFrontNear", 0],
+  ["legBackFar", 0],
+  ["legFrontFar", Math.PI],
+  ["legBackNear", Math.PI],
+] as const;
+/** Walk swing of a mount's one-piece leg (degrees) and how high it lifts while swinging forward. */
+export const RIDER_LEG_SWING = 22;
+export const RIDER_LEG_LIFT = 0.07;
+
+/**
+ * Whether the rider's weapon arm is swung back behind the body (upper arm between pointing
+ * back-down and just past straight up): then it is drawn behind the rider piece, so a sword
+ * raised for the slash does not cover the rider's face. Forward of that it is drawn in front.
+ */
+export function riderArmBehind(upperArmRot: number): boolean {
+  const deg = ((((upperArmRot / DEG) % 360) + 360) % 360);
+  return deg > 45 && deg < 215;
+}
+
+function setRiderArm(out: Pose, k: readonly number[], u: number): void {
+  out.root!.x = k[1]! * u;
+  out.rider!.rot = k[2]! * DEG;
+  out.upperArm!.rot = k[3]! * DEG;
+  out.forearm!.rot = k[4]! * DEG;
+  out.weapon!.rot = k[5]! * DEG;
+  out.head!.rot = k[6]! * DEG;
+}
+
+/**
+ * A mount with a seated rider. The mount walks like the chariot's horse (one-piece legs,
+ * planted feet: the body drops by what the swung legs lose, the forward-swinging leg lifts),
+ * the rider bobs with the steps, and the weapon arm carries and swings the weapon like a
+ * humanoid's. `p.thigh` is the leg's length from hip to sole.
+ */
+function rider(clip: Clip, t: number, p: PoseParams, out: Pose): void {
+  const u = p.unit;
+  const deco = p.calm ? 0.3 : 1;
+  const style = riderStyle(p.style);
+  setRiderArm(out, RIDER_REST[style], u);
+  switch (clip) {
+    case "idle": {
+      const ph = t * TAU;
+      const b = Math.sin(ph);
+      out.body!.y = 0.8 * u * b;
+      out.rider!.y = 0.5 * u * Math.sin(ph - 0.6) * deco;
+      out.rider!.rot += 0.8 * DEG * b * deco;
+      // an elephant's trunk sways slowly; a horse only tosses its head a little
+      out.head!.rot = (p.trunk ? 4 : 2) * DEG * Math.sin(ph + 0.8) * deco;
+      out.tail!.rot = 6 * DEG * Math.sin(ph + 1) * deco;
+      out.upperArm!.rot += 1.5 * DEG * b * deco;
+      out.weapon!.rot += 1.5 * DEG * b * deco;
+      out.accessory!.rot = 3 * DEG * Math.sin(2 * ph) * deco;
+      break;
+    }
+    case "walk": {
+      const ph = t * TAU;
+      for (const [leg, off] of RIDER_LEGS) {
+        const f = ph + off;
+        out[leg]!.rot = -RIDER_LEG_SWING * DEG * Math.sin(f);
+        // forward swing (cos f > 0): the foot comes up off the ground, eased in and out
+        const swing = Math.max(0, Math.cos(f));
+        out[leg]!.y = -RIDER_LEG_LIFT * p.thigh * swing * swing;
+      }
+      // the stance pair is swung as far as the other pair (opposite phase): the body drops by
+      // what they lost, so the planted feet stay on the ground
+      out.body!.y = p.thigh * (1 - Math.cos(RIDER_LEG_SWING * DEG * Math.sin(ph)));
+      // two steps per cycle: the rider dips and rocks with each one
+      out.rider!.y = 1.4 * u * (0.5 - 0.5 * Math.cos(2 * ph)) * deco;
+      out.rider!.rot += 1.5 * DEG * Math.sin(2 * ph) * deco;
+      out.head!.rot = p.trunk ? 5 * DEG * Math.sin(ph) * deco : 4 * DEG * Math.sin(2 * ph) * deco;
+      out.tail!.rot = 12 * DEG * Math.sin(ph) * deco;
+      out.upperArm!.rot += 4 * DEG * Math.sin(ph) * deco;
+      out.weapon!.rot += 3 * DEG * Math.sin(ph) * deco;
+      out.accessory!.rot = 6 * DEG * Math.sin(2 * ph + 1) * deco;
+      break;
+    }
+    case "attack": {
+      setRiderArm(out, sample(RIDER_ATTACK[style], t, scratch), u);
+      // the rider's body follows the blow (lean back on the wind-up, into the strike, a small
+      // shift forward); a flourish, so none of it under reduced motion
+      const body = p.calm ? 0 : 1;
+      out.rider!.rot *= body;
+      out.rider!.x = 3 * u * Math.sin(Math.PI * clamp01((t - 0.3) / 0.45)) * body;
+      out.tail!.rot = 10 * DEG * Math.sin(t * Math.PI * 3) * deco;
+      out.accessory!.rot = 8 * DEG * Math.sin(t * Math.PI * 3) * deco;
+      break;
+    }
+    case "hit": {
+      const k = recoil(t);
+      out.root!.x = -4 * u * k;
+      out.rider!.rot = -6 * DEG * k;
+      out.head!.rot = -8 * DEG * k;
+      out.upperArm!.rot = 0;
+      out.forearm!.rot = 0;
+      out.weapon!.rot = 0;
+      break;
+    }
+    case "die": {
+      const e = t * t;
+      out.root!.rot = -16 * DEG * e;
+      out.root!.y = 5 * u * e;
+      out.rider!.rot = -45 * DEG * e;
+      out.head!.rot = 30 * DEG * e;
+      out.weapon!.rot = lerp(out.weapon!.rot, 0, e);
+      for (const [leg] of RIDER_LEGS) out[leg]!.rot = -30 * DEG * e;
+      break;
+    }
+  }
+}
+
 const HORSE_LEGS = [
   ["horseLegFrontNear", 0],
   ["horseLegBackFar", 0],
@@ -574,6 +730,11 @@ const STYLE_BY_ID: Readonly<Record<string, AttackStyle>> = {
   an_phuthuy: "staff",
   an_tinhnhue: "thrust",
   voi_chin_nga: "ram",
+  voi_me_linh: "ram",
+  // riders: the sisters and Ba Trieu swing swords, the Han horseman couches a lance
+  haibatrung: "slash",
+  batrieu: "slash",
+  han_ky: "thrust",
 };
 
 /** Attack style of a unit: by id where the art says so, else by class and ability. */
@@ -587,6 +748,7 @@ export function attackStyleFor(
   const byId = STYLE_BY_ID[id];
   if (byId) return byId;
   if (template === "quadruped") return "bite";
+  if (template === "rider") return unitClass === "spear" ? "thrust" : "slash";
   if (abilityKind === "heal") return "heal";
   switch (unitClass) {
     case "spear":

@@ -24,6 +24,12 @@ const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   an_cung: 0.75,
 };
 
+/**
+ * The rider sheets paint the elephants cool blue-grey (~158,161,179); the full-body art is a
+ * warm grey (~150,141,133). This multiply tint brings the mount parts to the painting.
+ */
+const ELEPHANT_WARM = 0xf0e0c4;
+
 const MOUNTS: Readonly<Record<string, RigOptions>> = {
   // capes and quivers
   giong: { mount: "back" },
@@ -47,6 +53,11 @@ const MOUNTS: Readonly<Record<string, RigOptions>> = {
   // drawn facing left on their sheets
   an_thuchien: { mirror: "all" },
   an_chienxa: { mirror: ["chariotBody", "driverArm"] },
+  // riders: where each sits on the mount and holds its weapon arm (and the sisters' flag)
+  // (the sword in the front sister's hand, the flag in the back sister's)
+  haibatrung: { trunk: true, shoulder: [0.74, 0.47], hold: [0.3, 0.55], mountTint: ELEPHANT_WARM },
+  batrieu: { trunk: true, shoulder: [0.66, 0.47], mountTint: ELEPHANT_WARM },
+  han_ky: { mirror: "all", shoulder: [0.5, 0.33] },
 };
 
 /** Per-id rig options: the mount and mirroring above plus the weapon length. */

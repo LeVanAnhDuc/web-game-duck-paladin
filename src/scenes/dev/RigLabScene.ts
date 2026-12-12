@@ -33,6 +33,7 @@ export class RigLabScene extends Phaser.Scene {
   private rigs: Array<{ view: RigView; frame: RigFrame }> = [];
   private clip: Clip = "walk";
   private frozen: number | null = null;
+  private zoom = 1;
 
   constructor() {
     super("RigLab");
@@ -45,28 +46,34 @@ export class RigLabScene extends Phaser.Scene {
     this.clip = (q.get("clip") as Clip | null) ?? "walk";
     const t = q.get("t");
     this.frozen = t === null ? null : Number(t);
+    // ?zoom=2: bigger cells for a close look (screenshots of one or two ids)
+    this.zoom = Math.max(0.5, Number(q.get("zoom") ?? 1) || 1);
     queueUnitArt(this, this.ids);
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(TOKENS.css.paper);
-    const perRow = Math.max(1, Math.floor(GAME_W / CELL_W));
+    const z = this.zoom;
+    const cellW = CELL_W * z;
+    const rowH = ROW_H * z;
+    const perRow = Math.max(1, Math.floor(GAME_W / cellW));
     this.ids.forEach((id, i) => {
-      const x = (i % perRow) * CELL_W + CELL_W / 2;
-      const y = Math.floor(i / perRow) * ROW_H + ROW_H - 30;
-      this.add.rectangle(x, y, CELL_W - 10, 2, TOKENS.color.ink, 0.4);
+      const x = (i % perRow) * cellW + cellW / 2;
+      const y = Math.floor(i / perRow) * rowH + rowH - 30;
+      this.add.rectangle(x, y, cellW - 10, 2, TOKENS.color.ink, 0.4);
       const key = unitTextureKey(id);
-      const full = this.add.image(x - 60, y, key, trimmedFrame(this, key)).setOrigin(0.5, 1);
-      const beast = RIG_MANIFEST[id]!.template !== "humanoid";
-      full.setScale(beast ? (HEIGHT * 1.1) / full.width : HEIGHT / full.height);
+      const full = this.add.image(x - cellW / 4 + 4, y, key, trimmedFrame(this, key)).setOrigin(0.5, 1);
+      // sized as in battle: mounts by width, soldiers and heroes (riders too) by height
+      const beast = RIG_MANIFEST[id]!.template !== "humanoid" && !content.heroes[id];
+      full.setScale(beast ? (HEIGHT * z * 1.1) / full.width : (HEIGHT * z) / full.height);
       const skel = skeletonFor(id);
       if (!skel || !rigTexturesReady(this, id)) return;
       const def = content.units[id];
       const style = attackStyleFor(id, def?.unitClass ?? "infantry", def?.ability?.kind, skel.template);
       const fit = beast ? { by: "width" as const, px: full.displayWidth } : { by: "height" as const, px: full.displayHeight };
       const view = new RigView(this, id, skel, rigScale(skel, fit, full.width, full.height), style);
-      view.container.setPosition(x + 60, y);
-      this.add.text(x - CELL_W / 2 + 8, y + 4, `${id} · ${style}`, { fontSize: "13px", color: TOKENS.css.ink });
+      view.container.setPosition(x + cellW / 4 - 4, y);
+      this.add.text(x - cellW / 2 + 8, y + 4, `${id} · ${style}`, { fontSize: "13px", color: TOKENS.css.ink });
       this.rigs.push({
         view,
         frame: { walkPhase: 0, walk: 0, breath: 0, attack: null, attackW: 0, hit: null, die: null, wheelAngle: 0 },

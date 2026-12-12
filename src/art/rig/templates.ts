@@ -5,7 +5,7 @@
  */
 import { content } from "../../content";
 
-export type RigTemplate = "humanoid" | "quadruped" | "chariot";
+export type RigTemplate = "humanoid" | "quadruped" | "chariot" | "rider";
 
 export const SHEET_COLS = 4;
 export const SHEET_ROWS = 3;
@@ -27,18 +27,50 @@ export const TEMPLATE_PARTS: Record<RigTemplate, readonly string[]> = {
     "driverTorso", "driverHead", "driverArm", "weapon",
     "horseLegFrontNear", "horseLegFrontFar", "horseLegBackNear", "horseLegBackFar",
   ],
+  // a mount with one-piece legs and a seated rider drawn as ONE piece (no weapon arm); the
+  // weapon arm is two bones so the rider can strike
+  rider: [
+    "body", "head", "tail", "rider",
+    "upperArm", "forearm", "weapon", "accessory",
+    "legFrontNear", "legFrontFar", "legBackNear", "legBackFar",
+  ],
 };
 
 const NON_HUMANOID: Record<string, RigTemplate> = {
   ngua_sat: "quadruped",
   voi_chin_nga: "quadruped",
+  voi_me_linh: "quadruped",
   an_thuchien: "quadruped",
   an_chienxa: "chariot",
+  haibatrung: "rider",
+  batrieu: "rider",
+  han_ky: "rider",
 };
 
-/** Template for a content id: the beasts and the chariot are listed, everyone else is humanoid. */
+/**
+ * Ids whose part sheet is drawn on the humanoid template. Every id with a sheet must be listed
+ * here or above: an id missing from both is refused by `pnpm art:import` instead of being cut
+ * as a humanoid by default (voi_me_linh's elephant once was, and came out broken).
+ */
+const HUMANOID: ReadonlySet<string> = new Set([
+  "an_cung", "an_giao", "an_khien", "an_phuthuy", "an_tinhnhue", "an_tuong",
+  "cungthu", "cung_no_nui", "danbinh", "doi_tre", "giaobinh", "giong",
+  "han_hieuuy", "han_khien", "han_kich", "han_no", "han_quansai", "han_thaithu", "han_thuy",
+  "khienmay", "nghia_binh_cuu_chan", "nu_binh", "sontinh", "son_binh", "thaylang", "trongdong",
+]);
+
+/** The template declared for an id, or undefined when none is: its sheet cannot be imported. */
+export function declaredTemplate(id: string): RigTemplate | undefined {
+  return NON_HUMANOID[id] ?? (HUMANOID.has(id) ? "humanoid" : undefined);
+}
+
+/**
+ * Template for a content id, for code that needs one for every id (an id without a sheet
+ * draws its full-body art and only borrows the humanoid's attack styles). Import uses
+ * `declaredTemplate`, never this fallback.
+ */
 export function rigTemplateFor(id: string): RigTemplate {
-  return NON_HUMANOID[id] ?? "humanoid";
+  return declaredTemplate(id) ?? "humanoid";
 }
 
 /** Template of every content unit and hero id. */

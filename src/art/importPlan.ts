@@ -1,6 +1,6 @@
 import type { TerrainId } from "../core/types";
 import type { Anchor } from "./rig/slice";
-import { SHEET_COLS, SHEET_ROWS, TEMPLATE_PARTS, rigTemplateFor, type RigTemplate } from "./rig/templates";
+import { SHEET_COLS, SHEET_ROWS, TEMPLATE_PARTS, declaredTemplate, type RigTemplate } from "./rig/templates";
 
 export type ArtGroup = "heroes" | "units" | "enemies" | "bases" | "backgrounds";
 export type ArtExt = "svg" | "png";
@@ -31,7 +31,8 @@ export interface ImportEntry {
 export interface ImportPlan {
   entries: ImportEntry[];
   /** Matching files whose id is not allowed for their group. */
-  skipped: Array<{ source: string; reason: string }>;
+  /** `undeclared`: a part sheet whose id has no template yet — the import fails on it. */
+  skipped: Array<{ source: string; reason: string; undeclared?: true }>;
 }
 
 /** Characters and bases are `<id>_full.<ext>`; backgrounds are `<terrain>_far.<ext>`. */
@@ -131,7 +132,7 @@ export interface PartsEntry {
 const PARTS_FILE = /^parts\/([a-z0-9_]+)_(parts\.png|rig\.json)$/;
 
 /**
- * Plans the `parts` group: one entry per content id that has a sheet. A rig override without
+ * Plans the `parts` group: one entry per content id that has a sheet and a declared template. A rig override without
  * a sheet does nothing (the already-imported parts keep their anchors until the sheet returns).
  */
 export function planParts(
@@ -155,12 +156,17 @@ export function planParts(
       skipped.push({ source, reason: `id "${id}" is not in content` });
       continue;
     }
+    if (!declaredTemplate(id)) {
+      // no silent humanoid fallback: a beast cut as a humanoid comes out broken
+      skipped.push({ source, reason: `id "${id}" has no template declared in src/art/rig/templates.ts`, undeclared: true });
+      continue;
+    }
     sheets.push(source);
   }
   const entries = sheets.map((sheet): PartsEntry => {
     const id = (PARTS_FILE.exec(sheet) as RegExpExecArray)[1] as string;
     const rig = rigs.get(id);
-    return { id, template: rigTemplateFor(id), sheet, ...(rig ? { rig } : {}), destDir: `parts/${id}` };
+    return { id, template: declaredTemplate(id)!, sheet, ...(rig ? { rig } : {}), destDir: `parts/${id}` };
   });
   return { entries, skipped };
 }

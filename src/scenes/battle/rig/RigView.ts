@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { ensureRigFrames, rigAtlasKey } from "../../../art/loadArt";
 import { TOKENS } from "../../../art/tokens";
+import { prefersReducedMotion } from "../../../platform/device";
 import { FLASH_WHITE } from "../fx";
 import {
   ATTACK_HIT,
@@ -8,6 +9,7 @@ import {
   LEG_BONES,
   addPose,
   blendPose,
+  riderArmBehind,
   createPose,
   pose,
   type AttackStyle,
@@ -61,6 +63,8 @@ export class RigView {
   private readonly params: PoseParams;
   /** A bow's arrow, nocked from the string hand through the grip while the bow is drawn. */
   private readonly arrow?: Phaser.GameObjects.Graphics;
+  /** Rider: the weapon arm is currently drawn behind the rider piece. */
+  private armBehind = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -81,6 +85,7 @@ export class RigView {
       img.setOrigin(bone.origin[0], bone.origin[1]);
       img.setFlipX(bone.flip);
       img.setScale(bone.sx, bone.sy);
+      if (bone.tint !== undefined) img.setTint(bone.tint);
       this.images[i] = img;
       this.container.add(img);
     }
@@ -102,6 +107,10 @@ export class RigView {
       shin: skel.shin,
       fx: skel.fx,
       weaponArm: skel.weaponArm,
+      trunk: skel.trunk,
+      // decorative loops (a rider's flag, an elephant's trunk) stay small under reduced motion;
+      // re-read every frame (render) so a settings change applies at once
+      calm: prefersReducedMotion(),
     };
   }
 
@@ -124,6 +133,7 @@ export class RigView {
     const t = this.skel.template;
     const p = this.params;
     p.wheelAngle = f.wheelAngle;
+    p.calm = prefersReducedMotion();
     const out = this.base;
     if (f.die !== null) {
       pose(t, "die", f.die, p, this.layer);
@@ -157,6 +167,25 @@ export class RigView {
       img.setScale(bone.sx * s, bone.sy * s);
     }
     if (this.arrow) this.drawArrow(f);
+    if (t === "rider") this.placeArm(riderArmBehind(out.upperArm!.rot));
+  }
+
+  /**
+   * A rider's weapon arm (weapon, forearm, upper arm) is drawn in front of the rider piece,
+   * or behind it while swung back (riderArmBehind), so a raised sword does not cover the face.
+   */
+  private placeArm(behind: boolean): void {
+    if (behind === this.armBehind) return;
+    this.armBehind = behind;
+    const idx = this.skel.index;
+    const rider = this.images[idx.rider!];
+    if (!rider) return;
+    for (const name of ["weapon", "forearm", "upperArm"]) {
+      const img = this.images[idx[name]!];
+      if (!img) continue;
+      this.container.remove(img);
+      this.container.addAt(img, behind ? this.container.getIndex(rider) : this.container.length);
+    }
   }
 
   /** The nocked arrow: drawn from the wind-up until the release (ATTACK_HIT). */
@@ -192,11 +221,16 @@ export class RigView {
 
   /** White hit flash on every part (MASTER.md §7), or back to normal. */
   flash(on: boolean): void {
-    for (const img of this.images) {
-      if (!img) continue;
+    this.images.forEach((img, i) => {
+      if (!img) return;
       if (on) img.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
-      else img.clearTint();
-    }
+      else {
+        img.clearTint();
+        // back to the part's own colour correction (a mount warmed to match its painting)
+        const tint = this.skel.bones[i]!.tint;
+        if (tint !== undefined) img.setTint(tint);
+      }
+    });
     this.arrow?.setVisible(!on);
   }
 }

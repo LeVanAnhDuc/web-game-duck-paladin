@@ -4,6 +4,9 @@ import {
   ATTACK_HIT,
   BONES,
   DEFAULT_PARAMS,
+  RIDER_LEG_LIFT,
+  RIDER_LEG_SWING,
+  riderArmBehind,
   addPose,
   attackKeyTimes,
   attackStyleFor,
@@ -17,13 +20,14 @@ import {
   type Pose,
 } from "./poses";
 
-const TEMPLATES: RigTemplate[] = ["humanoid", "quadruped", "chariot"];
+const TEMPLATES: RigTemplate[] = ["humanoid", "quadruped", "chariot", "rider"];
 const STYLES: AttackStyle[] = ["thrust", "slash", "bow", "staff", "drum", "heal", "bite", "ram"];
 /** The styles each template animates (attackStyleFor never pairs the others). */
 const STYLES_OF: Record<RigTemplate, AttackStyle[]> = {
   humanoid: ["thrust", "slash", "bow", "staff", "drum", "heal"],
   quadruped: ["bite", "ram"],
   chariot: ["thrust"],
+  rider: ["slash", "thrust"],
 };
 const CLIPS: Clip[] =["idle", "walk", "attack", "hit", "die"];
 const DEG = Math.PI / 180;
@@ -169,6 +173,82 @@ describe("pose", () => {
   });
 });
 
+describe("pose (rider)", () => {
+  const legs = ["legFrontNear", "legFrontFar", "legBackNear", "legBackFar"] as const;
+
+  it("walks the mount on a diagonal gait with the legs inside their swing", () => {
+    for (let i = 0; i < 32; i++) {
+      const r = at("rider", "walk", i / 32);
+      expect(r.legFrontNear!.rot).toBeCloseTo(r.legBackFar!.rot, 9);
+      expect(r.legFrontNear!.rot).toBeCloseTo(-r.legFrontFar!.rot, 9);
+      expect(r.legBackNear!.rot).toBeCloseTo(r.legFrontFar!.rot, 9);
+      for (const n of legs) expect(Math.abs(r[n]!.rot), n).toBeLessThanOrEqual(RIDER_LEG_SWING * DEG + 1e-9);
+    }
+  });
+
+  it("lifts only the leg swinging forward and keeps the stance legs on the ground", () => {
+    const thigh = 100;
+    for (let i = 0; i < 64; i++) {
+      const t = i / 64;
+      const r = at("rider", "walk", t, "slash", { thigh });
+      const next = at("rider", "walk", t + 1e-4, "slash", { thigh });
+      for (const n of legs) {
+        const forward = next[n]!.rot < r[n]!.rot - 1e-12;
+        expect(r[n]!.y, n).toBeLessThanOrEqual(1e-12);
+        expect(r[n]!.y, n).toBeGreaterThanOrEqual(-RIDER_LEG_LIFT * thigh - 1e-9);
+        if (forward) continue;
+        expect(r[n]!.y, `${n} t=${t}`).toBeCloseTo(0, 9);
+        // a planted foot is on the ground: body drop + the swung leg's vertical reach = rest
+        expect(r.body!.y + thigh * Math.cos(r[n]!.rot), `${n} t=${t}`).toBeCloseTo(thigh, 6);
+      }
+    }
+  });
+
+  it("swings the sword over the top and drives the lance forward at the blow", () => {
+    expect(at("rider", "attack", ATTACK_HIT.slash, "slash").weapon!.rot).toBeGreaterThan(0); // down in front
+    expect(at("rider", "attack", 0.35, "slash").weapon!.rot).toBeLessThan(-90 * DEG); // raised behind
+    const lance = at("rider", "attack", ATTACK_HIT.thrust, "thrust");
+    expect(lance.weapon!.rot).toBeCloseTo(0, 9); // level, at the foe
+    expect(lance.rider!.rot).toBeGreaterThan(0); // leaning into it
+  });
+
+  it("leans the rider back on the wind-up and into the blow, but not under reduced motion", () => {
+    for (const style of ["slash", "thrust"] as const) {
+      const wind = at("rider", "attack", 0.32, style);
+      const blow = at("rider", "attack", ATTACK_HIT[style], style);
+      expect(wind.rider!.rot, style).toBeLessThan(0);
+      expect(blow.rider!.rot, style).toBeGreaterThan(8 * DEG);
+      expect(blow.rider!.x, style).toBeGreaterThan(0);
+      const calm = at("rider", "attack", ATTACK_HIT[style], style, { calm: true });
+      expect(calm.rider!.rot).toBe(0);
+      expect(calm.rider!.x).toBe(0);
+      expect(calm.weapon!.rot).toBeCloseTo(blow.weapon!.rot, 9); // the blow itself still lands
+    }
+  });
+
+  it("puts the sword arm behind the rider while it is swung back, in front for the blow and at rest", () => {
+    const behind = (t: number, style: AttackStyle = "slash"): boolean => riderArmBehind(at("rider", "attack", t, style).upperArm!.rot);
+    expect(behind(0)).toBe(false);
+    expect(behind(0.35)).toBe(true); // raised behind the head: the face stays clear
+    expect(behind(ATTACK_HIT.slash)).toBe(false);
+    expect(behind(1)).toBe(false);
+    for (let i = 0; i <= 20; i++) expect(behind(i / 20, "thrust"), `thrust ${i / 20}`).toBe(false);
+    expect(riderArmBehind(-200 * DEG)).toBe(true); // any turn of the same angle
+  });
+
+  it("sways an elephant's trunk wider than a horse tosses its head, and calms under reduced motion", () => {
+    const peak = (clip: Clip, bone: string, extra: object): number =>
+      Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(at("rider", clip, i / 40, "slash", extra)[bone]!.rot)));
+    expect(peak("idle", "head", { trunk: true })).toBeGreaterThan(peak("idle", "head", { trunk: false }));
+    expect(peak("walk", "accessory", {})).toBeGreaterThan(0);
+    expect(peak("walk", "accessory", { calm: true })).toBeLessThan(peak("walk", "accessory", {}) * 0.5);
+    // the weapon arm's walk swing is a flourish too
+    expect(peak("walk", "upperArm", { calm: true }) - Math.abs(-15 * DEG)).toBeLessThan(peak("walk", "upperArm", {}) - Math.abs(-15 * DEG));
+    // the legs still walk under reduced motion (the feet must not slide)
+    expect(at("rider", "walk", 0.25, "slash", { calm: true }).legFrontNear!.rot).toBeCloseTo(-RIDER_LEG_SWING * DEG, 9);
+  });
+});
+
 describe("pose helpers", () => {
   it("blends the short way round and leaves skipped bones on the base", () => {
     const a = createPose("humanoid");
@@ -230,5 +310,10 @@ describe("attackStyleFor", () => {
     expect(attackStyleFor("ngua_sat", "cavalry", "charge", "quadruped")).toBe("bite");
     expect(attackStyleFor("voi_chin_nga", "cavalry", "charge", "quadruped")).toBe("ram");
     expect(attackStyleFor("an_chienxa", "cavalry", "charge", "chariot")).toBe("thrust");
+    // riders: swords on the elephants, a lance on the Han horse
+    expect(attackStyleFor("haibatrung", "infantry", undefined, "rider")).toBe("slash");
+    expect(attackStyleFor("batrieu", "infantry", undefined, "rider")).toBe("slash");
+    expect(attackStyleFor("han_ky", "cavalry", "charge", "rider")).toBe("thrust");
+    expect(attackStyleFor("voi_me_linh", "cavalry", "charge", "quadruped")).toBe("ram");
   });
 });

@@ -211,7 +211,7 @@ export interface GeneratedRigPart {
 }
 
 export interface GeneratedRig {
-  template: "humanoid" | "quadruped" | "chariot";
+  template: "humanoid" | "quadruped" | "chariot" | "rider";
   /** Every part packed into one image, under the site root. */
   atlas: string;
   parts: Record<string, GeneratedRigPart>;
@@ -228,6 +228,11 @@ for (const s of [...plan.skipped, ...partsPlan.skipped]) console.warn(`skipped $
 console.log(
   `imported ${plan.entries.length} file(s) and ${partsPlan.entries.length - rigFailures} part sheet(s) from ${incoming}`,
 );
+const undeclared = partsPlan.skipped.filter((s) => s.undeclared);
+if (undeclared.length) {
+  console.error(`${undeclared.length} part sheet(s) have no template: add the id to src/art/rig/templates.ts`);
+  process.exitCode = 1;
+}
 if (rigFailures) {
   console.error(`${rigFailures} part sheet(s) not imported: fix the <id>_rig.json named above and run again`);
   process.exitCode = 1;

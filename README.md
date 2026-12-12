@@ -4,7 +4,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 
 ## Features
 
-- Nhân vật ghép từ bộ phận có chuyển động riêng (đứng, đi, đánh); thiếu bảng bộ phận thì dùng hình toàn thân.
+- Nhân vật ghép từ bộ phận có chuyển động riêng (đứng, đi, đánh); thiếu bảng bộ phận thì dùng hình toàn thân. Hai Bà Trưng, Bà Triệu cưỡi voi và kỵ binh Hán cưỡi ngựa: thú bước chéo chân, người ngồi nhún theo bước và vung kiếm hoặc đâm giáo, cờ bay (giảm chuyển động thì cờ, vòi voi, đuôi chỉ động nhẹ).
 - Hiệu ứng kỹ năng, đạn bay và tia lửa va chạm trong trận; giảm hạt 30% và không rung màn khi bật giảm chuyển động.
 - Lò rèn trong Hub: chọn món cần rèn và tối đa 5 nguyên liệu, xem tỷ lệ thành công và phí, rèn bằng búa trên đe với hiệu ứng thành công/thất bại.
 - Buff địa hình hiện rõ ở màn chuẩn bị, trên bản đồ, thanh trên của trận và Doanh trại: anh hùng và lính ★ hợp địa hình nào, mạnh thêm bao nhiêu.
@@ -83,10 +83,11 @@ Một nhân vật có thể thêm một bảng bộ phận do AI vẽ: `assets/i
 | Mẫu | Dùng cho | Hàng 1 | Hàng 2 | Hàng 3 |
 | --- | --- | --- | --- | --- |
 | `humanoid` | mọi id còn lại | head · torso · accessory · weapon | upperArmFront · forearmFront · upperArmBack · forearmBack | thighFront · shinFront · thighBack · shinBack |
-| `quadruped` | `ngua_sat`, `voi_chin_nga`, `an_thuchien` | body · head · tail · accessory | frontUpperNear · frontLowerNear · frontUpperFar · frontLowerFar | backUpperNear · backLowerNear · backUpperFar · backLowerFar |
+| `quadruped` | `ngua_sat`, `voi_chin_nga`, `voi_me_linh`, `an_thuchien` | body · head · tail · accessory | frontUpperNear · frontLowerNear · frontUpperFar · frontLowerFar | backUpperNear · backLowerNear · backUpperFar · backLowerFar |
 | `chariot` | `an_chienxa` | horseBody · horseHead · chariotBody · wheel | driverTorso · driverHead · driverArm · weapon | horseLegFrontNear · horseLegFrontFar · horseLegBackNear · horseLegBackFar |
+| `rider` | `haibatrung`, `batrieu`, `han_ky` | body · head · tail · rider | upperArm · forearm · weapon · accessory | legFrontNear · legFrontFar · legBackNear · legBackFar |
 
-Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có thể để trống. Bảng sai nhẹ chỉnh bằng file tùy chọn `assets/incoming/parts/<id>_rig.json`, mọi khóa đều không bắt buộc:
+Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có thể để trống. Mẫu `rider`: `body` là thân thú không đầu không chân, `rider` là người ngồi vẽ liền một khối (Hai Bà vẽ chung) **không có tay cầm vũ khí**; tay đó là `upperArm` + `forearm`, vũ khí vẽ riêng, `accessory` là cờ (cầm ở chân cán). Chân thú mỗi chân một mảnh, khớp hông ở trên. Chỗ người ngồi trên lưng thú, vai tay vũ khí và tay cầm cờ khai ở `src/scenes/battle/rig/config.ts` (`seat`, `shoulder`, `hold`, tỷ lệ 0..1 trên ảnh đã quay mặt sang phải), không nằm trong `<id>_rig.json` (ADR-0013). Bảng sai nhẹ chỉnh bằng file tùy chọn `assets/incoming/parts/<id>_rig.json`, mọi khóa đều không bắt buộc:
 
 ```json
 {
@@ -104,7 +105,9 @@ Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có th�
 - `rotate`: độ (−180…180) bộ phận bị vẽ xoay so với hợp đồng, rig xoay lại.
 - `scale`: hệ số kích thước (0,3…3) để khớp với hình toàn thân.
 
-Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo lỗi lúc nhập. Xem nhanh rig đang chạy ở chế độ dev: `/?riglab`.
+Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo lỗi lúc nhập. Xem nhanh rig đang chạy ở chế độ dev: `/?riglab` (thêm `&ids=a,b&clip=walk&t=0.25&zoom=2` để xem gần một vài id, đứng yên ở một khung).
+
+Id phải được khai mẫu ở `templates.ts` (danh sách thú/xe/người cưỡi, hoặc danh sách `HUMANOID`) trước khi nhập: id chưa khai thì `pnpm art:import` từ chối bảng và báo lỗi, không tự cắt như `humanoid` (bảng voi `voi_me_linh` từng bị cắt hỏng vì thế). Màu thú trên bảng lệch với hình toàn thân thì nhuộm bằng `mountTint` trong `config.ts` (voi hai bà đang nhuộm ấm).
 
 ## Kiểm thử
 
