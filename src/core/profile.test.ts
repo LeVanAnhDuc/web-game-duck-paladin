@@ -136,6 +136,20 @@ describe("gear", () => {
     expect(equip(p, "giong", { kind: "item", index: 0 }, "g99")).toEqual({ ok: false, reason: "invalid" });
     expect(equip(p, "sonTinh", { kind: "item", index: 0 }, uid)).toEqual({ ok: false, reason: "notOwned" });
   });
+
+  it("rejects a second copy of the same skill in another slot of the hero (cooldowns are per skill)", () => {
+    let p = ok(buyGear(rich(), c, "skill", "fireRain"));
+    p = ok(buyGear(p, c, "skill", "fireRain", 3));
+    const [a, b] = p.gear.map((g) => g.uid) as [string, string];
+    p = ok(equip(p, "giong", { kind: "skill", index: 0 }, a));
+    expect(equip(p, "giong", { kind: "skill", index: 1 }, b)).toEqual({ ok: false, reason: "invalid" });
+    // swapping the copy into the slot that holds the same skill is fine
+    const swapped = ok(equip(p, "giong", { kind: "skill", index: 0 }, b));
+    expect(swapped.loadouts.giong?.skills).toEqual([b, null, null]);
+    // moving the same instance to another slot is fine
+    const moved = ok(equip(p, "giong", { kind: "skill", index: 2 }, a));
+    expect(moved.loadouts.giong?.skills).toEqual([null, null, a]);
+  });
 });
 
 describe("stage rewards", () => {
@@ -205,5 +219,16 @@ describe("rosterFor", () => {
     expect(rosterFor(p, c, "giong").map((e) => e.def.id)).toEqual(["militia", "spearman", "ironHorse"]);
     expect(rosterFor(p, c, "sonTinh").map((e) => e.def.id)).toEqual(["militia", "spearman", "waterArcher"]);
     expect(rosterFor(p, c, "giong")[0]).toEqual({ def: c.units.militia, level: 1 });
+  });
+
+  it("breaks equal costs by unit id, whatever order the profile stores units in", () => {
+    const militia = c.units.militia!;
+    const content = { ...c, units: { ...c.units, aaRecruit: { ...militia, id: "aaRecruit" } } };
+    const p = newProfile(content);
+    const forward = { ...p, units: { militia: { level: 1 }, aaRecruit: { level: 1 } } };
+    const backward = { ...p, units: { aaRecruit: { level: 1 }, militia: { level: 1 } } };
+    for (const q of [forward, backward]) {
+      expect(rosterFor(q, content, "giong").map((e) => e.def.id)).toEqual(["aaRecruit", "militia"]);
+    }
   });
 });

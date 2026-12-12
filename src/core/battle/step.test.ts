@@ -245,6 +245,22 @@ describe("world", () => {
     expect(s.units).toHaveLength(2);
   });
 
+  it("advance stops after the sub-step that completes a mission and keeps the rest of the time", () => {
+    const s = bare(makeConfig());
+    s.missions = [{ kind: "kill", target: 1, progress: 0, done: false }];
+    const foe = put(s, "enemy", def("bandit"), 500);
+    foe.hp = 0; // dies on the first sub-step
+    const t0 = s.nowMs;
+    advance(s, TICK_MS * 5 + 0.001, []);
+    expect(s.nowMs - t0).toBeCloseTo(TICK_MS);
+    expect(s.events).toContainEqual({ type: "missionComplete", index: 0 });
+    expect(s.accMs).toBeCloseTo(TICK_MS * 4 + 0.001);
+    // the next call resumes with the kept time
+    advance(s, 0, []);
+    expect(s.nowMs - t0).toBeCloseTo(TICK_MS * 5);
+    expect(s.events.filter((e) => e.type === "missionComplete")).toEqual([]);
+  });
+
   it("melee fight resolves", () => {
     const s = bare(makeConfig());
     put(s, "player", def("militia"), 400);
@@ -351,6 +367,25 @@ describe("combat rules", () => {
     scratched.hp = scratched.maxHp;
     run(s, secs(1.1));
     expect(hurt.hp).toBe(hurt.maxHp);
+  });
+
+  it("heal: a support unit never heals a stationary wall", () => {
+    const s = bare(makeConfig());
+    const healerDef: UnitDef = {
+      ...def("militia"),
+      id: "monk",
+      unitClass: "support",
+      ability: { kind: "heal", amount: 20, radius: 100 },
+    };
+    put(s, "player", healerDef, 480);
+    const wall = put(s, "player", def("militia"), 500, { atk: 0, hp: 500 });
+    wall.stationary = true;
+    wall.hp = 100; // far more hurt than the ally
+    const ally = put(s, "player", def("militia"), 490, { atk: 0 });
+    ally.hp = ally.maxHp - 10;
+    step(s, []);
+    expect(wall.hp).toBe(100);
+    expect(ally.hp).toBeCloseTo(ally.maxHp);
   });
 
   it("aura: allies in radius get +pct atk, same-unitId auras take the max", () => {

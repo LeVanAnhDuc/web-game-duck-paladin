@@ -165,6 +165,14 @@ export function equip(
   if (uid !== null) {
     const gear = p.gear.find((g) => g.uid === uid);
     if (!gear || gear.kind !== slot.kind) return fail("invalid");
+    // skill cooldowns are keyed by def id, so two copies of one skill would share one
+    if (slot.kind === "skill") {
+      const dup = loadout.skills.some((other, i) => {
+        if (i === slot.index || other === null || other === uid) return false;
+        return p.gear.find((g) => g.uid === other)?.defId === gear.defId;
+      });
+      if (dup) return fail("invalid");
+    }
   }
   const next = structuredClone(p);
   if (uid !== null) {
@@ -241,7 +249,7 @@ export function chooseCard(p: Profile, c: ContentIndex, cardId: string): Result 
   return succeed(next);
 }
 
-/** Unlocked common units plus the hero's star units, cheapest first. */
+/** Unlocked common units plus the hero's star units, cheapest first, ties by unit id. */
 export function rosterFor(p: Profile, c: ContentIndex, heroId: string): RosterEntry[] {
   const roster: RosterEntry[] = [];
   for (const [id, owned] of Object.entries(p.units)) {
@@ -250,5 +258,8 @@ export function rosterFor(p: Profile, c: ContentIndex, heroId: string): RosterEn
     if (def.heroId !== undefined && def.heroId !== heroId) continue;
     roster.push({ def, level: owned.level });
   }
-  return roster.sort((a, b) => a.def.cost - b.def.cost);
+  // a stable order keeps hotkeys stable (spec 5.13)
+  return roster.sort(
+    (a, b) => a.def.cost - b.def.cost || (a.def.id < b.def.id ? -1 : a.def.id > b.def.id ? 1 : 0),
+  );
 }

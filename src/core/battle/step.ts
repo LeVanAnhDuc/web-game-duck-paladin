@@ -89,6 +89,8 @@ export function step(s: BattleState, commands: readonly Command[]): void {
  * Runs as many whole ticks as the elapsed time covers, clamped to MAX_ELAPSED_MS per
  * call; the remainder carries over. Commands go to the first sub-step (or wait for the
  * next step if none runs). `s.events` ends up holding the events of every sub-step.
+ * A sub-step that emits `missionComplete` is the last one of the call — the leftover
+ * time stays in `accMs` — so the caller can pause on the card offer before more runs.
  */
 export function advance(s: BattleState, elapsedMs: number, commands: readonly Command[]): void {
   if (isOver(s)) {
@@ -105,6 +107,7 @@ export function advance(s: BattleState, elapsedMs: number, commands: readonly Co
     pending = [];
     ran = true;
     all.push(...s.events);
+    if (s.events.some((e) => e.type === "missionComplete")) break;
   }
   if (!ran) s.pendingCommands.push(...commands);
   s.events = all;

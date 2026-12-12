@@ -124,11 +124,14 @@ function tickStatus(u: Combatant, dtMs: number): void {
   }
 }
 
-/** Heals the most-damaged living ally within radius (self included). False if none is hurt. */
+/**
+ * Heals the most-damaged living ally within radius (self included). Walls (stationary)
+ * are skipped, as heal skills skip them. False if none is hurt.
+ */
 function heal(s: BattleState, u: Combatant, amount: number, radius: number): boolean {
   let best: Combatant | undefined;
   for (const o of s.units) {
-    if (o.side !== u.side || o.hp <= 0 || o.hp >= o.maxHp) continue;
+    if (o.side !== u.side || o.stationary || o.hp <= 0 || o.hp >= o.maxHp) continue;
     if (Math.abs(o.x - u.x) > radius) continue;
     if (!best || o.maxHp - o.hp > best.maxHp - best.hp) best = o;
   }
