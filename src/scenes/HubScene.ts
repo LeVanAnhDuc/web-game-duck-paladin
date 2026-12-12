@@ -8,7 +8,7 @@ import { t } from "../i18n";
 import { GAME_H, GAME_W, isTouch, minTouchLogical } from "../platform/device";
 import { loadProfile, saveProfile } from "../platform/storage";
 import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
-import { textStyle, textStyleFor } from "../ui/hud/draw";
+import { textStyleFor } from "../ui/hud/draw";
 import {
   DIFFICULTIES,
   presetProfile,
@@ -244,7 +244,7 @@ export class HubScene extends Phaser.Scene {
 
     // gold: right-aligned so a changing count never shifts its right edge
     const goldText = this.add
-      .text(GAME_W - 28, barH / 2, String(this.saved.gold), textStyle("display", 34, css.ngheLo))
+      .text(GAME_W - 28, barH / 2, String(this.saved.gold), textStyleFor(this, "display", 34, css.ngheLo))
       .setOrigin(1, 0.5);
     layer.add(goldText);
     const key = glyphTextureKey("gold");
