@@ -23,6 +23,7 @@ const units: Record<string, UnitDef> = {
     unitClass: "infantry",
     cost: 20,
     cooldownMs: 2000,
+    levelPriceBase: 50,
     stats: stats({ hp: 120, atk: 12 }),
   },
   spearman: {
@@ -31,6 +32,8 @@ const units: Record<string, UnitDef> = {
     unitClass: "spear",
     cost: 30,
     cooldownMs: 3000,
+    unlockPrice: 300,
+    levelPriceBase: 60,
     stats: stats({ hp: 100, atk: 10, range: 40 }),
   },
   // hero ★ units
@@ -41,6 +44,7 @@ const units: Record<string, UnitDef> = {
     cost: 40,
     cooldownMs: 4000,
     heroId: "giong",
+    levelPriceBase: 80,
     stats: stats({ hp: 160, atk: 16, speed: 70 }),
   },
   waterArcher: {
@@ -123,6 +127,20 @@ const stage1: StageDef = {
   eliteId: "anElite",
   goldReward: 100,
   missions: 2,
+};
+
+/** Boss stage with a drop table; kept out of testContent.stages so existing tests are unaffected. */
+export const bossStage: StageDef = {
+  ...stage1,
+  id: "c1boss",
+  index: 2,
+  boss: true,
+  bossId: "anBoss",
+  goldReward: 300,
+  drops: [
+    { kind: "item", defId: "bronzeHelm", plus: [1, 3], weight: 1 },
+    { kind: "skill", defId: "fireRain", plus: [2, 4], weight: 3 },
+  ],
 };
 
 export const testContent: ContentIndex = {
