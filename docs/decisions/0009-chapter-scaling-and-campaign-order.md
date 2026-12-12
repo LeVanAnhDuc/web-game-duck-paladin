@@ -41,3 +41,12 @@ trận, mô phỏng gọi một màn bằng gì, khi `StageDef.index` bắt đ�
 - Nhánh thẻ đang đổi `hpAtkPerStage`; khi gộp, chương 2 phải chạy lại `pnpm sim --chapter 2`.
 
 **Điều kiện xem lại quyết định này:** khi bỏ trần cấp 20, hoặc khi người chơi thật thấy bước sang chương mới quá dễ/khó.
+
+## 5. Bổ sung sau review (2026-12-12)
+
+- **Cấp khi vào đội** của anh hùng chương sau (tặng hay mua) là dữ liệu: `ChapterDef.giftLevel`
+  (chương 2: 17, cấp của Gióng trong profile kỳ vọng khi tới 2-1), nhưng **không vượt anh hùng
+  mạnh nhất đang có** (`giftLevel` ở `src/core/campaign.ts`). Lính ★ vào cùng cấp. Chương 1: cấp 1.
+- **Sẽ bị thay thế:** đợt sau đổi `STAGE_SCALING` + `CHAPTER_SCALING` thành chỉ số quái theo
+  **cấp quái từng màn**. Dữ liệu `StageDef.enemyLevel` (1…20 dọc chiến dịch) đã có trong mọi
+  màn nhưng lõi chưa đọc; khi đợt đó xong, ADR này chuyển `superseded by` ADR mới.

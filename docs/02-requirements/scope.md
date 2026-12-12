@@ -51,7 +51,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-29 | Thẻ hiện giá trị hiện tại → sau khi chọn, và "tối đa" khi đã đạt cấp tối đa | US-02 | xong |
 | FR-30 | Nền có hoạt ảnh theo địa hình (mây, nắng, cò bay, cây cỏ đung đưa, khói/đèn lồng, lá rơi, sương, sóng nước) + trời động ở màn tiêu đề và Hub; đứng yên khi giảm chuyển động | US-02 | xong |
 | FR-31 | Nhiều chương: bản đồ có tab chương, mở khóa tuần tự xuyên chương (màn 2-1 mở khi thắng 1-10), thắng xong một chương thì bản đồ nhảy sang chương mới | US-01 | xong |
-| FR-32 | Anh hùng tặng khi mở chương (vào ở cấp của anh hùng mạnh nhất đang có, kèm lính ★); anh hùng chương sau chỉ bán khi chương đó đã mở | US-03 | xong |
+| FR-32 | Anh hùng tặng khi mở chương; anh hùng chương sau (tặng hay mua) vào ở `giftLevel` của chương, không vượt anh hùng mạnh nhất, kèm lính ★; chỉ bán khi chương đó đã mở | US-03 | xong |
 | FR-33 | Quái mạnh thêm ×1,25 máu/công mỗi chương (CHAPTER_SCALING, ADR-0009) | US-02 | xong |
 | FR-34 | Nội dung chương 2: 10 màn (làng, đồng bằng, núi, sông), quân Hán 6 loại + hiệu úy + trùm Thái thú; Hai Bà Trưng (tặng) và Bà Triệu (mua), 4 lính ★, 2 kỹ năng ★ (Hịch Mê Linh, Voi xung trận), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | xong |
 | FR-35 | Nhập hình PNG toàn thân của AI: tự xóa nền giấy kem, thu về tối đa 512 px | US-02 | xong |
