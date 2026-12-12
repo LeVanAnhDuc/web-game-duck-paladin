@@ -24,6 +24,13 @@ export const ENHANCE = {
   maxMaterials: 5,
 };
 
+/** enhancement gold cost as a share of the def's base price, per (plus + 1) */
+export const ENHANCE_COST_PCT = 0.2;
+/** each +level adds this share of the base price to a gear piece's price/value */
+export const GEAR_PLUS_PRICE_STEP = 0.5;
+export const ITEM_SLOTS = 2;
+export const SKILL_SLOTS = 3;
+
 export const LOSS_GOLD_PCT = 0.25;
 export const RESPAWN_MS = 5000;
 export const ROUND_PAUSE_MS = 3000;

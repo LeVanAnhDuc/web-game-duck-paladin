@@ -1,4 +1,11 @@
-import { DIFFICULTY, LEVEL, LOSS_GOLD_PCT } from "./balance";
+import {
+  DIFFICULTY,
+  GEAR_PLUS_PRICE_STEP,
+  ITEM_SLOTS,
+  LEVEL,
+  LOSS_GOLD_PCT,
+  SKILL_SLOTS,
+} from "./balance";
 import type { RosterEntry } from "./battle/state";
 import type { Rng } from "./rng";
 import { levelPrice } from "./stats";
@@ -36,9 +43,6 @@ export type Fail = {
 };
 export type Result<T = Profile> = { ok: true; profile: T } | Fail;
 
-const ITEM_SLOTS = 2;
-const SKILL_SLOTS = 3;
-const GEAR_PLUS_PRICE_STEP = 0.5;
 const DIFFICULTY_ORDER: Record<Difficulty, number> = { easy: 0, normal: 1, hard: 2 };
 
 const fail = (reason: Fail["reason"]): Fail => ({ ok: false, reason });
