@@ -2,7 +2,7 @@ import type { UnitDef } from "../../core/types";
 
 /**
  * Chapter 2 monsters: the Han army (chapters-2-5 design §2). STAGE_SCALING restarts at
- * each chapter's stage 1 and CHAPTER_SCALING adds x1.25 (ADR-0008), so these base stats
+ * each chapter's stage 1 and CHAPTER_SCALING adds x1.25 (ADR-0009), so these base stats
  * carry the rest of the step up: per energy point they hit about as hard as chapter 1's
  * monsters at its last stages. Costs follow the chapter 1 rule, sqrt(hp * dps) with range
  * priced in; the per-stage pools are tuned with `pnpm sim` (docs/specs/chapter-1/balance-sim.md).

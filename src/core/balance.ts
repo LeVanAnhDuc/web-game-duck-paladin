@@ -16,7 +16,7 @@ export const STAGE_SCALING = {
 
 /**
  * Enemy hp/atk multiplier per chapter past the first, on top of STAGE_SCALING, which
- * restarts at each chapter's stage 1 (ADR-0008). Chapter N: (1 + hpAtkPerChapter)^(N - 1).
+ * restarts at each chapter's stage 1 (ADR-0009). Chapter N: (1 + hpAtkPerChapter)^(N - 1).
  */
 export const CHAPTER_SCALING = { hpAtkPerChapter: 0.25 };
 

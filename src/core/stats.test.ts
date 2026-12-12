@@ -42,7 +42,7 @@ describe("stageMultiplier", () => {
   });
 });
 
-describe("chapter scaling (ADR-0008)", () => {
+describe("chapter scaling (ADR-0009)", () => {
   it("multiplies enemy hp/atk by 1 + hpAtkPerChapter per chapter past the first", () => {
     expect(CHAPTER_SCALING.hpAtkPerChapter).toBeCloseTo(0.25);
     expect(chapterMultiplier(1)).toBe(1);

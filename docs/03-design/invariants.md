@@ -2,7 +2,7 @@
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
 > **Trạng thái:** 🟢 đủ cho lõi luật chương 1
-> **Cập nhật:** 2026-12-12 · thêm #9, #10 (cards-wave)
+> **Cập nhật:** 2026-12-12 · thêm #11 (chapter-2)
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN
@@ -32,3 +32,4 @@ KHÔNG chứa: quy ước format/naming (-> lint config), kiến trúc (-> archi
 | 8 | Tọa độ khói bếp và mặt trời trên ảnh nền AI (`src/scenes/ambient/spec.ts` `smoke.art`, `artSun`) **đo tay theo pixel của đúng ảnh hiện có** | Thay hoặc vẽ lại ảnh nền ở `public/art/backgrounds/` thì khói bốc giữa trời, quầng sáng lệch khỏi mặt trời; không test nào báo |
 | 9 | Giá trị một thẻ ở một cấp lấy từ **`cardLevelPct`**, không tự nhân `perLevel.pct × cấp`; hồi chiêu lấy từ **`summonCooldownMs` / `skillCooldownMs`**, không đọc thẳng `def.cooldownMs` (ADR-0008) | Thẻ cấp 20 mạnh gấp đôi sau cấp 10, mô tả thẻ lệch số thật, vòng hồi chiêu trên HUD bắt đầu ở giữa |
 | 10 | Sửa `src/content/`, `src/core/balance.ts` hay `src/sim/` thì phải chạy **`pnpm test:balance`** (100 seed, dải thật). `pnpm test` chỉ chạy bản khói 40 seed với dải nới ±12 điểm | `pnpm test` vẫn xanh trong khi tỷ lệ thắng đã trôi ra khỏi dải (`balance-sim.md`) |
+| 11 | Hub, trận và mô phỏng gọi màn bằng **vị trí trong chiến dịch** (`stageAt` / `stageOrder` ở `src/core/campaign.ts`, 2-1 là 11), không bằng `StageDef.index` (bắt đầu lại từ 1 mỗi chương); save gọi bằng id màn (ADR-0009) | Chọn 2-1 mà vào 1-1, mở khóa nhầm chương, hồ sơ mô phỏng của chương 2 lấy vàng của chương 1 |

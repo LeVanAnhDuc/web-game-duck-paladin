@@ -26,6 +26,8 @@ Bộ khung (core, hub, battle, rig) dùng lại nguyên. Mỗi chương chỉ th
 | Quân địch | lính kích Hán · cung nỏ Hán · khiên lớn · kỵ binh · lâu thuyền thủy binh (đi chậm, máu trâu) · quan sai (tăng sức mạnh) · tinh nhuệ: hiệu úy · trùm: **thái thú** |
 | Địa hình | làng, đồng bằng, rừng núi, sông |
 
+Đã làm (2026-12-12). Phán quyết khi làm (id trùng tên hình, quà vào ở cấp anh hùng mạnh nhất, mô phỏng vẫn chơi Gióng, hình còn thiếu) ở `docs/specs/chapter-2/design.md`.
+
 ### Chương 3 · Lý Bí — quân Lương, quân Đường
 | Loại | Nội dung |
 | --- | --- |

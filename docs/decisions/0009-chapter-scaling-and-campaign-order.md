@@ -1,4 +1,4 @@
-# ADR-0008 · Quái mỗi chương nhân ×1,25 trên công thức màn tính lại từ màn 1; màn được gọi theo vị trí trong chiến dịch
+# ADR-0009 · Quái mỗi chương nhân ×1,25 trên công thức màn tính lại từ màn 1; màn được gọi theo vị trí trong chiến dịch
 
 > **Ngày:** 2026-12-12
 > **Trạng thái:** accepted
