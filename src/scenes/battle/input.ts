@@ -14,6 +14,12 @@ export type PointerAction = { type: "down"; target: PointerTarget } | { type: "u
 export interface InputMapperOptions {
   /** Esc / P / the pause button. Pause is a UI action, not a battle command. */
   onTogglePause?: () => void;
+  /**
+   * True while an overlay (card pick, result panel) owns the input: keys and pointer
+   * presses then produce no battle command, and keys go to `onBlockedKey` instead.
+   */
+  blocked?: () => boolean;
+  onBlockedKey?: (code: string) => void;
 }
 
 /** Keyboard codes (KeyboardEvent.code) → roster index, per spec 5.13. */
@@ -40,14 +46,23 @@ export class InputMapper {
   private sources: { id: string; dir: -1 | 1 }[] = [];
   private readonly queue: Command[] = [];
   private readonly onTogglePause?: () => void;
+  private readonly blocked: () => boolean;
+  private readonly onBlockedKey?: (code: string) => void;
 
   constructor(opts: InputMapperOptions = {}) {
     this.onTogglePause = opts.onTogglePause;
+    this.blocked = opts.blocked ?? (() => false);
+    this.onBlockedKey = opts.onBlockedKey;
   }
 
   keyDown(code: string): void {
     if (this.heldKeys.has(code)) return; // auto-repeat
     this.heldKeys.add(code);
+    if (this.blocked()) {
+      if (PAUSE_KEYS.has(code)) this.onTogglePause?.();
+      else this.onBlockedKey?.(code);
+      return;
+    }
     const dir = MOVE_KEYS[code];
     if (dir !== undefined) {
       this.hold(`key:${code}`, dir);
@@ -78,6 +93,7 @@ export class InputMapper {
       return;
     }
     const t = action.target;
+    if (this.blocked() && t.type !== "pause") return;
     switch (t.type) {
       case "moveLeft":
         this.hold(source, -1);

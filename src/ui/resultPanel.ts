@@ -1,0 +1,207 @@
+import Phaser from "phaser";
+import { TOKENS } from "../art/tokens";
+import type { GearInstance } from "../core/profile";
+import type { ContentIndex } from "../core/types";
+import { t, tf } from "../i18n";
+import { GAME_H, GAME_W } from "../platform/device";
+import { iconImage } from "./cardPick";
+import { cardIcon } from "./cardText";
+import { paperPlate, textStyle } from "./hud/draw";
+import { drawButton } from "./launcher";
+
+const { color, css, stroke } = TOKENS;
+
+const BANNER_IN_MS = 380;
+const BANNER_HOLD_MS = 900;
+const BANNER_HOLD_REDUCED_MS = 700;
+
+/**
+ * The short "Thắng!" / "Thua" banner across the frozen battle. Pops in (a plain show
+ * under reduced motion), holds, then calls `onDone` and removes itself.
+ */
+export function showEndBanner(
+  scene: Phaser.Scene,
+  won: boolean,
+  reduced: boolean,
+  onDone: () => void,
+): Phaser.GameObjects.Container {
+  const s = scene;
+  const band = s.add.graphics();
+  const bh = 150;
+  band.fillStyle(color.ink, 0.82);
+  band.fillRect(-GAME_W / 2, -bh / 2, GAME_W, bh);
+  band.fillStyle(won ? color.nghe : color.son, 1);
+  band.fillRect(-GAME_W / 2, -bh / 2, GAME_W, 6);
+  band.fillRect(-GAME_W / 2, bh / 2 - 6, GAME_W, 6);
+  const label = s.add
+    .text(0, 0, t(won ? "ui.result.won" : "ui.result.lost"), {
+      ...textStyle("display", 96, won ? css.ngheHi : css.paper),
+      stroke: css.ink,
+      strokeThickness: 8,
+    })
+    .setOrigin(0.5);
+  const root = s.add.container(GAME_W / 2, GAME_H / 2 - 40, [band, label]).setDepth(1200);
+  const finish = (): void => {
+    root.destroy();
+    onDone();
+  };
+  if (reduced) {
+    s.time.delayedCall(BANNER_HOLD_REDUCED_MS, finish);
+    return root;
+  }
+  label.setScale(0.4);
+  root.setAlpha(0);
+  s.tweens.add({ targets: root, alpha: 1, duration: BANNER_IN_MS / 2 });
+  s.tweens.add({
+    targets: label,
+    scale: 1,
+    ease: "Back.easeOut",
+    duration: BANNER_IN_MS,
+    onComplete: () => {
+      s.tweens.add({ targets: root, alpha: 0, delay: BANNER_HOLD_MS, duration: 200, onComplete: finish });
+    },
+  });
+  return root;
+}
+
+export interface ResultPanelOptions {
+  mt: number;
+  touch: boolean;
+  content: ContentIndex;
+  won: boolean;
+  /** Title under the result, e.g. "Màn 1-3 · Thường". */
+  subtitle: string;
+  /** Stage gold plus any card fallback gold. */
+  gold: number;
+  drop: GearInstance | null;
+  /** Cards picked this battle with the level each reached. */
+  cards: readonly { id: string; level: number }[];
+  ownedUnits: readonly string[];
+  /** True for the dev 'expected' preset: nothing was written to the save. */
+  testProfile: boolean;
+  hasNext: boolean;
+  onReplay: () => void;
+  onNext: () => void;
+  onHome: () => void;
+}
+
+const PANEL_W = 640;
+const ROW_ICON = 44;
+
+/**
+ * The battle result: Thắng / Thua, the gold earned, the boss drop with its icon, the cards
+ * gained this battle, and Chơi lại / Màn tiếp (won and a next stage exists) / Về.
+ */
+export class ResultPanel {
+  private readonly root: Phaser.GameObjects.Container;
+
+  constructor(scene: Phaser.Scene, opts: ResultPanelOptions) {
+    const s = scene;
+    const veil = s.add.graphics();
+    veil.fillStyle(color.ink, 0.6);
+    veil.fillRect(0, 0, GAME_W, GAME_H);
+    const blocker = s.add.zone(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H).setInteractive();
+    this.root = s.add.container(0, 0, [veil, blocker]);
+
+    const btnH = Math.max(64, opts.mt);
+    const cardRows = Math.max(1, Math.min(opts.cards.length, 3));
+    const h = 150 + 56 + (opts.drop ? 64 : 0) + 40 + cardRows * 50 + (opts.testProfile ? 30 : 0) + 24 + btnH + 28;
+    const x = (GAME_W - PANEL_W) / 2;
+    const y = Math.max(12, (GAME_H - h) / 2);
+    const plate = s.add.graphics();
+    paperPlate(plate, x, y, PANEL_W, h);
+    // a coloured band behind the title: nghe for a win, son for a loss
+    plate.fillStyle(opts.won ? color.nghe : color.son, 1);
+    plate.fillRoundedRect(x + 12, y + 12, PANEL_W - 24, 96, { tl: 10, tr: 10, bl: 4, br: 4 });
+    plate.lineStyle(stroke.small, color.ink, 1);
+    plate.strokeRoundedRect(x + 12, y + 12, PANEL_W - 24, 96, { tl: 10, tr: 10, bl: 4, br: 4 });
+    this.root.add(plate);
+    this.root.add(
+      s.add
+        .text(GAME_W / 2, y + 60, t(opts.won ? "ui.result.won" : "ui.result.lost"), textStyle("display", 64, opts.won ? css.ink : css.paper))
+        .setOrigin(0.5),
+    );
+    this.root.add(s.add.text(GAME_W / 2, y + 128, opts.subtitle, textStyle("body", 18, css.goLo, "700")).setOrigin(0.5));
+
+    const left = x + 40;
+    const right = x + PANEL_W - 40;
+    let cy = y + 150;
+
+    // gold
+    const coin = iconImage(s, { kind: "glyph", id: "gold" }, left + ROW_ICON / 2, cy + 28, ROW_ICON);
+    if (coin) this.root.add(coin);
+    this.root.add(s.add.text(left + ROW_ICON + 14, cy + 28, t("ui.result.gold"), textStyle("body", 22, css.ink, "700")).setOrigin(0, 0.5));
+    this.root.add(s.add.text(right, cy + 28, `+${opts.gold}`, textStyle("display", 32, css.ngheLo)).setOrigin(1, 0.5));
+    cy += 56;
+
+    if (opts.drop) {
+      const d = opts.drop;
+      const img = iconImage(s, { kind: "icon", id: d.defId }, left + ROW_ICON / 2, cy + 30, ROW_ICON + 8);
+      if (img) this.root.add(img);
+      this.root.add(s.add.text(left + ROW_ICON + 14, cy + 30, t("ui.result.drop"), textStyle("body", 22, css.ink, "700")).setOrigin(0, 0.5));
+      this.root.add(
+        s.add.text(right, cy + 30, `${t(d.defId)} +${d.plus}`, textStyle("display", 28, css.cham)).setOrigin(1, 0.5),
+      );
+      cy += 64;
+    }
+
+    const rule = s.add.graphics();
+    rule.lineStyle(stroke.small, color.ink, 0.3);
+    for (let dx = left; dx < right; dx += 14) rule.lineBetween(dx, cy + 4, Math.min(dx + 8, right), cy + 4);
+    this.root.add(rule);
+    this.root.add(s.add.text(left, cy + 24, t("ui.result.cards"), textStyle("body", 18, css.goLo, "700")).setOrigin(0, 0.5));
+    cy += 40;
+    if (opts.cards.length === 0) {
+      this.root.add(s.add.text(left, cy + 25, t("ui.result.noCards"), textStyle("body", 18, css.ink, "500")).setOrigin(0, 0.5));
+    } else {
+      // three rows at most; more picks than that read as "+n"
+      opts.cards.slice(0, 3).forEach((c, i) => {
+        const ry = cy + 25 + i * 50;
+        const img = iconImage(s, cardIcon(opts.content, c.id, opts.ownedUnits), left + ROW_ICON / 2, ry, ROW_ICON - 4);
+        if (img) this.root.add(img);
+        this.root.add(
+          s.add
+            .text(left + ROW_ICON + 14, ry, tf("ui.result.cardLevel", { name: t(c.id), level: c.level }), textStyle("body", 20, css.ink, "700"))
+            .setOrigin(0, 0.5),
+        );
+      });
+      if (opts.cards.length > 3) {
+        this.root.add(s.add.text(right, cy + 125, `+${opts.cards.length - 3}`, textStyle("display", 22, css.goLo)).setOrigin(1, 0.5));
+      }
+    }
+    cy += cardRows * 50;
+
+    if (opts.testProfile) {
+      this.root.add(s.add.text(GAME_W / 2, cy + 14, t("ui.result.testProfile"), textStyle("body", 15, css.sonLo, "500")).setOrigin(0.5));
+      cy += 30;
+    }
+
+    const buttons: { label: string; onClick: () => void; selected: boolean }[] = [
+      { label: t("ui.result.replay"), onClick: opts.onReplay, selected: !opts.won || !opts.hasNext },
+      ...(opts.won && opts.hasNext ? [{ label: t("ui.result.next"), onClick: opts.onNext, selected: true }] : []),
+      { label: t("ui.result.home"), onClick: opts.onHome, selected: false },
+    ];
+    const bw = 172;
+    const gap = 16;
+    const total = buttons.length * bw + (buttons.length - 1) * gap;
+    const by = cy + 24 + btnH / 2;
+    buttons.forEach((b, i) => {
+      drawButton(s, this.root, {
+        x: (GAME_W - total) / 2 + bw / 2 + i * (bw + gap),
+        y: by,
+        w: bw,
+        h: btnH,
+        minTouch: opts.mt,
+        label: b.label,
+        selected: b.selected,
+        fontSize: 26,
+        onClick: b.onClick,
+      });
+    });
+    this.root.setDepth(1100);
+  }
+
+  destroy(): void {
+    this.root.destroy();
+  }
+}

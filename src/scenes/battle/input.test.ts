@@ -129,3 +129,32 @@ describe("InputMapper — keyboard", () => {
     expect(lastMove(m.drain())).toBe(-1);
   });
 });
+
+describe("InputMapper — blocked by an overlay (card pick, result)", () => {
+  it("while blocked, keys produce no battle command and go to onBlockedKey instead", () => {
+    let blocked = true;
+    const seen: string[] = [];
+    const m = new InputMapper({ blocked: () => blocked, onBlockedKey: (code) => seen.push(code) });
+    m.keyDown("Digit1");
+    m.keyDown("KeyD");
+    m.pointer(1, { type: "down", target: { type: "summon", rosterIndex: 0 } });
+    m.pointer(2, { type: "down", target: { type: "moveLeft" } });
+    const cmds = m.drain();
+    expect(without(cmds)).toEqual([]);
+    expect(lastMove(cmds)).toBe(0);
+    expect(seen).toEqual(["Digit1", "KeyD"]);
+    // the key that closed the overlay does not leak into the battle once it is gone
+    blocked = false;
+    expect(without(m.drain())).toEqual([]);
+    m.keyUp("Digit1");
+    m.keyDown("Digit1");
+    expect(without(m.drain())).toEqual([{ type: "summon", rosterIndex: 0 }]);
+  });
+
+  it("pause keys still reach onTogglePause while blocked", () => {
+    const toggle = vi.fn();
+    const m = new InputMapper({ onTogglePause: toggle, blocked: () => true });
+    m.keyDown("Escape");
+    expect(toggle).toHaveBeenCalledTimes(1);
+  });
+});

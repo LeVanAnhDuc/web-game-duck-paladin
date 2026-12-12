@@ -1,19 +1,20 @@
 import Phaser from "phaser";
 import { queueSceneryArt, queueUnitArt } from "../art/loadArt";
 import { content } from "../content";
-import { buildBattleConfig } from "../core/battle/config";
-import { barrierX, createBattle, type BattleEvent, type BattleState } from "../core/battle/state";
+import { barrierX, type BattleEvent, type BattleState } from "../core/battle/state";
 import type { Profile } from "../core/profile";
 import type { StageDef } from "../core/types";
+import { t } from "../i18n";
 import { GAME_H } from "../platform/device";
 import { prefersReducedMotion } from "../platform/device";
-import { loadProfile } from "../platform/storage";
+import { loadProfile, saveProfile } from "../platform/storage";
 import { expectedProfileAt } from "../sim/expectedProfile";
 import { ROTATE_OVERLAY_EVENT, rotateOverlayVisible } from "../ui/rotateOverlay";
 import { dust, skillRing } from "./battle/fx";
 import { GROUND_Y, PX_PER_UNIT, diffUnits, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
-import { createLoop, type BattleLoop } from "./battle/loop";
+import type { BattleLoop } from "./battle/loop";
 import { InputMapper } from "./battle/input";
+import { createSession, type BattleSession } from "./battle/session";
 import { bindKeyboard } from "./battle/inputBinding";
 import { UnitView } from "./battle/unitView";
 import { BattleWorld } from "./battle/world";
@@ -23,17 +24,22 @@ import type { BattleStartData } from "./LauncherScene";
 declare global {
   interface Window {
     /** DEV only: the running battle, for the smoke test and the console. */
-    __duck?: { state: BattleState; loop: BattleLoop };
+    __duck?: { state: BattleState; loop: BattleLoop; session: BattleSession };
   }
 }
 
 const FOLLOW_LERP = 0.1;
+/** Keys that take a card from the open offer (desktop). */
+const CARD_KEYS: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
 
 export class BattleScene extends Phaser.Scene {
   private launch!: BattleStartData;
   private stage!: StageDef;
   private profile!: Profile;
   private loop!: BattleLoop;
+  private session!: BattleSession;
+  /** Set once the frame that ended the battle has been drawn: units stop syncing. */
+  private frozen = false;
   private world!: BattleWorld;
   private mapper!: InputMapper;
   private unbindKeys?: () => void;
@@ -57,6 +63,7 @@ export class BattleScene extends Phaser.Scene {
     this.peekX = null;
     this.menuOpen = false;
     this.frameEvents = [];
+    this.frozen = false;
   }
 
   preload(): void {
@@ -79,16 +86,19 @@ export class BattleScene extends Phaser.Scene {
   create(): void {
     this.reduced = prefersReducedMotion();
     const seed = Math.floor(Math.random() * 0x7fffffff);
-    const cfg = buildBattleConfig(
-      this.profile,
+    // the dev 'expected' preset plays on an in-memory profile and never writes the save
+    const persist = this.launch.preset === "save";
+    this.session = createSession({
       content,
-      this.stage,
-      this.launch.difficulty,
-      this.launch.heroId,
+      stage: this.stage,
+      difficulty: this.launch.difficulty,
+      heroId: this.launch.heroId,
+      profile: this.profile,
       seed,
-    );
-    const state = createBattle(cfg);
-    this.loop = createLoop(state);
+      save: persist ? (p) => saveProfile(p) : () => {},
+    });
+    const state = this.session.state;
+    this.loop = this.session.loop;
 
     this.world = new BattleWorld(this, this.stage, worldX(barrierX(state)), this.reduced);
     const cam = this.cameras.main;
@@ -96,7 +106,16 @@ export class BattleScene extends Phaser.Scene {
     this.camTarget.x = worldX(state.hero.x);
     cam.startFollow(this.camTarget, false, FOLLOW_LERP, FOLLOW_LERP);
 
-    this.mapper = new InputMapper({ onTogglePause: () => this.togglePause() });
+    this.mapper = new InputMapper({
+      onTogglePause: () => this.togglePause(),
+      // the card pick and the result panel own the input; 1 / 2 / 3 take a card
+      blocked: () => this.session.offer !== null || this.session.outcome !== null,
+      onBlockedKey: (code) => {
+        const i = CARD_KEYS[code];
+        const id = i === undefined ? undefined : this.session.offer?.[i];
+        if (id !== undefined) this.session.pick(id);
+      },
+    });
     this.unbindKeys = bindKeyboard(this, this.mapper);
     this.bindPauseSources();
     this.syncUnits(0);
@@ -116,26 +135,48 @@ export class BattleScene extends Phaser.Scene {
       togglePause: () => this.togglePause(),
       worldLeft: this.world.bounds.x / PX_PER_UNIT,
       worldRight: (this.world.bounds.x + this.world.bounds.width) / PX_PER_UNIT,
+      session: this.session,
+      replay: () => this.restartWith(this.launch),
+      next: () => {
+        const next = this.nextStageIndex();
+        if (next !== null) this.restartWith({ ...this.launch, stageIndex: next });
+      },
+      home: () => this.scene.start("Launcher"),
+      hasNext: this.nextStageIndex() !== null,
+      testProfile: !persist,
+      subtitle: `${t(this.stage.id)} · ${t(`ui.difficulty.${this.launch.difficulty}`)}`,
     };
     this.scene.launch(HUD_SCENE, bridge);
 
-    if (import.meta.env.DEV) window.__duck = { state, loop: this.loop };
+    if (import.meta.env.DEV) window.__duck = { state, loop: this.loop, session: this.session };
     this.events.once("shutdown", () => this.teardown());
   }
 
   update(time: number, delta: number): void {
-    const events = this.loop.tick(delta, this.mapper.drain());
+    // the session holds the loop on a card offer and stops ticking once the battle ended
+    const events = this.session.tick(delta, this.mapper.drain());
     this.frameEvents = events;
     this.handleEvents(events);
-    // TEMPORARY until the card offer exists (Task 7): the loop pauses itself with `card`
-    // on missionComplete; with no offer to show, resume right away.
-    if (events.some((e) => e.type === "missionComplete")) this.loop.resume("card");
-    this.syncUnits(time);
+    // after the end the battle freezes: the last frame is synced once, then units stand still
+    if (!this.frozen) this.syncUnits(time);
+    if (this.session.outcome) this.frozen = true;
     this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
+  }
+
+  /** The next chapter stage, or null after the last one. */
+  private nextStageIndex(): number | null {
+    const next = content.stages.find((s) => s.chapter === this.stage.chapter && s.index === this.stage.index + 1);
+    return next ? next.index : null;
+  }
+
+  private restartWith(data: BattleStartData): void {
+    this.scene.restart(data);
   }
 
   /** Esc / P, the pause button and "Tiếp tục" all land here. */
   private togglePause(): void {
+    // no pause menu over a card offer or the result panel; closing an open one still works
+    if (!this.menuOpen && (this.session.offer !== null || this.session.outcome !== null)) return;
     this.menuOpen = !this.menuOpen;
     if (this.menuOpen) this.loop.pause("menu");
     else this.loop.resume("menu");

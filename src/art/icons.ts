@@ -114,9 +114,44 @@ export function hasIcon(id: string): boolean {
   return id in PICTOGRAMS;
 }
 
+/** Code pictograms for card icons that no skill, item or unit art fits (see ui/cardText). */
+const GLYPHS: Record<string, string> = {
+  // two forward chevrons and a speed line
+  speed:
+    `<path d="M30 40 L58 64 L30 88" fill="none" stroke="${css.ink}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M30 40 L58 64 L30 88" fill="none" stroke="${css.cham}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M62 40 L90 64 L62 88" fill="none" stroke="${css.ink}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M62 40 L90 64 L62 88" fill="none" stroke="${css.chamHi}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M96 64 L108 64" fill="none" ${S}/>`,
+  // a stack of coins
+  gold:
+    `<ellipse cx="64" cy="90" rx="34" ry="12" fill="${css.ngheLo}" ${S}/>` +
+    `<path d="M30 90 L30 78 M98 90 L98 78" fill="none" ${S}/>` +
+    `<ellipse cx="64" cy="78" rx="34" ry="12" fill="${css.nghe}" ${S}/>` +
+    `<path d="M30 78 L30 64 M98 78 L98 64" fill="none" ${S}/>` +
+    `<ellipse cx="64" cy="64" rx="34" ry="12" fill="${css.ngheHi}" ${S}/>` +
+    `<circle cx="64" cy="40" r="20" fill="${css.ngheHi}" ${S}/>` +
+    `<rect x="58" y="34" width="12" height="12" fill="none" ${S2}/>`,
+  // a circular arrow around a small heart-red dot
+  respawn:
+    `<path d="M92 46 A32 32 0 1 0 96 70" fill="none" stroke="${css.ink}" stroke-width="15" stroke-linecap="round"/>` +
+    `<path d="M92 46 A32 32 0 1 0 96 70" fill="none" stroke="${css.luc}" stroke-width="8" stroke-linecap="round"/>` +
+    `<path d="M80 30 L102 40 L92 60 Z" fill="${css.lucHi}" ${S2}/>` +
+    `<circle cx="64" cy="64" r="11" fill="${css.son}" ${S2}/>`,
+  star: FALLBACK,
+};
+
+/** 128x128 card glyph in the same paper-and-ink frame as `iconSvg`. */
+export function glyphSvg(id: string): string {
+  return framedSvg(`glyph_${id}`, GLYPHS[id] ?? FALLBACK);
+}
+
 /** 128x128 skill/item icon: ink circle frame on paper with one pictogram. */
 export function iconSvg(id: string): string {
-  const picto = PICTOGRAMS[id] ?? FALLBACK;
+  return framedSvg(id, PICTOGRAMS[id] ?? FALLBACK);
+}
+
+function framedSvg(id: string, picto: string): string {
   const cid = id.replace(/\W/g, "_");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">` +
