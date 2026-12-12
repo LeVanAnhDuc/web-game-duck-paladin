@@ -11,11 +11,13 @@ import { loadProfile } from "../platform/storage";
 import { expectedProfileAt } from "../sim/expectedProfile";
 import { ROTATE_OVERLAY_EVENT, rotateOverlayVisible } from "../ui/rotateOverlay";
 import { dust, skillRing } from "./battle/fx";
-import { GROUND_Y, diffUnits, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
+import { GROUND_Y, PX_PER_UNIT, diffUnits, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
 import { createLoop, type BattleLoop } from "./battle/loop";
-import { createTempKeys, type TempKeys } from "./battle/tempKeys";
+import { InputMapper } from "./battle/input";
+import { bindKeyboard } from "./battle/inputBinding";
 import { UnitView } from "./battle/unitView";
 import { BattleWorld } from "./battle/world";
+import { HUD_SCENE, type HudBridge } from "./BattleHudScene";
 import type { BattleStartData } from "./LauncherScene";
 
 declare global {
@@ -33,11 +35,16 @@ export class BattleScene extends Phaser.Scene {
   private profile!: Profile;
   private loop!: BattleLoop;
   private world!: BattleWorld;
-  private keys!: TempKeys;
+  private mapper!: InputMapper;
+  private unbindKeys?: () => void;
   private readonly views = new Map<number, UnitView>();
   private snapshot: Map<number, UnitSnapshot> = new Map();
   private readonly camTarget = { x: 0, y: GAME_H / 2 };
   private reduced = false;
+  /** World px the minimap asks the camera to look at; null = follow the hero. */
+  private peekX: number | null = null;
+  private menuOpen = false;
+  private frameEvents: readonly BattleEvent[] = [];
 
   constructor() {
     super("Battle");
@@ -47,6 +54,9 @@ export class BattleScene extends Phaser.Scene {
     this.launch = data;
     this.views.clear();
     this.snapshot = new Map();
+    this.peekX = null;
+    this.menuOpen = false;
+    this.frameEvents = [];
   }
 
   preload(): void {
@@ -86,25 +96,49 @@ export class BattleScene extends Phaser.Scene {
     this.camTarget.x = worldX(state.hero.x);
     cam.startFollow(this.camTarget, false, FOLLOW_LERP, FOLLOW_LERP);
 
-    this.keys = createTempKeys(this, () => {
-      if (this.loop.paused) this.loop.resume("menu");
-      else this.loop.pause("menu");
-    });
+    this.mapper = new InputMapper({ onTogglePause: () => this.togglePause() });
+    this.unbindKeys = bindKeyboard(this, this.mapper);
     this.bindPauseSources();
     this.syncUnits(0);
+
+    const bridge: HudBridge = {
+      state,
+      mapper: this.mapper,
+      events: () => this.frameEvents,
+      view: () => {
+        const v = this.cameras.main.worldView;
+        return { left: v.x / PX_PER_UNIT, right: (v.x + v.width) / PX_PER_UNIT };
+      },
+      peek: (x) => {
+        this.peekX = x === null ? null : worldX(x);
+      },
+      menuOpen: () => this.menuOpen,
+      togglePause: () => this.togglePause(),
+      worldLeft: this.world.bounds.x / PX_PER_UNIT,
+      worldRight: (this.world.bounds.x + this.world.bounds.width) / PX_PER_UNIT,
+    };
+    this.scene.launch(HUD_SCENE, bridge);
 
     if (import.meta.env.DEV) window.__duck = { state, loop: this.loop };
     this.events.once("shutdown", () => this.teardown());
   }
 
   update(time: number, delta: number): void {
-    const events = this.loop.tick(delta, this.keys.commands());
+    const events = this.loop.tick(delta, this.mapper.drain());
+    this.frameEvents = events;
     this.handleEvents(events);
     // TEMPORARY until the card offer exists (Task 7): the loop pauses itself with `card`
     // on missionComplete; with no offer to show, resume right away.
     if (events.some((e) => e.type === "missionComplete")) this.loop.resume("card");
     this.syncUnits(time);
-    this.camTarget.x = worldX(this.loop.state.hero.x);
+    this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
+  }
+
+  /** Esc / P, the pause button and "Tiếp tục" all land here. */
+  private togglePause(): void {
+    this.menuOpen = !this.menuOpen;
+    if (this.menuOpen) this.loop.pause("menu");
+    else this.loop.resume("menu");
   }
 
   private handleEvents(events: BattleEvent[]): void {
@@ -182,7 +216,10 @@ export class BattleScene extends Phaser.Scene {
   private teardown(): void {
     this.unbind?.();
     this.unbind = undefined;
-    this.keys.destroy();
+    this.unbindKeys?.();
+    this.unbindKeys = undefined;
+    this.mapper.reset();
+    this.scene.stop(HUD_SCENE);
     for (const v of this.views.values()) v.destroy();
     this.views.clear();
     if (import.meta.env.DEV && window.__duck?.loop === this.loop) delete window.__duck;

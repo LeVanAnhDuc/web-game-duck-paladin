@@ -90,5 +90,20 @@
   "ui.launcher.saveUnreadable": "Không đọc được bản lưu cũ. Bản gốc đã được sao lưu.",
   "ui.difficulty.easy": "Dễ",
   "ui.difficulty.normal": "Thường",
-  "ui.difficulty.hard": "Khó"
+  "ui.difficulty.hard": "Khó",
+  "ui.hud.round": "Round {r}/{n}",
+  "ui.hud.playerBase": "Nhà ta",
+  "ui.hud.enemyBase": "Nhà địch",
+  "ui.hud.enemyEnergy": "Quân địch",
+  "ui.hud.terrainBuff": "{hero} và lính riêng mạnh hơn",
+  "ui.hud.distance": "{n} m",
+  "ui.hud.mission": "Nhiệm vụ",
+  "ui.hud.paused": "Tạm dừng",
+  "ui.hud.resume": "Tiếp tục",
+  "ui.hud.pauseHint": "Esc / P",
+  "ui.mission.kill": "Hạ {n} quân địch",
+  "ui.mission.summon": "Triệu {n} lính",
+  "ui.mission.cast": "Dùng kỹ năng {n} lần",
+  "ui.mission.holdBase": "Giữ nhà trên {n}% máu hết một round",
+  "ui.mission.done": "Hoàn thành"
 }
