@@ -54,7 +54,7 @@ function roundsFor(index: number): [number, number] {
   return [4, 6];
 }
 
-const BOSS_DROPS: DropEntry[] = [
+export const BOSS_DROPS: DropEntry[] = [
   ...["hoi_mau", "mua_ten", "khien", "com_nam", "sam_set", "trong_tran"].map(
     (defId): DropEntry => ({ kind: "skill", defId, plus: [0, 2], weight: 1 }),
   ),

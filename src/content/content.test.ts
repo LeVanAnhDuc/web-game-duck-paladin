@@ -13,18 +13,21 @@ const players = all.filter((u) => u.side === "player");
 const enemies = all.filter((u) => u.side === "enemy");
 const commons = players.filter((u) => !u.heroId);
 const stars = players.filter((u) => u.heroId);
+/** Chapter 1 only: the chapter 2 roster has its own suite (chapter2.test.ts). */
+const ch1Stages = content.stages.filter((s) => s.chapter === 1);
 
 describe("chapter 1 content: counts", () => {
-  it("has the full roster", () => {
-    expect(Object.keys(content.heroes)).toHaveLength(2);
+  it("has the full roster (chapter 1 plus chapter 2's additions)", () => {
+    expect(Object.keys(content.heroes)).toHaveLength(2 + 2);
     expect(commons).toHaveLength(6);
-    expect(stars).toHaveLength(4);
-    expect(content.stages).toHaveLength(10);
-    expect(Object.keys(content.cards)).toHaveLength(32);
-    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6);
-    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2);
-    expect(Object.keys(content.items)).toHaveLength(6);
-    expect(enemies).toHaveLength(8);
+    expect(stars).toHaveLength(4 + 4);
+    expect(ch1Stages).toHaveLength(10);
+    expect(content.stages).toHaveLength(10 + 10);
+    expect(Object.keys(content.cards)).toHaveLength(32 + 4);
+    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2);
+    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2);
+    expect(Object.keys(content.items)).toHaveLength(6 + 2);
+    expect(enemies).toHaveLength(8 + 8);
   });
 
   it("matches the spec ids and stage layout", () => {
@@ -34,11 +37,11 @@ describe("chapter 1 content: counts", () => {
     expect(content.heroes.giong?.price).toBe(0);
     expect(content.heroes.sontinh?.affinity).toBe("mountain");
     expect(content.heroes.sontinh?.price).toBeGreaterThan(0);
-    expect(content.stages.map((s) => s.terrain)).toEqual([
+    expect(ch1Stages.map((s) => s.terrain)).toEqual([
       "village", "plain", "bamboo", "plain", "mountain",
       "river", "bamboo", "mountain", "plain", "mountain",
     ]);
-    // the river stage swapped a village one: no chapter 1 hero favours either, so no buff moved
+    // the river stage swapped a village one: no hero favours either, so no buff moved
     expect(Object.values(content.heroes).some((h) => h.affinity === "village" || h.affinity === "river")).toBe(false);
     const last = content.stages[9];
     expect(last?.boss).toBe(true);
@@ -46,11 +49,11 @@ describe("chapter 1 content: counts", () => {
     expect(last?.missions).toBe(2);
     expect(last?.drops?.length).toBeGreaterThan(0);
     expect(content.stages.slice(0, 9).every((s) => s.missions === 1 && !s.boss)).toBe(true);
-    const lengths = content.stages.map((s) => s.length);
+    const lengths = ch1Stages.map((s) => s.length);
     expect(lengths[0]).toBe(2400);
     expect(lengths[9]).toBe(3200);
     expect([...lengths].sort((a, b) => a - b)).toEqual(lengths);
-    expect(content.stages.map((s) => s.rounds)).toEqual([
+    expect(ch1Stages.map((s) => s.rounds)).toEqual([
       [3, 4], [3, 4], [3, 4], [3, 5], [3, 5], [3, 5], [4, 6], [4, 6], [4, 6], [4, 6],
     ]);
     expect(content.missionTemplates).toEqual([
@@ -168,7 +171,7 @@ describe("chapter 1 content: cards", () => {
 
   it("gates signature-skill and star-unit cards on their hero", () => {
     const gated = Object.values(content.cards).filter((c) => c.requires?.heroId);
-    expect(gated).toHaveLength(4);
+    expect(gated).toHaveLength(4 + 4);
     expect(content.cards.card_nho_tre?.requires?.heroId).toBe("giong");
     expect(content.cards.card_doi_non?.requires?.heroId).toBe("sontinh");
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");
