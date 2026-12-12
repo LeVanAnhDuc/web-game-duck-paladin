@@ -20,6 +20,8 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 **Kế hoạch 1/4 (lõi luật chơi, `docs/specs/chapter-1/plan.md`) đã xong** trên nhánh `feat/chapter-1-core`, worktree `.worktrees/chapter-1-design`: lõi trận đánh, profile, lò rèn, lưu trữ, nội dung chương 1 và mô phỏng cân bằng (`pnpm sim`, kết quả ở `docs/specs/chapter-1/balance-sim.md`).
 
+Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 2 cần gọi đúng API lõi: bốc thẻ bằng `rollCardOffer(rng, c, cardOwnership(p, c))`, offer rỗng thì trả `CARD_FALLBACK_GOLD × stage.index` vàng; thẻ chọn giữa trận đưa `cardLevelDelta` vào `applyCardMidBattle`; `parseSave` trả `corrupt`/`tooNew` thì sao lưu chuỗi gốc trước khi ghi (với `tooNew` thì không ghi đè).
+
 **Tiếp theo:** chạy `design-bootstrap` để có `docs/design-system/duck-paladin/MASTER.md`, rồi viết và làm kế hoạch 2 (màn hình trận đánh, dùng lại `buildBattleConfig`).
 
 ## Việc tiếp theo

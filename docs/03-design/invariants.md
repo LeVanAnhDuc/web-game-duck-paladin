@@ -1,8 +1,8 @@
 # Bất biến chịu lực
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
-> **Trạng thái:** 🟡 mặc định đề xuất, chưa rà theo dự án
-> **Cập nhật:** — · commit —
+> **Trạng thái:** 🟢 đủ cho lõi luật chương 1
+> **Cập nhật:** 2026-12-12 · rà cuối nhánh chương 1
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN
@@ -22,13 +22,10 @@ KHÔNG chứa: quy ước format/naming (-> lint config), kiến trúc (-> archi
 
 | # | Bất biến | Vi phạm thì sao |
 | --- | --- | --- |
-| 1 | Thời gian lưu ở **UTC**. Đổi múi giờ chỉ xảy ra ở tầng hiển thị | Lệch một ngày ở biên múi giờ. Test viết theo giờ máy vẫn xanh |
-| 2 | Mọi mutation kiểm quyền ở **server**, kể cả khi UI đã ẩn nút | Người dùng gọi API trực tiếp và sửa được dữ liệu của người khác |
-| 3 | Chỉ tầng service truy vấn datastore. Route/handler không query trực tiếp | Bỏ qua lớp kiểm quyền và validate nằm trong service |
-| 4 | Tiền và số cần chính xác **không dùng float** | Sai số tích luỹ, không tái tạo được, phát hiện sau nhiều tháng |
-| 5 | Bản ghi đang được tham chiếu thì **soft-delete**, không hard-delete | Dữ liệu tham chiếu mồ côi, báo cáo cũ thiếu dòng |
-| 6 | Tác vụ ghi quan trọng phải **idempotent** theo một khoá | Retry hoặc double-click tạo bản ghi trùng |
-| 7 | Migration **chỉ tiến**. Không sửa migration đã chạy ở bất kỳ môi trường nào | Lịch sử schema giữa các môi trường lệch nhau, không hoà giải được |
-| 8 | Thứ tự middleware: **auth → validate → handler** | Handler nhận dữ liệu chưa validate, hoặc validate chạy khi chưa biết người gọi |
-| 9 | Không tin `id` gửi từ client để xác định quyền sở hữu. Luôn đối chiếu với session | Truy cập chéo dữ liệu giữa các người dùng |
-| 10 | <!-- TODO: bất biến riêng của dự án này --> | |
+| 1 | Mọi số ngẫu nhiên trong core lấy từ **`s.rng`** (hoặc `Rng` truyền vào), theo **thứ tự gọi cố định**. Không `Math.random`, không thêm/bớt/đổi chỗ một lần bốc mà không cố ý | Cùng seed ra trận khác: replay, test theo seed và bảng `balance-sim.md` lệch mà không test nào báo |
+| 2 | Trong `step`, **`countKills` chạy ngay sau `updateField`**, vì nó đếm quái chết từ `s.events` của tick đó | Đổi chỗ thì nhiệm vụ giết và `killEnergy` đếm thiếu hoặc đếm sang tick khác |
+| 3 | Hồi chiêu skill **khóa theo def id** (`s.cooldowns.skills[id]`), không theo ô | Hai bản cùng một skill dùng chung một hồi chiêu; vì vậy `equip` cấm trùng skill trong cùng anh hùng |
+| 4 | Lính ta và quái **chung một bảng `content.units`**; `side` phân biệt. Modifier theo `unitClass` chỉ áp cho phe ta | Thêm id trùng giữa hai phe, hoặc áp mod không lọc `side`, là buff nhầm quái |
+| 5 | `src/core` và `src/content` **không import phaser** và không dùng `window`/`document`/`localStorage` (`purity.test.ts`) | Lõi không chạy được trong mô phỏng headless và test node |
+| 6 | Số cân bằng chỉ nằm trong **`src/content/`** hoặc **`src/core/balance.ts`** | Số rải trong logic thì chỉnh cân bằng sót chỗ, mô phỏng đo một bộ số khác bộ đang chạy |
+| 7 | Thẻ chọn giữa trận đưa vào `applyCardMidBattle` phải là **`cardLevelDelta`**, không phải `cardModifiers` của cấp mới | Các cấp cũ bị cộng hai lần; chỉ số vẫn "hợp lý" nên không ai thấy |
