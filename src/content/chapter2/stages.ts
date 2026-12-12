@@ -27,19 +27,20 @@ const ALL6 = ["han_kich", "han_no", "han_khien", "han_ky", "han_thuy", "han_quan
 /**
  * Enemy pool per stage; a repeated id is a weight. Tuned with `pnpm sim` against the same
  * win-rate bands as chapter 1 (docs/specs/chapter-1/balance-sim.md, chapter 2 table).
- * The tower ship (han_thuy) only sails on the river stages and the late ones.
+ * Pools were searched one id at a time around a base army, under the cards-wave sim (card
+ * offers per battle seed); the tower ship (han_thuy) is the heavy dial from stage 4 on.
  */
 const POOLS: string[][] = [
-  ["han_kich", "han_khien", "han_khien", "han_no"],
-  ["han_kich", "han_kich", "han_no", "han_no", "han_khien", "han_ky"],
-  ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai"],
-  ["han_no", "han_khien", "han_khien", "han_ky", "han_thuy"],
-  ["han_kich", "han_no", "han_no", "han_khien", "han_ky", "han_quansai"],
-  ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_quansai"],
-  ["han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_quansai"],
-  [...ALL6, "han_khien"],
-  [...ALL6, "han_khien", "han_khien", "han_thuy"],
-  ["han_kich", "han_no", "han_khien", "han_ky", "han_thuy", "han_thuy", "han_quansai"],
+  ["han_no", "han_khien", "han_khien"],
+  ["han_kich", "han_kich", "han_no", "han_no", "han_khien", "han_ky", "han_quansai"],
+  ["han_kich", "han_kich", "han_kich", "han_no", "han_ky", "han_quansai"],
+  ["han_kich", "han_no", "han_khien", "han_khien", "han_ky", "han_thuy"],
+  ["han_kich", "han_no", "han_no", "han_khien", "han_ky"],
+  ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_quansai", "han_thuy"],
+  ["han_kich", "han_kich", "han_no", "han_khien", "han_ky", "han_quansai", "han_thuy"],
+  ["han_kich", "han_no", "han_khien", "han_khien", "han_ky", "han_thuy", "han_thuy", "han_quansai"],
+  ["han_kich", "han_kich", "han_no", "han_khien", "han_khien", "han_khien", "han_khien", "han_thuy", "han_thuy", "han_quansai"],
+  ["han_kich", "han_no", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai"],
 ];
 
 function roundsFor(index: number): [number, number] {
