@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { queueSceneryArt, queueUnitArt, unitTextureKey } from "../art/loadArt";
 import { content } from "../content";
-import { addCombatant, barrierX, enemyStats, type BattleEvent, type BattleState } from "../core/battle/state";
+import { addCombatant, barrierX, enemyStats, type BattleEvent, type BattleState, type Combatant } from "../core/battle/state";
 import type { Profile } from "../core/profile";
 import type { StageDef } from "../core/types";
 import { t } from "../i18n";
@@ -13,8 +13,19 @@ import { ROTATE_OVERLAY_EVENT, rotateOverlayVisible } from "../ui/rotateOverlay"
 import { TOKENS } from "../art/tokens";
 import { textStyleFor } from "../ui/hud/draw";
 import { canPickNow } from "./battle/cardGrace";
-import { dust, skillRing } from "./battle/fx";
-import { GROUND_Y, PX_PER_UNIT, diffUnits, engagedNow, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
+import { dust } from "./battle/fx";
+import { BattleFx } from "./battle/fx/battleFx";
+import type { FxContext } from "./battle/fx/skillFx";
+import {
+  GROUND_Y,
+  PX_PER_UNIT,
+  diffUnits,
+  engagedNow,
+  snapshotUnits,
+  strikeTarget,
+  worldX,
+  type UnitSnapshot,
+} from "./battle/layout";
 import type { BattleLoop } from "./battle/loop";
 import { InputMapper } from "./battle/input";
 import { createSession, type BattleSession } from "./battle/session";
@@ -32,7 +43,16 @@ declare global {
       state: BattleState;
       loop: BattleLoop;
       session: BattleSession;
-      debug: { win: () => void; crowd: (perSide?: number) => void };
+      debug: {
+        win: () => void;
+        crowd: (perSide?: number) => void;
+        /** Fills the skill energy and clears every skill cooldown; `equip` puts a skill in slot 1 (key J). */
+        skillReady: (equip?: string) => void;
+        /** Spawns `n` of a unit kind just in front of its side (DEV effects check). */
+        spawn: (unitId: string, n?: number, x?: number) => void;
+        /** The battle effects (pool sizes, for the perf check). */
+        fx: BattleFx;
+      };
     };
   }
 }
@@ -53,6 +73,14 @@ export class BattleScene extends Phaser.Scene {
   private mapper!: InputMapper;
   private unbindKeys?: () => void;
   private readonly views = new Map<number, UnitView>();
+  private fx!: BattleFx;
+  /** Last frame's units: core drops the dead, so this is where this frame's fallen are found. */
+  private prevUnits: readonly Combatant[] = [];
+  private readonly fallen: Combatant[] = [];
+  private readonly fxCtx: FxContext = {
+    units: [],
+    view: (id) => this.views.get(id),
+  };
   private snapshot: Map<number, UnitSnapshot> = new Map();
   private readonly camTarget = { x: 0, y: GAME_H / 2 };
   private reduced = false;
@@ -72,6 +100,8 @@ export class BattleScene extends Phaser.Scene {
     this.launch = data;
     this.views.clear();
     this.snapshot = new Map();
+    this.prevUnits = [];
+    this.fallen.length = 0;
     this.peekX = null;
     this.menuOpen = false;
     this.frameEvents = [];
@@ -150,6 +180,7 @@ export class BattleScene extends Phaser.Scene {
     this.loop.pause("hud");
 
     this.world = new BattleWorld(this, this.stage, worldX(barrierX(state)), this.reduced);
+    this.fx = new BattleFx(this, content, this.reduced, (id) => this.views.get(id));
     const cam = this.cameras.main;
     cam.setBounds(this.world.bounds.x, 0, this.world.bounds.width, GAME_H);
     this.camTarget.x = worldX(state.hero.x);
@@ -220,7 +251,29 @@ export class BattleScene extends Phaser.Scene {
           }
         }
       };
-      window.__duck = { state, loop: this.loop, session: this.session, debug: { win, crowd } };
+      const skillReady = (equip?: string): void => {
+        const def = equip === undefined ? undefined : content.skills[equip];
+        if (def) live.cfg.skills.slots[0] = { def, plus: 0 };
+        live.energy.skill.value = live.energy.skill.max;
+        for (const id of Object.keys(live.cooldowns.skills)) live.cooldowns.skills[id] = 0;
+      };
+      const spawn = (unitId: string, n = 1, x?: number): void => {
+        const def = content.units[unitId];
+        if (!def) return;
+        if (!this.textures.exists(unitTextureKey(unitId))) {
+          // a kind this stage did not load: fetch its art first
+          queueUnitArt(this, [unitId]);
+          this.load.once("complete", () => spawn(unitId, n, x));
+          this.load.start();
+          return;
+        }
+        const stats = def.side === "enemy" ? enemyStats(def, this.stage) : def.stats;
+        for (let i = 0; i < n; i++) {
+          const at = x ?? (def.side === "player" ? live.hero.x - 60 : live.hero.x + 420);
+          addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24));
+        }
+      };
+      window.__duck = { state, loop: this.loop, session: this.session, debug: { win, crowd, skillReady, spawn, fx: this.fx } };
     }
     this.events.once("shutdown", () => this.teardown());
   }
@@ -233,9 +286,11 @@ export class BattleScene extends Phaser.Scene {
       this.seenOffer = this.session.offer;
       this.offerOpenedAt = performance.now();
     }
-    this.handleEvents(events);
+    this.handleEvents(events, time);
     // after the end the battle freezes: the last frame is synced once, then units stand still
     if (!this.frozen) this.syncUnits(time);
+    this.fxCtx.units = this.loop.state.units;
+    this.fx.update(time, this.fxCtx);
     if (this.session.outcome) this.frozen = true;
     this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
   }
@@ -263,7 +318,7 @@ export class BattleScene extends Phaser.Scene {
     else this.loop.resume("menu");
   }
 
-  private handleEvents(events: BattleEvent[]): void {
+  private handleEvents(events: BattleEvent[], time: number): void {
     for (const e of events) {
       switch (e.type) {
         case "barrierDown":
@@ -272,9 +327,12 @@ export class BattleScene extends Phaser.Scene {
         case "baseHit":
           this.world.hitBase(e.side);
           break;
-        case "skillCast":
-          skillRing(this, worldX(e.x), GROUND_Y);
+        case "skillCast": {
+          const def = content.skills[e.skillId];
+          this.fxCtx.units = this.loop.state.units;
+          if (def) this.fx.skillCast(def, e.x, time, this.fxCtx);
           break;
+        }
         case "spawned": {
           const u = this.loop.state.units.find((c) => c.id === e.id);
           if (u) dust(this, worldX(u.x), GROUND_Y, this.reduced);
@@ -288,7 +346,8 @@ export class BattleScene extends Phaser.Scene {
 
   /** Creates, moves, animates and retires unit views to match `state.units`. */
   private syncUnits(time: number): void {
-    const units = this.loop.state.units;
+    const state = this.loop.state;
+    const units = state.units;
     const changes = diffUnits(this.snapshot, units);
     const alive = new Set<number>();
     for (const u of units) {
@@ -299,9 +358,25 @@ export class BattleScene extends Phaser.Scene {
         this.views.set(u.id, view);
       }
       const ch = changes.get(u.id);
-      view.syncFrom(u, ch?.dx ?? 0, engagedNow(u, this.loop.state));
-      if (ch?.attacked) view.playAttack(time);
-      if (ch?.hurt) view.playHit(time);
+      view.syncFrom(u, ch?.dx ?? 0, engagedNow(u, state));
+    }
+    // who struck what: core removed the units that died this tick, so look for them too
+    this.fallen.length = 0;
+    for (const u of this.prevUnits) if (!alive.has(u.id)) this.fallen.push(u);
+    this.fx.beginFrame();
+    for (const u of units) {
+      if (!changes.get(u.id)?.attacked) continue;
+      this.views.get(u.id)?.playAttack(time);
+      const target = strikeTarget(u, state, this.fallen);
+      const victimHurt = target !== null && target !== "base" && (changes.get(target.id)?.hurt ?? false);
+      this.fx.strike(u, target, victimHurt, state, time);
+    }
+    for (const u of units) {
+      if (!changes.get(u.id)?.hurt) continue;
+      // a shot in flight shows its hit when it lands
+      if (this.fx.isDeferred(u.id)) continue;
+      this.views.get(u.id)?.playHit(time);
+      this.fx.hurt(u, time);
     }
     for (const [id, view] of this.views) {
       if (alive.has(id)) continue;
@@ -310,6 +385,7 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const view of this.views.values()) view.animate(time);
     this.snapshot = snapshotUnits(units);
+    this.prevUnits = units;
   }
 
   /** Tab hidden / screen locked and the rotate cover both freeze the battle (Review Focus 1). */
@@ -344,6 +420,7 @@ export class BattleScene extends Phaser.Scene {
     this.scene.stop(HUD_SCENE);
     for (const v of this.views.values()) v.destroy();
     this.views.clear();
+    this.fx.destroy();
     if (import.meta.env.DEV && window.__duck?.loop === this.loop) delete window.__duck;
   }
 }

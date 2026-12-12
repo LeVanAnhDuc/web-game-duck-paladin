@@ -9,6 +9,7 @@ import {
   fitScale,
   laneOffset,
   snapshotUnits,
+  strikeTarget,
   unitFit,
 } from "./layout";
 
@@ -165,5 +166,38 @@ describe("engagedNow", () => {
     const healer = unit({ x: 500, ability: { kind: "heal", amount: 5, radius: 100 } });
     const ahead = unit({ id: 2, side: "enemy", x: 510 });
     expect(engagedNow(healer, { units: [healer, ahead], bases, barrierUp: true })).toBe(false);
+  });
+});
+
+describe("strikeTarget", () => {
+  const bases = { player: { x: 0 }, enemy: { x: 1000 } };
+  const archer = (over: Partial<Combatant> = {}): Combatant =>
+    unit({ id: 1, x: 500, unitClass: "archer", stats: { hp: 60, atk: 25, atkIntervalMs: 1000, range: 160, speed: 45, size: 1 }, ...over });
+
+  it("picks the nearest living foe ahead within range, as core does", () => {
+    const me = archer();
+    const near = unit({ id: 2, side: "enemy", x: 600 });
+    const nearer = unit({ id: 3, side: "enemy", x: 560 });
+    const behind = unit({ id: 4, side: "enemy", x: 490 });
+    const friend = unit({ id: 5, x: 520 });
+    expect(strikeTarget(me, { units: [me, near, nearer, behind, friend], bases, barrierUp: true }, [])).toBe(nearer);
+  });
+
+  it("also considers foes that died this frame (the shot that killed them)", () => {
+    const me = archer();
+    const live = unit({ id: 2, side: "enemy", x: 640 });
+    const killed = unit({ id: 3, side: "enemy", x: 580, hp: -4 });
+    expect(strikeTarget(me, { units: [me, live], bases, barrierUp: true }, [killed])).toBe(killed);
+    // the dead of the other side or out of range are ignored
+    const ownDead = unit({ id: 6, x: 560, hp: 0 });
+    expect(strikeTarget(me, { units: [me, live], bases, barrierUp: true }, [ownDead])).toBe(live);
+  });
+
+  it("falls back to the foe base in range, then to nothing", () => {
+    const me = archer({ x: 900 });
+    expect(strikeTarget(me, { units: [me], bases, barrierUp: false }, [])).toBe("base");
+    expect(strikeTarget(me, { units: [me], bases, barrierUp: true }, [])).toBeNull();
+    const foe = archer({ side: "enemy", x: 100 });
+    expect(strikeTarget(foe, { units: [foe], bases, barrierUp: true }, [])).toBe("base");
   });
 });

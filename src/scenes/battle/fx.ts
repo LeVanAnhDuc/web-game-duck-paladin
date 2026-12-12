@@ -7,8 +7,9 @@ const { color, stroke } = TOKENS;
 export const FLASH_WHITE = 0xffffff;
 export const FLASH_MS = 80;
 
-/** Particle budget multiplier: 30% under prefers-reduced-motion (MASTER.md section 7). */
-export const particleShare = (reduced: boolean): number => (reduced ? 0.3 : 1);
+import { particleShare } from "./fx/pool";
+
+export { particleShare };
 
 /** Purple glass shards flying out of the barrier when it breaks. */
 export function shatter(scene: Phaser.Scene, x: number, top: number, bottom: number, reduced: boolean): void {
@@ -52,22 +53,6 @@ export function dust(scene: Phaser.Scene, x: number, y: number, reduced: boolean
       onComplete: () => puff.destroy(),
     });
   }
-}
-
-/** Placeholder skill feedback until skills get their own effects: a ring on the ground. */
-export function skillRing(scene: Phaser.Scene, x: number, y: number): void {
-  const ring = scene.add.ellipse(x, y, 60, 18);
-  ring.setStrokeStyle(stroke.main, color.ngheHi, 1);
-  ring.setDepth(y + 2);
-  scene.tweens.add({
-    targets: ring,
-    scaleX: 4,
-    scaleY: 3,
-    alpha: 0,
-    duration: 450,
-    ease: "Quad.easeOut",
-    onComplete: () => ring.destroy(),
-  });
 }
 
 /** Short white flash on a base that was hit. */

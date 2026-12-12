@@ -85,6 +85,38 @@ export function engagedNow(u: Combatant, s: EngageView): boolean {
   return d >= 0 && d <= u.stats.range && (u.side === "enemy" || !s.barrierUp);
 }
 
+/**
+ * What `u` just struck (its attack timer reset this frame): the nearest foe ahead within range,
+ * as core's findTarget picks it, or "base", or null. Core removes a unit the moment it dies, so
+ * foes that died this frame (`fallen`, their last state) are candidates too — usually the very
+ * shot that killed them. Read-only and allocation-free; the visuals aim with it, core is not told.
+ */
+export function strikeTarget(u: Combatant, s: EngageView, fallen: readonly Combatant[]): Combatant | "base" | null {
+  const dir = u.side === "player" ? 1 : -1;
+  let best: Combatant | null = null;
+  let bestDist = Infinity;
+  for (const o of s.units) {
+    if (o.side === u.side || o.hp <= 0) continue;
+    const d = (o.x - u.x) * dir;
+    if (d >= 0 && d <= u.stats.range && d < bestDist) {
+      best = o;
+      bestDist = d;
+    }
+  }
+  for (const o of fallen) {
+    if (o.side === u.side) continue;
+    const d = (o.x - u.x) * dir;
+    if (d >= 0 && d <= u.stats.range && d < bestDist) {
+      best = o;
+      bestDist = d;
+    }
+  }
+  if (best) return best;
+  const base = u.side === "player" ? s.bases.enemy : s.bases.player;
+  const d = (base.x - u.x) * dir;
+  return d >= 0 && d <= u.stats.range && (u.side === "enemy" || !s.barrierUp) ? "base" : null;
+}
+
 export interface UnitSnapshot {
   hp: number;
   atkTimerMs: number;

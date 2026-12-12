@@ -8,7 +8,7 @@ import { FLASH_MS, FLASH_WHITE } from "./fx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
 import { approach, attackBlend, restartsRecoil, trackMoving, type MoveMemory } from "./rig/frame";
-import { DIE_MS, HIT_MS, attackStyleFor, attackT } from "./rig/poses";
+import { DIE_MS, HIT_MS, attackStyleFor, attackT, type AttackStyle } from "./rig/poses";
 import { RigView, rigTexturesReady, type RigFrame } from "./rig/RigView";
 import { rigScale } from "./rig/skeleton";
 
@@ -39,8 +39,12 @@ export class UnitView {
   private readonly rig: Phaser.GameObjects.Container;
   private readonly body?: Phaser.GameObjects.Image;
   private readonly hpBar: Phaser.GameObjects.Graphics;
-  private readonly dir: 1 | -1;
-  private readonly heightPx: number;
+  /** Facing: 1 player (right), -1 enemy. */
+  readonly dir: 1 | -1;
+  /** On-screen body height, px (effects aim at fractions of it). */
+  readonly heightPx: number;
+  /** How the unit strikes (slash draws an ink arc). */
+  readonly style: AttackStyle;
   private readonly phase: number;
   private walkPhase = 0;
   private walkAmount = 0;
@@ -105,7 +109,12 @@ export class UnitView {
     const skel = RIG_MANIFEST[c.unitId] && rigTexturesReady(scene, c.unitId) ? skeletonFor(c.unitId) : undefined;
     if (c.stationary) {
       this.heightPx = 110;
-      this.rig.add(drawWall(scene));
+      this.style = "ram";
+      const wall = drawWall(scene);
+      this.rig.add(wall);
+      // the wall bursts up out of the ground (doi_non)
+      wall.setScale(1.1, 0.05);
+      scene.tweens.add({ targets: wall, scaleX: 1, scaleY: 1, duration: 260, ease: "Back.easeOut" });
     } else if (skel) {
       // sized like the full-body art it replaces (unitFit), see rigScale
       const key = unitTextureKey(c.unitId);
@@ -114,6 +123,7 @@ export class UnitView {
       const def = content.units[c.unitId];
       const style = attackStyleFor(c.unitId, c.unitClass, (c.ability ?? def?.ability)?.kind, skel.template);
       const view = new RigView(scene, c.unitId, skel, scale, style);
+      this.style = style;
       this.heightPx = skel.height * view.scale;
       // parts are drawn facing right: enemies mirror the whole rig
       view.container.scaleX *= this.dir;
@@ -129,6 +139,7 @@ export class UnitView {
       img.setFlipX(artFacing(c.unitId) !== (this.dir === 1 ? "right" : "left"));
       this.body = img;
       this.heightPx = img.displayHeight;
+      this.style = attackStyleFor(c.unitId, c.unitClass, (c.ability ?? content.units[c.unitId]?.ability)?.kind, "humanoid");
       this.rig.add(img);
     }
     this.root.add(this.rig);
@@ -153,6 +164,11 @@ export class UnitView {
       this.lastHpRatio = ratio;
       this.drawHp(ratio, c.side);
     }
+  }
+
+  /** Drawn x, world px (where the unit is on screen, not core's x). */
+  get x(): number {
+    return this.drawnX;
   }
 
   /** Per-frame motion at scene time `now` (ms): glide to the core x, then pose the art. */
