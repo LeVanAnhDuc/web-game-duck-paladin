@@ -21,6 +21,8 @@ const BOB_PX = 5;
 const LUNGE_PX = 16;
 const HP_W = 52;
 const HP_H = 7;
+/** A guard raises or lowers its shield over about this long. */
+const BLOCK_MS = 70;
 /** Drawn x follows core x with this time constant: core steps at 60 Hz, frames do not. */
 const FOLLOW_MS = 45;
 /** Farther than this (a respawn, a knock-back) the drawn x jumps instead of gliding. */
@@ -82,6 +84,11 @@ export class UnitView {
   private flashAt = -1;
   private attackShownAt = -1;
   private flashing = false;
+  /** A guard's rattan shield, raised in front while core says it blocks (unit-roles §1). */
+  private readonly guard?: Phaser.GameObjects.Graphics;
+  private blocking = false;
+  /** 0 shield down .. 1 shield up, eased so the raise reads as a motion. */
+  private blockAmount = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -146,6 +153,11 @@ export class UnitView {
       this.rig.add(img);
     }
     this.root.add(this.rig);
+    if (c.role === "guard") {
+      this.guard = drawGuardShield(scene, this.heightPx * 0.24);
+      this.guard.setVisible(false);
+      this.root.add(this.guard);
+    }
 
     this.hpBar = scene.add.graphics();
     this.hpBar.setVisible(false);
@@ -161,6 +173,7 @@ export class UnitView {
     this.targetX = worldX(c.x);
     if (Math.abs(worldX(dx)) > 0.01) this.coreMoved = true;
     this.engaged = engaged;
+    this.blocking = c.blocking;
     this.atkTimerMs = c.atkTimerMs;
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
@@ -189,6 +202,7 @@ export class UnitView {
     this.moving = trackMoving(this.moveMemory, this.coreMoved, now);
     this.coreMoved = false;
     this.walkAmount = approach(this.walkAmount, this.moving ? 1 : 0, dt, WALK_FADE_MS);
+    if (this.guard) this.poseGuard(dt);
 
     const rig = this.skeletal;
     if (!rig) {
@@ -223,6 +237,27 @@ export class UnitView {
     rig.render(f);
   }
 
+  /**
+   * Shield up: the rattan shield swings from the hip to the front of the chest and the body
+   * braces back behind it. Reduced motion snaps between the two poses.
+   */
+  private poseGuard(dt: number): void {
+    const g = this.guard!;
+    const target = this.blocking ? 1 : 0;
+    this.blockAmount = prefersReducedMotion() ? target : approach(this.blockAmount, target, dt, BLOCK_MS);
+    const k = this.blockAmount;
+    g.setVisible(k > 0.02);
+    g.x = this.dir * this.heightPx * (0.12 + 0.16 * k);
+    g.y = -this.heightPx * (0.3 + 0.22 * k);
+    g.setScale(0.75 + 0.25 * k);
+    g.setAlpha(Math.min(1, k * 1.5));
+    if (this.skeletal) {
+      // brace: lean back into the shield and sink a little
+      this.rig.angle = -4 * k * this.dir;
+      this.rig.scaleY = 1 - 0.04 * k;
+    }
+  }
+
   /** Rig-lite: the whole image breathes, bobs while walking and lunges. */
   private animateLite(now: number): void {
     const breath = Math.sin(((now + this.phase) / BREATH_MS) * Math.PI * 2);
@@ -231,7 +266,7 @@ export class UnitView {
     this.rig.setScale(1 - 0.012 * breath * idle, 1 + 0.025 * breath * idle);
     this.rig.y = -bob;
     this.rig.x = this.lunge.x * this.dir;
-    this.rig.angle = Math.sin(this.walkPhase) * 2.5 * this.walkAmount * this.dir;
+    this.rig.angle = Math.sin(this.walkPhase) * 2.5 * this.walkAmount * this.dir - 4 * this.blockAmount * this.dir;
   }
 
   /** Core struck (or healed) this frame, at scene time `now`. */
@@ -339,6 +374,32 @@ export class UnitView {
     g.fillStyle(side === "player" ? color.son : color.dichHi, 1);
     g.fillRoundedRect(x, y, Math.max(2, HP_W * ratio), HP_H, 3);
   }
+}
+
+/**
+ * A round rattan shield (khiên mây), code-drawn in the Đông Hồ palette: ochre weave rings
+ * around a lacquer-red boss, inked. Centred on its origin, radius `r`.
+ */
+function drawGuardShield(scene: Phaser.Scene, r: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics();
+  g.fillStyle(color.ink, 1);
+  g.fillCircle(2, 3, r);
+  g.fillStyle(color.nghe, 1);
+  g.fillCircle(0, 0, r);
+  g.lineStyle(stroke.small, color.ngheLo, 1);
+  for (const k of [0.78, 0.56]) g.strokeCircle(0, 0, r * k);
+  // the weave: short spokes between the rings
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.lineBetween(Math.cos(a) * r * 0.58, Math.sin(a) * r * 0.58, Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76);
+  }
+  g.fillStyle(color.son, 1);
+  g.fillCircle(0, 0, r * 0.3);
+  g.lineStyle(stroke.main, color.ink, 1);
+  g.strokeCircle(0, 0, r);
+  g.lineStyle(stroke.small, color.ink, 1);
+  g.strokeCircle(0, 0, r * 0.3);
+  return g;
 }
 
 /** Code-drawn rock wall for the `wall` skill (no art: it is a skill effect, not a unit). */

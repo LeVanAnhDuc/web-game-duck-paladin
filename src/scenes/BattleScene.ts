@@ -49,7 +49,7 @@ declare global {
         /** Fills the skill energy and clears every skill cooldown; `equip` puts a skill in slot 1 (key J). */
         skillReady: (equip?: string) => void;
         /** Spawns `n` of a unit kind just in front of its side (DEV effects check). */
-        spawn: (unitId: string, n?: number, x?: number) => void;
+        spawn: (unitId: string, n?: number, x?: number, level?: number) => void;
         /** The battle effects (pool sizes, for the perf check). */
         fx: BattleFx;
       };
@@ -245,9 +245,9 @@ export class BattleScene extends Phaser.Scene {
           const own = defs.filter((d) => d.side === side && this.textures.exists(unitTextureKey(d.id)));
           for (let i = 0; i < perSide; i++) {
             const def = own[i % own.length]!;
-            const stats = side === "enemy" ? enemyStats(def, this.stage) : def.stats;
+            const stats = side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
             const x = side === "player" ? 150 + i * 20 : live.bases.enemy.x - 150 - i * 20;
-            addCombatant(live, side, def, stats, x);
+            addCombatant(live, side, def, stats, x, side === "enemy" ? live.enemyLevel : 1);
           }
         }
       };
@@ -257,20 +257,20 @@ export class BattleScene extends Phaser.Scene {
         live.energy.skill.value = live.energy.skill.max;
         for (const id of Object.keys(live.cooldowns.skills)) live.cooldowns.skills[id] = 0;
       };
-      const spawn = (unitId: string, n = 1, x?: number): void => {
+      const spawn = (unitId: string, n = 1, x?: number, level = 1): void => {
         const def = content.units[unitId];
         if (!def) return;
         if (!this.textures.exists(unitTextureKey(unitId))) {
           // a kind this stage did not load: fetch its art first
           queueUnitArt(this, [unitId]);
-          this.load.once("complete", () => spawn(unitId, n, x));
+          this.load.once("complete", () => spawn(unitId, n, x, level));
           this.load.start();
           return;
         }
-        const stats = def.side === "enemy" ? enemyStats(def, this.stage) : def.stats;
+        const stats = def.side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
         for (let i = 0; i < n; i++) {
           const at = x ?? (def.side === "player" ? live.hero.x - 60 : live.hero.x + 420);
-          addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24));
+          addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24), def.side === "enemy" ? live.enemyLevel : level);
         }
       };
       window.__duck = { state, loop: this.loop, session: this.session, debug: { win, crowd, skillReady, spawn, fx: this.fx } };
@@ -340,6 +340,9 @@ export class BattleScene extends Phaser.Scene {
           if (def) this.fx.skillCast(def, e.x, time, this.fxCtx);
           break;
         }
+        case "unitSkill":
+          this.fx.unitSkill(e, this.loop.state, time);
+          break;
         case "spawned": {
           const u = this.loop.state.units.find((c) => c.id === e.id);
           if (u) dust(this, worldX(u.x), GROUND_Y, this.reduced);
