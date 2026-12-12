@@ -1,4 +1,5 @@
 import { LEVEL } from "../core/balance";
+import { campaignStages, chapterList, grantChapterGifts, stageAt } from "../core/campaign";
 import { cardLevelPct, cardOwnership, rollCardOffer } from "../core/cards";
 import { newProfile, stageReward, type Profile } from "../core/profile";
 import { createRng } from "../core/rng";
@@ -6,10 +7,27 @@ import { levelPrice } from "../core/stats";
 import type { ContentIndex, Modifier } from "../core/types";
 
 /**
- * The hero the simulation plays. Son Tinh costs more than a normal player has spare by
- * the boss stage (see goldBudgetAt), so a normal player still has Giong.
+ * The hero the simulation plays in chapter 1. Son Tinh costs more than a normal player has
+ * spare by the boss stage (see goldBudgetAt), so a normal player still has Giong.
  */
 export const SIM_HERO_ID = "giong";
+
+/**
+ * Chapters whose sim hero is not SIM_HERO_ID: none so far. Ruling of the chapter 2 design
+ * note (docs/specs/chapter-2/design.md): a normal player keeps the hero they levelled for
+ * a whole chapter; the next chapter's gift joins at that level (core giftLevel) as a
+ * choice, not a replacement. Hai Ba Trung's rally skill wins far less often than Giong's
+ * area hit under this bot, so balancing chapter 2 around her would hand a Giong player a
+ * walkover.
+ */
+const SIM_HERO_BY_CHAPTER: Record<number, string> = {};
+
+/** The hero the simulation plays at campaign position `order`, levelled by the spend policy. */
+export function simHeroFor(c: ContentIndex, order: number): string {
+  const chapter = stageAt(c, order)?.chapter ?? 1;
+  const id = SIM_HERO_BY_CHAPTER[chapter];
+  return id !== undefined && chapterList(c).some((ch) => ch.heroIds.includes(id)) ? id : SIM_HERO_ID;
+}
 
 /**
  * How many times a normal player clears each stage before moving on: once to pass it,
@@ -23,19 +41,20 @@ export const REPLAY_FACTOR = 2;
 const CARD_LEVELS_PER_STAGE = 2;
 
 /**
- * Gold a normal player has earned on arrival at `stageIndex` (1-based): every earlier
- * stage's Normal win reward, REPLAY_FACTOR times. Loss gold and goldGain cards are left
- * out, so the budget errs low.
+ * Gold a normal player has earned on arrival at campaign position `order` (1-based, see
+ * src/core/campaign): every earlier stage's Normal win reward, REPLAY_FACTOR times. Loss
+ * gold and goldGain cards are left out, so the budget errs low.
  */
-export function goldBudgetAt(c: ContentIndex, stageIndex: number): number {
-  return c.stages
-    .filter((s) => s.index < stageIndex)
+export function goldBudgetAt(c: ContentIndex, order: number): number {
+  return campaignStages(c)
+    .slice(0, Math.max(0, order - 1))
     .reduce((sum, s) => sum + REPLAY_FACTOR * stageReward(c, s, "normal", true, 0), 0);
 }
 
 /** One purchase the spend policy made, in order. */
 export interface Purchase {
-  kind: "unlockUnit" | "levelHero" | "levelUnit";
+  /** `gift`: a chapter's gift hero joining (price 0), when the stage before its chapter falls. */
+  kind: "unlockUnit" | "levelHero" | "levelUnit" | "gift";
   id: string;
   price: number;
 }
@@ -52,7 +71,7 @@ export interface ExpectedProfile {
  * cleared stage, with that stage's gold (Normal win reward × REPLAY_FACTOR) plus whatever
  * was left over, and buys in rounds. Each round, in this fixed priority:
  *  1. unlock the cheapest still-locked common unit, if affordable;
- *  2. level the hero, if affordable;
+ *  2. level the hero the next stage is played with (simHeroFor), if affordable;
  *  3. level the owned unit whose next level is cheapest (ties: content order), if affordable;
  * and the shop visit ends after a round that bought nothing. Every price is the one the
  * shop charges (`unlockPrice`, `levelPrice`), deducted for real, so spending never exceeds
@@ -60,7 +79,7 @@ export interface ExpectedProfile {
  */
 export function expectedSpendAt(
   c: ContentIndex,
-  stageIndex: number,
+  order: number,
   pick: CardPicker = botCardPick,
   cardSeed = CARD_SEED,
 ): ExpectedProfile {
@@ -76,11 +95,10 @@ export function expectedSpendAt(
   const locked = Object.values(c.units)
     .filter((u) => u.side === "player" && u.heroId === undefined && u.unlockPrice !== undefined)
     .sort((a, b) => (a.unlockPrice as number) - (b.unlockPrice as number));
-  const hero = c.heroes[SIM_HERO_ID];
-  const heroOwned = p.heroes[SIM_HERO_ID];
-  if (!hero || !heroOwned) throw new Error(`expected profile needs hero ${SIM_HERO_ID}`);
-
-  const round = (): boolean => {
+  const round = (heroId: string): boolean => {
+    const hero = c.heroes[heroId];
+    const heroOwned = p.heroes[heroId];
+    if (!hero || !heroOwned) throw new Error(`expected profile needs hero ${heroId}`);
     let bought = false;
     const next = locked.find((u) => !(u.id in p.units));
     if (next && (next.unlockPrice as number) <= gold) {
@@ -113,8 +131,9 @@ export function expectedSpendAt(
 
   // one offer stream for the whole run: the profile of stage n is a prefix of stage n + 1's
   const cardRng = createRng(cardSeed);
-  for (const s of c.stages) {
-    if (s.index >= stageIndex) continue;
+  const all = campaignStages(c);
+  for (let i = 0; i + 1 < order && i < all.length; i++) {
+    const s = all[i]!;
     // the cards come from the missions of this stage's battles, before the shop visit
     for (let i = 0; i < CARD_LEVELS_PER_STAGE; i++) {
       const offer = rollCardOffer(cardRng, c, cardOwnership(p, c));
@@ -124,7 +143,11 @@ export function expectedSpendAt(
     const earned = REPLAY_FACTOR * stageReward(c, s, "normal", true, 0);
     budget += earned;
     gold += earned;
-    while (round()) {
+    // the win opens the next stage, and a chapter boss the next chapter with its gift hero
+    p.stages[s.id] = "normal";
+    for (const id of grantChapterGifts(p, c)) purchases.push({ kind: "gift", id, price: 0 });
+    const heroId = simHeroFor(c, i + 2);
+    while (round(heroId)) {
       // keep shopping until a whole round finds nothing affordable
     }
   }
@@ -209,15 +232,16 @@ export function botCardPick(
 }
 
 /**
- * The "normal player" profile on arrival at a stage: goldBudgetAt spent by the
+ * The "normal player" profile on arrival at campaign position `order` (every earlier stage
+ * won at Normal): goldBudgetAt spent by the
  * expectedSpendAt policy, plus 2 * (stage - 1) card levels, each the `botCardPick` of a
  * seeded `rollCardOffer` dealt with the ownership of that moment.
  */
 export function expectedProfileAt(
   c: ContentIndex,
-  stageIndex: number,
+  order: number,
   pick?: CardPicker,
   cardSeed?: number,
 ): Profile {
-  return expectedSpendAt(c, stageIndex, pick, cardSeed).profile;
+  return expectedSpendAt(c, order, pick, cardSeed).profile;
 }
