@@ -74,8 +74,12 @@ export class ScrollList {
   ) {
     const s = ctx.scene;
     this.cam = installScrollCamera(s);
+    // the rows are a scene-level container, not part of the panel layer, so each camera can
+    // skip what it never shows: the list camera skips the panel, the others skip the rows
     this.layer = s.add.container(0, SCROLL_REGION_Y - view.y);
-    ctx.layer.add(this.layer);
+    ctx.layer.once("destroy", () => this.layer.destroy());
+    this.cam.ignore(ctx.layer);
+    for (const c of s.cameras.cameras) if (c !== this.cam) c.ignore(this.layer);
     this.bar = s.add.graphics();
     ctx.layer.add(this.bar);
     this.cam.setViewport(view.x, view.y, view.w, view.h);
@@ -91,7 +95,8 @@ export class ScrollList {
       this.scrollTo(this.holder.scroll + dy);
     });
     on("pointerdown", (p: Phaser.Input.Pointer) => {
-      this.dragged = false;
+      // a press that catches a gliding list only stops it: it counts as a drag, never a tap
+      this.dragged = this.velocity !== 0 && this.inside(p);
       this.velocity = 0;
       if (!this.inside(p)) return;
       this.drag = { id: p.id, x: p.x, y: p.y, start: this.holder.scroll, samples: [{ t: performance.now(), y: p.y }] };
@@ -138,9 +143,6 @@ export class ScrollList {
       fn(...a);
     };
   }
-
-  /** False while the current press is a drag (for bindInfo's `canTap`). */
-  readonly canTap = (): boolean => !this.dragged;
 
   private inside(p: Phaser.Input.Pointer): boolean {
     const v = this.view;

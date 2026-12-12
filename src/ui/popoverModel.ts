@@ -40,6 +40,25 @@ export function placePopover(
 }
 
 /**
+ * How a touch press on an info zone ends.
+ * - `tapOrInfo` (Hub cells): a short still press taps; a held one shows info; a drag does
+ *   nothing.
+ * - `actUnlessOpened` (HUD skill buttons): the release acts unless the hold opened the
+ *   popover. Movement is ignored, since a finger rolling on a button is still a press.
+ * `open` = the hold reached LONG_PRESS_MS but the popover is not up yet (a late timer).
+ */
+export function releaseAction(
+  mode: "tapOrInfo" | "actUnlessOpened",
+  s: { opened: boolean; heldMs: number; movedPx: number },
+  thresholdPx: number,
+): "tap" | "open" | "none" {
+  if (s.opened) return "none";
+  if (mode === "actUnlessOpened") return "tap";
+  const o = pressOutcome(s.heldMs, s.movedPx, thresholdPx);
+  return o === "tap" ? "tap" : o === "info" ? "open" : "none";
+}
+
+/**
  * What a released press was: a `tap` (short and still), `info` (held for LONG_PRESS_MS:
  * the popover opened, so the release must not act) or `cancel` (it moved: a drag).
  */

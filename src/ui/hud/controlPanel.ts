@@ -452,12 +452,17 @@ export class ControlPanel {
       root.add(zone);
       const cast = (p: Phaser.Input.Pointer): void => {
         this.opts.mapper.pointer(p.id, { type: "down", target: { type: "cast", slot: skill.slot as SkillSlot } });
-        this.press(root, y);
       };
-      // mouse: hover shows the popover, a press casts at once (as before); touch: a short
-      // tap casts on release, a long press only shows the popover (FR-40)
+      // mouse: hover shows the popover, a press casts at once (as before). Touch: the button
+      // dips at touch-down; the release casts unless a hold opened the popover, and a finger
+      // rolling on the button does not cancel it (FR-40, ADR-0010)
       bindInfo(s, zone, () => this.opts.skillInfo?.(skill) ?? null, {
-        onMouseDown: cast,
+        mode: "actUnlessOpened",
+        onMouseDown: (p) => {
+          cast(p);
+          this.press(root, y);
+        },
+        onTouchDown: () => this.press(root, y),
         onTap: (p) => {
           if (p.wasTouch) cast(p);
         },

@@ -3,8 +3,8 @@ import { TOKENS } from "../art/tokens";
 import { cssPerGamePx, GAME_H, GAME_W } from "../platform/device";
 import type { GearInfo } from "./gearInfo";
 import { clampText, fontPx, textStyleFor } from "./hud/draw";
-import { LONG_PRESS_MS, placePopover, pressOutcome, type Rect } from "./popoverModel";
-import { inCameraBand, OVERLAY_REGION_Y, worldToScreen } from "./screenSpace";
+import { LONG_PRESS_MS, placePopover, releaseAction, type Rect } from "./popoverModel";
+import { bandCamera, clipRect, inCameraBand, OVERLAY_REGION_Y, throughCamera } from "./screenSpace";
 import { tierStyle } from "./tiers";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -94,8 +94,11 @@ export class Popover {
     const at = placePopover(anchor, { w, h }, { w: GAME_W, h: GAME_H });
     // with an overlay camera (the Hub, whose scroll lists have a camera of their own) the
     // popover lives in the overlay band, so it draws above the lists
-    const band = overlays.has(s) ? OVERLAY_REGION_Y : 0;
+    const overlay = overlays.get(s);
+    const band = overlay ? OVERLAY_REGION_Y : 0;
     this.root = s.add.container(at.x, at.y + band, [g, ...parts]).setDepth(DEPTH);
+    // only the overlay camera draws it (the others would only cull it, every frame)
+    if (overlay) for (const c of s.cameras.cameras) if (c !== overlay) c.ignore(this.root);
     this.owner = owner;
   }
 
@@ -111,7 +114,12 @@ export class Popover {
   }
 }
 
-const overlays = new WeakSet<Phaser.Scene>();
+const overlays = new WeakMap<Phaser.Scene, Phaser.Cameras.Scene2D.Camera>();
+
+/** Keeps `obj` (the Hub's panel layer) out of the overlay camera. */
+export function ignoreOnOverlay(scene: Phaser.Scene, obj: Phaser.GameObjects.GameObject): void {
+  overlays.get(scene)?.ignore(obj);
+}
 
 /**
  * A full-screen camera over the overlay band, created after the scroll-list camera so the
@@ -123,39 +131,48 @@ export function installOverlayCamera(scene: Phaser.Scene): void {
   cam.setScroll(0, OVERLAY_REGION_Y);
   // objects pinned to the screen (scrollFactor 0, the Hub's sky) would show in every camera
   cam.ignore(scene.children.list);
-  overlays.add(scene);
+  overlays.set(scene, cam);
   scene.events.once("shutdown", () => {
     overlays.delete(scene);
     scene.cameras.remove(cam);
   });
 }
 
-/** The zone's box on screen in game px (a zone in a scroll list is mapped through its camera). */
+
+/**
+ * The zone's box on screen in game px. A zone in a scroll list is mapped through the list's
+ * camera even when its centre is outside the viewport (a row half under the list edge),
+ * then clipped to the viewport, so the popover anchors to the part that can be seen.
+ */
 function zoneRect(zone: Phaser.GameObjects.Zone): Rect {
   const b = zone.getBounds();
-  if (inCameraBand(b.y)) {
-    const at = worldToScreen(zone.scene, b.centerX, b.centerY);
-    if (at) return { x: at.x - b.width / 2, y: at.y - b.height / 2, w: b.width, h: b.height };
-  }
-  return { x: b.x, y: b.y, w: b.width, h: b.height };
+  const world = { x: b.x, y: b.y, w: b.width, h: b.height };
+  if (!inCameraBand(b.y)) return world;
+  const cam = bandCamera(zone.scene, b.y);
+  if (!cam) return world;
+  const r = throughCamera(cam, world);
+  return clipRect(r, { x: cam.x, y: cam.y, w: cam.width, h: cam.height }) ?? r;
 }
 
 export interface InfoBinding {
-  /** Called for a tap (mouse click, or a short still touch); never after a long press. */
+  /** A tap: a mouse click, or a touch release that `releaseAction` lets through. */
   onTap?: (p: Phaser.Input.Pointer) => void;
-  /** Called on a mouse press (the HUD acts on press with a mouse, as before). */
+  /** A mouse press (the HUD casts on press with a mouse, as before). */
   onMouseDown?: (p: Phaser.Input.Pointer) => void;
-  /** False while a press must not count as a tap (a scroll list that was dragged). */
-  canTap?: () => boolean;
-  /** Anchor rect override; default the zone's bounds. */
+  /** A finger landing on the zone (press feedback; the action waits for the release). */
+  onTouchDown?: (p: Phaser.Input.Pointer) => void;
+  /** Touch rule, see `releaseAction`. Default `tapOrInfo`. */
+  mode?: "tapOrInfo" | "actUnlessOpened";
+  /** Anchor rect override; default the zone's visible box. */
   anchor?: () => Rect;
 }
 
 /**
  * Hover (mouse) or long-press (touch, LONG_PRESS_MS) on `zone` shows `info` in the scene's
- * popover. A long press swallows its release, so it never equips, buys or casts. The hold
- * is timed on the wall clock: Phaser's clock runs on capped frame deltas and lags on a
- * slow frame, which made a held finger wait far longer than 400 ms.
+ * popover. A long press that opened it swallows its release, so it never equips, buys or
+ * casts. The hold is timed on the wall clock: Phaser's clock runs on capped frame deltas
+ * and lags on a slow frame, which made a held finger wait far longer than 400 ms. A finger
+ * lifted anywhere ends the press, so no popover pops up after the finger is gone.
  */
 export function bindInfo(
   scene: Phaser.Scene,
@@ -164,14 +181,17 @@ export function bindInfo(
   b: InfoBinding = {},
 ): void {
   const pop = Popover.for(scene);
+  const mode = b.mode ?? "tapOrInfo";
   const anchor = (): Rect => b.anchor?.() ?? zoneRect(zone);
-  let press: { id: number; x: number; y: number; at: number; timer: ReturnType<typeof setTimeout>; moved: number } | null = null;
-  const movePx = (): number => MOVE_CSS / Math.max(0.01, cssPerGamePx(scene));
-  const open = (): void => {
-    const i = info();
-    if (i) pop.show(anchor(), i, zone);
-  };
+  let press: { id: number; x: number; y: number; at: number; timer: ReturnType<typeof setTimeout>; moved: number; opened: boolean } | null = null;
   let mouseArmed = false;
+  const movePx = (): number => MOVE_CSS / Math.max(0.01, cssPerGamePx(scene));
+  const open = (): boolean => {
+    const i = info();
+    if (!i) return false;
+    pop.show(anchor(), i, zone);
+    return true;
+  };
   const cancel = (): void => {
     if (press) clearTimeout(press.timer);
     press = null;
@@ -193,24 +213,32 @@ export function bindInfo(
       return;
     }
     cancel();
-    press = { id: p.id, x: p.x, y: p.y, at: performance.now(), moved: 0, timer: setTimeout(open, LONG_PRESS_MS) };
+    const pr = { id: p.id, x: p.x, y: p.y, at: performance.now(), moved: 0, opened: false, timer: setTimeout(() => (pr.opened = open()), LONG_PRESS_MS) };
+    press = pr;
+    b.onTouchDown?.(p);
   });
   const onMove = (p: Phaser.Input.Pointer): void => {
     if (!press || press.id !== p.id) return;
     press.moved = Math.max(press.moved, Math.hypot(p.x - press.x, p.y - press.y));
-    if (press.moved > movePx()) cancel();
+    // a HUD button keeps its press while the finger rolls on it
+    if (mode === "tapOrInfo" && press.moved > movePx()) cancel();
+  };
+  // runs after the zone's own pointerup: a finger lifted anywhere else ends the press
+  const onUpAnywhere = (p: Phaser.Input.Pointer): void => {
+    if (press && press.id === p.id) cancel();
+    if (!p.wasTouch) mouseArmed = false;
   };
   scene.input.on("pointermove", onMove);
+  scene.input.on("pointerup", onUpAnywhere);
+  scene.input.on("pointerupoutside", onUpAnywhere);
   zone.once("destroy", () => {
     scene.input.off("pointermove", onMove);
+    scene.input.off("pointerup", onUpAnywhere);
+    scene.input.off("pointerupoutside", onUpAnywhere);
     cancel();
     pop.hideFor(zone);
   });
   zone.on("pointerup", (p: Phaser.Input.Pointer) => {
-    if (b.canTap && !b.canTap()) {
-      cancel();
-      return;
-    }
     if (!p.wasTouch) {
       // only a release that follows a press here (not the end of a drag from elsewhere)
       if (mouseArmed) b.onTap?.(p);
@@ -218,9 +246,9 @@ export function bindInfo(
       return;
     }
     if (!press || press.id !== p.id) return;
-    const outcome = pressOutcome(performance.now() - press.at, press.moved, movePx());
+    const action = releaseAction(mode, { opened: press.opened, heldMs: performance.now() - press.at, movedPx: press.moved }, movePx());
     cancel();
-    if (outcome === "tap") b.onTap?.(p);
-    else if (outcome === "info" && !pop.isOpen) open();
+    if (action === "tap") b.onTap?.(p);
+    else if (action === "open") open();
   });
 }

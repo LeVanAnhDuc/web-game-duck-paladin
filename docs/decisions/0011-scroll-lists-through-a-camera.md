@@ -19,6 +19,12 @@ texture) và không chặn vùng chạm nằm ngoài khung.
 - Mỗi scene một camera danh sách, tạo một lần ở `create` (không chồng camera khi vẽ lại); bảng
   thông tin (ADR-0010) có camera overlay tạo **sau** nên luôn vẽ trên danh sách. Hai camera
   `ignore` những gì đã có trên sân khấu lúc tạo (bầu trời Hub ghim `scrollFactor 0`).
+- Mỗi camera chỉ nhận cái nó vẽ: hàng danh sách là container cấp scene (camera chính và overlay
+  `ignore` nó), layer panel bị camera danh sách và overlay `ignore`, bảng thông tin chỉ overlay vẽ.
+  Không có đối tượng nào bị nộp cho ba camera.
+- Hub hoãn vẽ lại khi còn ngón tay / nút chuột đang nhấn (vẽ lại khi nhả): vẽ lại dựng lại mọi vùng
+  chạm và danh sách, nên một hẹn giờ của lò rèn hay một lần đổi cỡ giữa lúc nhấn sẽ làm rơi lần
+  nhấn, giữ lâu hoặc kéo đang dở.
 - `ScrollList` (`src/ui/hub/scrollList.ts`) giữ toán thuần ở `scrollModel.ts` (kẹp, quán tính,
   chạm hay kéo, giữ trong khung, thanh cuộn, vận tốc nhả). Vị trí cuộn nằm trong UI state panel.
 - Một lần nhả chỉ là chạm nếu lần nhấn bắt đầu **trên cùng nút** (`armedTap`): kéo danh sách

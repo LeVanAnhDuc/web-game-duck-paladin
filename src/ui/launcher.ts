@@ -37,6 +37,18 @@ export function armedTap(zone: Phaser.GameObjects.Zone, fn: () => void): void {
     armed = false;
     fn();
   });
+  // a release anywhere else (a finger lifted off the button) disarms it; scene-level
+  // events run after the zone's own, so a release on the button has already fired
+  const input = zone.scene.input;
+  const disarm = (): void => {
+    armed = false;
+  };
+  input.on("pointerup", disarm);
+  input.on("pointerupoutside", disarm);
+  zone.once("destroy", () => {
+    input.off("pointerup", disarm);
+    input.off("pointerupoutside", disarm);
+  });
 }
 
 /** One rounded, inked button. Hit area is never smaller than TOKENS.touchMin. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openGame, press, SAVE_KEY, texts, tierSave, waitText } from "./helpers";
+import { openGame, press, SAVE_KEY, startFirstBattle, texts, tierSave, waitText } from "./helpers";
 
 /** Holds a finger on (x, y) for `ms`, through CDP (Playwright's touchscreen only taps). */
 async function longPress(page: Page, x: number, y: number, ms: number): Promise<void> {
@@ -8,6 +8,23 @@ async function longPress(page: Page, x: number, y: number, ms: number): Promise<
   await page.waitForTimeout(ms);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
+
+test("a short touch tap on a HUD skill button casts it (on release)", async ({ page }) => {
+  await startFirstBattle(page, true);
+  await page.evaluate(() => {
+    const s = window.__duck!.state;
+    s.energy.skill.value = s.energy.skill.max;
+  });
+  // the ★ skill is the rightmost control of the bottom bar
+  const sig = await page.evaluate(() => {
+    const zs = (window.__duckUi?.zones() ?? []).filter((z) => z.w < 200);
+    const bottom = Math.max(...zs.map((z) => z.y));
+    return zs.filter((z) => z.y > bottom - 40).sort((a, b) => b.x - a.x)[0]!;
+  });
+  const sigId = await page.evaluate(() => window.__duck!.state.cfg.skills.signature.id);
+  await page.touchscreen.tap(sig.x, sig.y);
+  await expect.poll(() => page.evaluate((id) => (window.__duck!.state.cooldowns.skills[id] ?? 0) > 0, sigId)).toBe(true);
+});
 
 test("a long press in the forge shows the popover and does not pick the piece", async ({ page }) => {
   await page.addInitScript(([key, save]) => localStorage.setItem(key as string, JSON.stringify(save)), [SAVE_KEY, tierSave()]);

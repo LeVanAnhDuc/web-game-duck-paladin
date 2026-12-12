@@ -29,7 +29,7 @@ import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopP
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
 import { installScrollCamera } from "../ui/hub/scrollList";
-import { installOverlayCamera, Popover } from "../ui/popover";
+import { ignoreOnOverlay, installOverlayCamera, Popover } from "../ui/popover";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 
@@ -78,6 +78,8 @@ export class HubScene extends Phaser.Scene {
   };
   private layer?: Phaser.GameObjects.Container;
   private pending = false;
+  /** A re-render waiting for every pointer to be up (see refresh). */
+  private deferred = false;
 
   constructor() {
     super(HUB_SCENE);
@@ -87,6 +89,7 @@ export class HubScene extends Phaser.Scene {
     this.tab = data?.tab ?? "map";
     this.layer = undefined;
     this.pending = false;
+    this.deferred = false;
     this.shop = newShopUiState();
     this.barracks = newBarracksUiState();
     this.forge = newForgeUiState();
@@ -150,17 +153,37 @@ export class HubScene extends Phaser.Scene {
   update(time: number): void {
     this.forgeFx.update(time);
     this.backdrop.update(time, 0);
+    // a re-render held back while a pointer was down (see refresh) lands once it is up
+    if (this.deferred && !this.pointerDown()) {
+      this.deferred = false;
+      this.pending = false;
+      this.render();
+    }
+  }
+
+  /** True while any finger or mouse button is down on the canvas. */
+  private pointerDown(): boolean {
+    return this.input.manager.pointers.some((p) => p.isDown);
   }
 
   private get preset(): Preset {
     return this.registry.get(HUB_REGISTRY.preset) === "expected" ? "expected" : "save";
   }
 
-  /** Re-render on the next frame, so a click handler never destroys the object dispatching it. */
+  /**
+   * Re-render on the next frame, so a click handler never destroys the object dispatching
+   * it. While a pointer is down the re-render waits for its release: a render rebuilds every
+   * zone and scroll list, and would drop a press, a long press or a drag in progress (the
+   * forge's timed refreshes and a resize can land mid-press).
+   */
   private refresh(): void {
     if (this.pending) return;
     this.pending = true;
     this.time.delayedCall(0, () => {
+      if (this.pointerDown()) {
+        this.deferred = true;
+        return;
+      }
       this.pending = false;
       this.render();
     });
@@ -207,6 +230,9 @@ export class HubScene extends Phaser.Scene {
     this.layer?.destroy();
     const layer = this.add.container(0, 0);
     this.layer = layer;
+    // the panel is the main camera's alone; the list and overlay cameras only show bands
+    installScrollCamera(this).ignore(layer);
+    ignoreOnOverlay(this, layer);
     const mt = minTouchLogical(this);
     const barH = this.drawTopBar(layer, mt);
     const top = barH + 10;
