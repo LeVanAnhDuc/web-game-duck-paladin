@@ -45,11 +45,24 @@ describe("parseSave basics", () => {
     expect(parseSave(null, c)).toEqual({ profile: newProfile(c), status: "new" });
   });
 
-  it.each(["{oops", "[]", "null", "42", '"text"', '{"version":99}', "{}", '{"version":1}'])(
+  it.each(["{oops", "[]", "null", "42", '"text"', '{"version":0}', "{}", '{"version":1}'])(
     "treats %s as corrupt without throwing",
     (raw) => {
       const r = parseSave(raw, c);
       expect(r.status).toBe("corrupt");
+      expect(r.profile).toEqual(newProfile(c));
+    },
+  );
+
+  it.each([
+    ["version 99", '{"version":99}'],
+    ["unreadable v2", '{"version":2,"gold":5}'],
+    ["v1-shaped v2", JSON.stringify({ ...sample(), version: 2 })],
+  ])(
+    "reports a save from a newer game version (%s) as tooNew, not corrupt",
+    (_name, raw) => {
+      const r = parseSave(raw, c);
+      expect(r.status).toBe("tooNew");
       expect(r.profile).toEqual(newProfile(c));
     },
   );
@@ -61,10 +74,30 @@ describe("parseSave basics", () => {
     ["settings missing", (p: Record<string, any>) => delete p.settings],
     ["hero level as string", (p: Record<string, any>) => (p.heroes.giong.level = "5")],
     ["loadout items not array", (p: Record<string, any>) => (p.loadouts.giong.items = 5)],
-    ["gear entry not object", (p: Record<string, any>) => p.gear.push(7)],
     ["nextUid missing", (p: Record<string, any>) => delete p.nextUid],
   ])("treats a bad shape (%s) as corrupt", (_name, fn) => {
     expect(mutated(fn).status).toBe("corrupt");
+  });
+});
+
+describe("parseSave malformed gear entries", () => {
+  it.each([
+    ["not an object", (p: Record<string, any>) => p.gear.push(7)],
+    ["uid not a string", (p: Record<string, any>) => p.gear.push({ uid: 3, kind: "item", defId: "bronzeHelm", plus: 0 })],
+    ["unknown kind", (p: Record<string, any>) => p.gear.push({ uid: "g3", kind: "rune", defId: "bronzeHelm", plus: 0 })],
+    ["plus not a number", (p: Record<string, any>) => p.gear.push({ uid: "g3", kind: "item", defId: "bronzeHelm", plus: "x" })],
+  ])("drops one malformed entry (%s) and keeps the rest of the save", (_name, fn) => {
+    const r = mutated(fn);
+    expect(r.status).toBe("migrated");
+    expect(r.profile.gear).toEqual(sample().gear);
+    expect(r.profile.gold).toBe(123);
+  });
+
+  it("nulls a loadout slot whose gear entry was malformed", () => {
+    const r = mutated((p) => (p.gear[0] = { uid: "g1", kind: "item" }));
+    expect(r.status).toBe("migrated");
+    expect(r.profile.gear.map((g) => g.uid)).toEqual(["g2"]);
+    expect(r.profile.loadouts.giong?.items[0]).toBeNull();
   });
 });
 

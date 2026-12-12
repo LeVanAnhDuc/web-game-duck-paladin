@@ -4,7 +4,7 @@ import { newProfile } from "./profile";
 import { Bad, clampInt, clampNum, dict, type Dict, isDict, list, num, type Tracker } from "./saveGuards";
 import type { ContentIndex, Difficulty } from "./types";
 
-export type SaveStatus = "ok" | "new" | "migrated" | "corrupt";
+export type SaveStatus = "ok" | "new" | "migrated" | "corrupt" | "tooNew";
 
 export interface SaveStorage {
   load(): string | null;
@@ -53,11 +53,20 @@ function parseGear(raw: unknown, c: ContentIndex, t: Tracker): GearInstance[] {
   const out: GearInstance[] = [];
   const seen = new Set<string>();
   for (const entry of list(raw)) {
-    const g = dict(entry);
-    const { uid, kind, defId } = g;
-    if (typeof uid !== "string" || typeof defId !== "string") throw new Bad("gear shape");
-    if (kind !== "skill" && kind !== "item") throw new Bad("gear kind");
-    const plus = clampInt(g.plus, 0, ENHANCE.maxPlus, t);
+    // One malformed entry costs that piece of gear, not the whole save.
+    const g = isDict(entry) ? entry : {};
+    const { uid, kind, defId, plus: rawPlus } = g;
+    const wellFormed =
+      typeof uid === "string" &&
+      typeof defId === "string" &&
+      (kind === "skill" || kind === "item") &&
+      typeof rawPlus === "number" &&
+      Number.isFinite(rawPlus);
+    if (!wellFormed) {
+      t.changed = true;
+      continue;
+    }
+    const plus = clampInt(rawPlus, 0, ENHANCE.maxPlus, t);
     const table = kind === "skill" ? c.skills : c.items;
     if (!has(table, defId) || seen.has(uid)) {
       t.changed = true;
@@ -197,6 +206,19 @@ function build(data: Dict, c: ContentIndex): { profile: Profile; migrated: boole
   return { profile, migrated: t.changed };
 }
 
+/**
+ * Reads a stored save. Never throws; always returns a usable profile.
+ *
+ * - `new`: nothing stored. `ok`: read as is. `migrated`: read, with values repaired or
+ *   upgraded from an older version — save it back.
+ * - `corrupt`: unreadable, a fresh profile is returned.
+ * - `tooNew`: written by a newer game version this build cannot read; a fresh profile is
+ *   returned.
+ *
+ * For `corrupt` and `tooNew` the caller MUST back up the raw string before writing
+ * anything to storage, and for `tooNew` should not overwrite the stored save at all —
+ * otherwise the player's progress is destroyed.
+ */
 export function parseSave(
   raw: string | null,
   c: ContentIndex,
@@ -206,6 +228,7 @@ export function parseSave(
     let data: unknown = JSON.parse(raw);
     if (!isDict(data)) throw new Bad("not an object");
     let version = num(data.version);
+    if (version > CURRENT_VERSION) return { profile: newProfile(c), status: "tooNew" };
     let upgraded = false;
     while (version < CURRENT_VERSION) {
       const step = MIGRATIONS[version];
