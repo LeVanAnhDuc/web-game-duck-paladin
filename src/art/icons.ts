@@ -109,15 +109,21 @@ const PICTOGRAMS: Record<string, string> = {
 const FALLBACK =
   `<path d="M64 24 L76 52 L104 64 L76 76 L64 104 L52 76 L24 64 L52 52 Z" fill="${css.nghe}" ${S}/>`;
 
+/** True when a dedicated pictogram exists for this id (no generic fallback). */
+export function hasIcon(id: string): boolean {
+  return id in PICTOGRAMS;
+}
+
 /** 128x128 skill/item icon: ink circle frame on paper with one pictogram. */
 export function iconSvg(id: string): string {
   const picto = PICTOGRAMS[id] ?? FALLBACK;
+  const cid = id.replace(/\W/g, "_");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">` +
     `<circle cx="64" cy="64" r="61" fill="${css.paper}" ${S}/>` +
     `<circle cx="64" cy="64" r="55" fill="none" stroke="${css.paperDot}" stroke-width="2"/>` +
-    `<g clip-path="url(#c)">${picto}</g>` +
-    `<defs><clipPath id="c"><circle cx="64" cy="64" r="56"/></clipPath></defs>` +
+    `<g clip-path="url(#clip_${cid})">${picto}</g>` +
+    `<defs><clipPath id="clip_${cid}"><circle cx="64" cy="64" r="56"/></clipPath></defs>` +
     `</svg>`
   );
 }

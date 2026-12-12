@@ -37,8 +37,7 @@ function ridge(
   const svg =
     `<path d="M${top} L${W} ${bottom} L0 ${bottom} Z" fill="${fill}"/>` +
     `<path d="M${top}" fill="none" ${INK}/>`;
-  const first = pts[0]![1];
-  return { svg, first, last: first };
+  return { svg, first: pts[0]![1], last: pts[pts.length - 1]![1] };
 }
 
 /** Draw an element at x, plus a copy shifted by +-W when it crosses an edge (seamless wrap). */
@@ -233,7 +232,7 @@ function farLayer(t: TerrainId): string {
         let back = sun(1700, 110, 48) + clouds([70, 120, 90], 51);
         const peaksFar: Array<[number, number, number]> = [[200, 300, 200], [620, 340, 260], [1100, 280, 190], [1480, 350, 280], [1900, 310, 220]];
         for (const [x, w, h] of peaksFar) back += wrap(x, w / 2, (cx) => mountain(cx, 400, w, h, css.chamHi, css.cham));
-        back += `<rect y="300" width="${W}" height="70" fill="${css.paper}" opacity="0.55"/>`;
+        back += ridge(352, 10, 6, 0.5, 372, css.paperDot).svg;
         const peaksNear: Array<[number, number, number]> = [[60, 260, 150], [460, 300, 190], [900, 280, 160], [1300, 320, 200], [1740, 280, 170]];
         for (const [x, w, h] of peaksNear) back += wrap(x, w / 2, (cx) => mountain(cx, 440, w, h, css.lucLo, css.goLo));
         const base = ridge(446, 10, 4, 0.9, FAR_H, css.luc);
@@ -282,20 +281,23 @@ function groundLayer(t: TerrainId): string {
   // Details every ~64px, wrapping cleanly because they are clipped by the viewBox.
   let det = "";
   for (let i = 0; i < 40; i++) {
-    const x = Math.round(i * 52 + rnd(i + 5) * 30);
+    const x0 = Math.round(i * 51 + rnd(i + 5) * 30);
     const y = SURFACE + 50 + Math.round(rnd(i + 90) * 60);
-    if (t === "mountain") {
-      det += `<path d="M${x} ${y} l9 -7 l12 2 l6 7 l-8 5 l-14 -1 Z" fill="${css.da}" ${INK2}/>`;
-    } else if (t === "bamboo") {
-      det += `<path d="M${x} ${y} q12 -9 26 0 q-12 5 -26 0 Z" fill="${p.dot}" ${INK2}/>`;
-    } else if (t === "river") {
-      det += `<path d="M${x} ${y} l30 0" stroke="${css.goLo}" stroke-width="3" stroke-linecap="round"/>`;
-    } else {
-      det += `<circle cx="${x}" cy="${y}" r="${3 + (i % 3)}" fill="${p.dot}" ${INK2}/>`;
-    }
+    det += wrap(x0, 40, (x) => {
+      if (t === "mountain") {
+        return `<path d="M${x} ${y} l9 -7 l12 2 l6 7 l-8 5 l-14 -1 Z" fill="${css.da}" ${INK2}/>`;
+      }
+      if (t === "bamboo") {
+        return `<path d="M${x} ${y} q12 -9 26 0 q-12 5 -26 0 Z" fill="${p.dot}" ${INK2}/>`;
+      }
+      if (t === "river") {
+        return `<path d="M${x} ${y} l30 0" stroke="${css.goLo}" stroke-width="3" stroke-linecap="round"/>`;
+      }
+      return `<circle cx="${x}" cy="${y}" r="${3 + (i % 3)}" fill="${p.dot}" ${INK2}/>`;
+    });
     if (i % 2 === 0) {
-      const gx = Math.round(i * 52 + 20);
-      det += `<path d="M${gx} ${SURFACE + 2} l-4 -12 M${gx + 4} ${SURFACE + 2} l1 -15 M${gx + 8} ${SURFACE + 2} l5 -11" stroke="${css.lucLo}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+      const gx = Math.round(i * 51 + 20);
+      det += wrap(gx, 20, (g) => `<path d="M${g} ${SURFACE + 2} l-4 -12 M${g + 4} ${SURFACE + 2} l1 -15 M${g + 8} ${SURFACE + 2} l5 -11" stroke="${css.lucLo}" stroke-width="2" stroke-linecap="round" fill="none"/>`);
     }
   }
   if (t === "river") {

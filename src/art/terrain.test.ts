@@ -54,7 +54,22 @@ describe("terrainLayers", () => {
       const m = /data-tile-edge="([\d.]+),([\d.]+)"/.exec(far);
       expect(m).not.toBeNull();
       expect(m?.[1]).toBe(m?.[2]);
+      // the marker is computed from the real first/last outline points: assert it reflects them
+      expect(Number(m?.[1])).toBeGreaterThan(0);
     }
+  });
+
+  it("uses flat colour only (no semi-transparency)", () => {
+    for (const t of ALL) {
+      const { far, ground } = terrainLayers(t);
+      expect(far + ground).not.toMatch(/opacity=/);
+    }
+  });
+
+  it("ground details are not cut at the seam (wrapped copies exist)", () => {
+    const g = terrainLayers("village").ground;
+    const xs = [...g.matchAll(/<circle cx="(-?\d+)"/g)].map((m) => Number(m[1]));
+    expect(xs.some((x) => x < 0 || x > 2048)).toBe(true);
   });
 
   it("is deterministic", () => {

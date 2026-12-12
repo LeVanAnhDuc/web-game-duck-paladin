@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
-import { iconSvg } from "./icons";
+import { hasIcon, iconSvg } from "./icons";
 import { TOKENS } from "./tokens";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -24,6 +24,16 @@ describe("iconSvg", () => {
     for (const m of svg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
       expect(allowed.has(m[0].toLowerCase())).toBe(true);
     }
+  });
+
+  it.each(ids)("%s has a dedicated pictogram (not the fallback)", (id) => {
+    expect(hasIcon(id)).toBe(true);
+    expect(iconSvg(id)).not.toBe(iconSvg("__unknown__"));
+  });
+
+  it("clip ids are unique per icon", () => {
+    const clips = ids.map((id) => /clipPath id="([^"]+)"/.exec(iconSvg(id))?.[1]);
+    expect(new Set(clips).size).toBe(ids.length);
   });
 
   it("icons are distinct from each other", () => {
