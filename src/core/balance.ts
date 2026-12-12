@@ -1,0 +1,49 @@
+import type { Difficulty, UnitClass } from "./types";
+
+export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number }> = {
+  easy: { enemyRegen: 0.7, gold: 0.8 },
+  normal: { enemyRegen: 1.0, gold: 1.0 },
+  hard: { enemyRegen: 1.4, gold: 1.5 },
+};
+
+export const STAGE_SCALING = {
+  hpAtkPerStage: 0.08,
+  speedPerStage: 0.02,
+  speedCap: 0.2,
+  sizePerStage: 0.03,
+  sizeCap: 0.25,
+};
+
+export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.25 };
+
+export const TERRAIN_BUFF_PCT = 0.15;
+
+export const ENHANCE = {
+  maxPlus: 10,
+  maxRate: [1, 0.9, 0.8, 0.65, 0.5, 0.35, 0.25, 0.15, 0.08, 0.04],
+  maxMaterials: 5,
+};
+
+export const LOSS_GOLD_PCT = 0.25;
+export const RESPAWN_MS = 5000;
+export const ROUND_PAUSE_MS = 3000;
+export const TICK_MS = 1000 / 60;
+export const MAX_ELAPSED_MS = 250;
+export const BARRIER_OFFSET = 60;
+
+export const ENERGY = {
+  unitMax: 100,
+  unitRegenPerSec: 8,
+  skillMax: 100,
+  skillRegenPerSec: 5,
+  enemyMax: 100,
+  enemyRegenPerSec: 7,
+};
+
+/** attacker class -> class it deals COUNTER_DAMAGE_MUL damage to */
+export const COUNTER: Partial<Record<UnitClass, UnitClass>> = {
+  spear: "cavalry",
+  cavalry: "archer",
+  archer: "infantry",
+};
+export const COUNTER_DAMAGE_MUL = 1.5;
