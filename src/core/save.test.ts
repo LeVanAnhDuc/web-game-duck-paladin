@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ENHANCE, ITEM_SLOTS, LEVEL, SKILL_SLOTS } from "./balance";
-import { newProfile, type Profile } from "./profile";
+import { content } from "../content";
+import { cardModifiers } from "./cards";
+import { newProfile, SAVE_VERSION, type Profile } from "./profile";
 import { MIGRATIONS, parseSave, serialize } from "./save";
 import { testContent as c } from "./testFixtures";
+import type { CardDef } from "./types";
 
 /** A populated profile that is valid against the fixture content. */
 function sample(): Profile {
@@ -45,7 +48,7 @@ describe("parseSave basics", () => {
     expect(parseSave(null, c)).toEqual({ profile: newProfile(c), status: "new" });
   });
 
-  it.each(["{oops", "[]", "null", "42", '"text"', '{"version":0}', "{}", '{"version":1}'])(
+  it.each(["{oops", "[]", "null", "42", '"text"', '{"version":0}', "{}", '{"version":1}', '{"version":2}', '{"version":3}'])(
     "treats %s as corrupt without throwing",
     (raw) => {
       const r = parseSave(raw, c);
@@ -56,8 +59,8 @@ describe("parseSave basics", () => {
 
   it.each([
     ["version 99", '{"version":99}'],
-    ["unreadable v3", '{"version":3,"gold":5}'],
-    ["v2-shaped v3", JSON.stringify({ ...sample(), version: 3 })],
+    ["unreadable v4", '{"version":4,"gold":5}'],
+    ["v3-shaped v4", JSON.stringify({ ...sample(), version: 4 })],
   ])(
     "reports a save from a newer game version (%s) as tooNew, not corrupt",
     (_name, raw) => {
@@ -77,6 +80,75 @@ describe("parseSave basics", () => {
     ["nextUid missing", (p: Record<string, any>) => delete p.nextUid],
   ])("treats a bad shape (%s) as corrupt", (_name, fn) => {
     expect(mutated(fn).status).toBe("corrupt");
+  });
+});
+
+describe("save v2 → v3 (cards-wave: gold to level 20, energy cards folded)", () => {
+  const v2 = (cards: Record<string, unknown>) => ({ ...newProfile(content), version: 2, cards });
+  const migrated = (cards: Record<string, unknown>) =>
+    (MIGRATIONS[2]!(v2(cards)) as { cards: Record<string, number> }).cards;
+
+  /** The v2 defs of the cards the step touches (cards-wave design.md, ADR-0008). */
+  const OLD: Record<string, CardDef> = {
+    card_gold: { id: "card_gold", maxLevel: 4, perLevel: { target: "economy", stat: "goldGain", pct: 0.05 }, maxBonus: { target: "economy", stat: "goldGain", pct: 0.1 } },
+    card_unit_energy: { id: "card_unit_energy", maxLevel: 5, perLevel: { target: "economy", stat: "unitEnergyRegen", pct: 0.04 }, maxBonus: { kind: "killEnergy", amount: 2 } },
+    card_skill_energy: { id: "card_skill_energy", maxLevel: 5, perLevel: { target: "economy", stat: "skillEnergyRegen", pct: 0.04 }, maxBonus: { target: "economy", stat: "unitEnergyRegen", pct: 0.08 } },
+  };
+  /** Every modifier pct a card set gives, max bonuses included, as one number. */
+  const worth = (cards: Record<string, CardDef>, levels: Record<string, number>): number =>
+    cardModifiers({ ...content, cards }, levels).mods.reduce((a, m) => a + Math.abs(m.pct), 0);
+
+  it("the current version is 3", () => {
+    expect(SAVE_VERSION).toBe(3);
+    expect(newProfile(c).version).toBe(3);
+  });
+
+  it("maps gold to the curve and moves the energy cards onto the regen cards", () => {
+    const r = parseSave(
+      JSON.stringify(v2({ card_base_hp: 5, card_gold: 4, card_spear_atk: 3, card_unit_energy: 5, card_skill_energy: 2 })),
+      content,
+    );
+    expect(r.status).toBe("migrated");
+    expect(r.profile.version).toBe(3);
+    expect(r.profile.cards).toEqual({ card_base_hp: 5, card_gold: 10, card_spear_atk: 3, card_unit_regen: 10, card_skill_regen: 3 });
+  });
+
+  it("never lowers a card's value: every stat summed, max bonuses included", () => {
+    for (const [id, def] of Object.entries(OLD)) {
+      for (let l = 1; l <= def.maxLevel; l++) {
+        const out = migrated({ [id]: l });
+        const before = worth({ [id]: def }, { [id]: l });
+        const after = worth(content.cards, out);
+        // the old killEnergy special of card_unit_energy is dropped (unreleased game, ruling b)
+        expect(after, `${id} ${l} -> ${JSON.stringify(out)}`).toBeGreaterThanOrEqual(before - 1e-9);
+      }
+    }
+    // card_base_hp is untouched: same level, same defs as v2
+    expect(migrated({ card_base_hp: 4 })).toEqual({ card_base_hp: 4 });
+  });
+
+  it("leaves bad card values to parseSave's own checks, and drops level 0", () => {
+    expect(parseSave(JSON.stringify(v2({ card_gold: "x" })), content).status).toBe("corrupt");
+    const low = parseSave(JSON.stringify(v2({ card_gold: 0, card_unit_energy: 0, card_spear_atk: 9 })), content);
+    expect(low.status).toBe("migrated");
+    expect(low.profile.cards).toEqual({ card_spear_atk: 5 });
+    const bare = { ...newProfile(content), version: 2 } as Record<string, unknown>;
+    delete bare.cards;
+    expect(parseSave(JSON.stringify(bare), content).status).toBe("corrupt");
+  });
+
+  it("a v1 save goes through both steps: motion follows the device, card levels map", () => {
+    const old = { ...newProfile(content), version: 1, settings: { volume: 0.5 }, cards: { card_gold: 2, card_skill_energy: 5 } };
+    const r = parseSave(JSON.stringify(old), content);
+    expect(r.status).toBe("migrated");
+    expect(r.profile.version).toBe(3);
+    expect(r.profile.settings).toEqual({ volume: 0.5, reducedMotion: "auto" });
+    expect(r.profile.cards).toEqual({ card_gold: 4, card_skill_regen: 10 });
+  });
+
+  it("a round-tripped v3 save is ok, not migrated again", () => {
+    const p = { ...newProfile(content), cards: { card_gold: 10, card_unit_regen: 3 } };
+    expect(parseSave(serialize(p), content)).toEqual({ profile: p, status: "ok" });
   });
 });
 
@@ -171,7 +243,10 @@ describe("parseSave range checks", () => {
     const hi = mutated((p) => (p.cards.drill = max + 5));
     expect(hi.profile.cards.drill).toBe(max);
     expect(hi.status).toBe("migrated");
-    expect(mutated((p) => (p.cards.drill = 0)).profile.cards.drill).toBe(1);
+    // level 0 is "not owned": dropped, never promoted to a free level 1
+    const zero = mutated((p) => (p.cards.drill = 0));
+    expect(zero.profile.cards.drill).toBeUndefined();
+    expect(zero.status).toBe("migrated");
   });
 
   it("drops stage values that are not a difficulty", () => {
@@ -305,7 +380,7 @@ describe("v1 -> v2 migration (settings.reducedMotion)", () => {
     const r = parseObj(v1());
     expect(r.status).toBe("migrated");
     expect(r.profile).toEqual({ ...sample(), settings: { volume: 0.4, reducedMotion: "auto" } });
-    expect(r.profile.version).toBe(2);
+    expect(r.profile.version).toBe(SAVE_VERSION);
   });
 
   it("the upgrade step itself is pure and only touches version and settings", () => {

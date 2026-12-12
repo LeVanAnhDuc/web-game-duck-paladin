@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
-import { hasIcon, iconSvg } from "./icons";
+import { CARD_GLYPHS } from "../ui/cardText";
+import { glyphSvg, hasGlyph, hasIcon, iconSvg } from "./icons";
 import { TOKENS } from "./tokens";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -38,6 +39,14 @@ describe("iconSvg", () => {
 
   it("icons are distinct from each other", () => {
     expect(new Set(ids.map(iconSvg)).size).toBe(ids.length);
+  });
+
+  it.each(CARD_GLYPHS)("card glyph %s is dedicated, palette-only and distinct", (id) => {
+    expect(hasGlyph(id)).toBe(true);
+    const svg = glyphSvg(id);
+    expect(svg).not.toMatch(/<text/);
+    for (const m of svg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) expect(allowed.has(m[0].toLowerCase())).toBe(true);
+    expect(CARD_GLYPHS.filter((g) => glyphSvg(g) === svg)).toEqual([id]);
   });
 
   it("falls back to a valid generic icon for unknown ids", () => {

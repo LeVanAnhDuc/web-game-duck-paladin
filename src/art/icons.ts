@@ -114,8 +114,32 @@ export function hasIcon(id: string): boolean {
   return id in PICTOGRAMS;
 }
 
+/** An energy drop in the bar's colours with two rising chevrons: a faster-regen card. */
+const regenDrop = (fill: string, shade: string, chevron: string): string =>
+  `<path d="M64 16 Q94 54 94 76 A30 30 0 0 1 34 76 Q34 54 64 16 Z" fill="${fill}" ${S}/>` +
+  `<path d="M64 16 Q94 54 94 76 A30 30 0 0 1 64 106 Q84 78 64 16 Z" fill="${shade}" opacity="0.7"/>` +
+  `<path d="M50 72 L64 58 L78 72" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="M50 72 L64 58 L78 72" fill="none" stroke="${chevron}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="M50 92 L64 78 L78 92" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="M50 92 L64 78 L78 92" fill="none" stroke="${chevron}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** An hourglass with the bar's colour as sand and speed lines: a shorter-cooldown card. */
+const quickHourglass = (sand: string): string =>
+  `<path d="M38 24 L82 24 Q82 50 60 64 Q82 78 82 104 L38 104 Q38 78 60 64 Q38 50 38 24 Z" fill="${css.da}" ${S}/>` +
+  `<path d="M46 36 L74 36 Q72 52 60 58 Q48 52 46 36 Z" fill="${sand}" ${S2}/>` +
+  `<path d="M60 64 L60 84" fill="none" stroke="${sand}" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M42 102 Q60 80 78 102 Z" fill="${sand}" ${S2}/>` +
+  `<rect x="30" y="14" width="60" height="11" rx="4" fill="${css.go}" ${S}/>` +
+  `<rect x="30" y="103" width="60" height="11" rx="4" fill="${css.go}" ${S}/>` +
+  `<path d="M94 46 L110 46 M98 64 L114 64 M94 82 L110 82" fill="none" stroke="${css.ink}" stroke-width="5" stroke-linecap="round"/>`;
+
 /** Code pictograms for card icons that no skill, item or unit art fits (see ui/cardText). */
 const GLYPHS: Record<string, string> = {
+  // cards-wave: the two bars (unit energy is gold, skill energy indigo) and the two cooldowns
+  unitRegen: regenDrop(css.nghe, css.ngheLo, css.son),
+  skillRegen: regenDrop(css.chamHi, css.cham, css.ngheHi),
+  unitCooldown: quickHourglass(css.son),
+  skillCooldown: quickHourglass(css.chamHi),
   // two forward chevrons and a speed line
   speed:
     `<path d="M30 40 L58 64 L30 88" fill="none" stroke="${css.ink}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -140,6 +164,11 @@ const GLYPHS: Record<string, string> = {
     `<circle cx="64" cy="64" r="11" fill="${css.son}" ${S2}/>`,
   star: FALLBACK,
 };
+
+/** True when a dedicated card glyph exists for this id (not the star fallback). */
+export function hasGlyph(id: string): boolean {
+  return id in GLYPHS;
+}
 
 /** 128x128 card glyph in the same paper-and-ink frame as `iconSvg`. */
 export function glyphSvg(id: string): string {

@@ -72,7 +72,11 @@ export type StatKey =
   | "skillEnergyRegen"
   | "baseHp"
   | "goldGain"
-  | "respawnMs";
+  | "respawnMs"
+  /** summon cooldown, as a negative pct (economy target) */
+  | "unitCooldown"
+  /** skill cooldown, as a negative pct (economy target) */
+  | "skillCooldown";
 
 export type ModTarget =
   | "units"
@@ -101,10 +105,21 @@ export type SpecialBonus =
   | { kind: "repeatSkill"; skillId: string }
   | { kind: "killEnergy"; amount: number };
 
+/**
+ * Diminishing returns (ADR-0008): levels 1..kneeLevel add `perLevel.pct` each, every later
+ * level adds `pctAfterKnee`.
+ */
+export interface CardCurve {
+  kneeLevel: number;
+  pctAfterKnee: number;
+}
+
 export interface CardDef {
   id: string;
   maxLevel: number;
   perLevel: Modifier;
+  /** Absent: every level adds `perLevel.pct`. */
+  curve?: CardCurve;
   maxBonus: Modifier | SpecialBonus;
   /** Spec 5.10: a card is only offered for things the player has. Every field must hold. */
   requires?: { heroId?: string; unitId?: string; skillId?: string; unitClass?: UnitClass };

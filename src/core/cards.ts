@@ -10,6 +10,22 @@ import {
 import type { Profile } from "./profile";
 import type { CardDef, ContentIndex, Modifier, SpecialBonus, UnitClass } from "./types";
 
+/** What the step onto `level` (1-based) adds: `perLevel.pct`, or the curve's pct past its knee. */
+function stepPct(def: CardDef, level: number): number {
+  return def.curve && level > def.curve.kneeLevel ? def.curve.pctAfterKnee : def.perLevel.pct;
+}
+
+/**
+ * The card's total `perLevel` pct at `level` (clamped to 0..maxLevel), following its
+ * diminishing curve when it has one (ADR-0008). The max bonus is not included.
+ */
+export function cardLevelPct(def: CardDef, level: number): number {
+  const lv = Math.max(0, Math.min(level, def.maxLevel));
+  if (!def.curve) return def.perLevel.pct * lv;
+  const knee = Math.min(lv, def.curve.kneeLevel);
+  return def.perLevel.pct * knee + def.curve.pctAfterKnee * (lv - knee);
+}
+
 /** Level-scaled modifiers and specials of the owned cards (level 0 and unknown ids are ignored). */
 export function cardModifiers(
   content: ContentIndex,
@@ -21,7 +37,7 @@ export function cardModifiers(
     const def = content.cards[id];
     if (!def || level <= 0) continue;
     const lv = Math.min(level, def.maxLevel);
-    mods.push({ ...def.perLevel, pct: def.perLevel.pct * lv });
+    mods.push({ ...def.perLevel, pct: cardLevelPct(def, lv) });
     if (lv >= def.maxLevel) {
       if ("kind" in def.maxBonus) specials.push(def.maxBonus);
       else mods.push(def.maxBonus);
@@ -93,7 +109,8 @@ export function rollCardOffer(
 }
 
 /**
- * What raising `cardId` from `fromLevel` to `fromLevel + 1` adds: one `perLevel` step, plus
+ * What raising `cardId` from `fromLevel` to `fromLevel + 1` adds: one `perLevel` step (the
+ * curve's smaller step past its knee), plus
  * the max bonus when the new level reaches `maxLevel`. Empty for an unknown or maxed card.
  * Summed over every step it equals `cardModifiers` at the final level, so this — not
  * `cardModifiers` of the new level — is what to hand to `applyCardMidBattle`.
@@ -107,7 +124,7 @@ export function cardLevelDelta(
   const mods: Modifier[] = [];
   const specials: SpecialBonus[] = [];
   if (!def || fromLevel < 0 || fromLevel >= def.maxLevel) return { mods, specials };
-  mods.push({ ...def.perLevel });
+  mods.push({ ...def.perLevel, pct: stepPct(def, fromLevel + 1) });
   if (fromLevel + 1 >= def.maxLevel) {
     if ("kind" in def.maxBonus) specials.push(def.maxBonus);
     else mods.push({ ...def.maxBonus });

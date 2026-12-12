@@ -3,6 +3,7 @@ import { createRng } from "./rng";
 import {
   applyCardMidBattle,
   cardLevelDelta,
+  cardLevelPct,
   cardModifiers,
   cardOwnership,
   rollCardOffer,
@@ -43,6 +44,74 @@ const withSkillAndClassCards: ContentIndex = {
     },
   },
 };
+
+/** testContent plus two max-20 cards on the diminishing curve (ADR-0008). */
+const withCurves: ContentIndex = {
+  ...testContent,
+  cards: {
+    ...testContent.cards,
+    wellspring: {
+      id: "wellspring",
+      maxLevel: 20,
+      perLevel: { target: "economy", stat: "unitEnergyRegen", pct: 0.03 },
+      curve: { kneeLevel: 10, pctAfterKnee: 0.015 },
+      maxBonus: { target: "economy", stat: "skillEnergyRegen", pct: 0.05 },
+    },
+    quickDrums: {
+      id: "quickDrums",
+      maxLevel: 20,
+      perLevel: { target: "economy", stat: "skillCooldown", pct: -0.02 },
+      curve: { kneeLevel: 10, pctAfterKnee: -0.01 },
+      maxBonus: { target: "economy", stat: "skillEnergyRegen", pct: 0.05 },
+    },
+  },
+};
+
+describe("cardLevelPct (diminishing curve)", () => {
+  const def = (id: string) => withCurves.cards[id]!;
+
+  it("+% cards: +3% a level to 10 (30%), then +1.5% (45% at 20)", () => {
+    expect(cardLevelPct(def("wellspring"), 0)).toBe(0);
+    expect(cardLevelPct(def("wellspring"), 1)).toBeCloseTo(0.03);
+    expect(cardLevelPct(def("wellspring"), 10)).toBeCloseTo(0.3);
+    expect(cardLevelPct(def("wellspring"), 11)).toBeCloseTo(0.315);
+    expect(cardLevelPct(def("wellspring"), 15)).toBeCloseTo(0.375);
+    expect(cardLevelPct(def("wellspring"), 20)).toBeCloseTo(0.45);
+  });
+
+  it("cooldown cards: -2% a level to 10 (-20%), then -1% (-30% at 20), capped at maxLevel", () => {
+    expect(cardLevelPct(def("quickDrums"), 10)).toBeCloseTo(-0.2);
+    expect(cardLevelPct(def("quickDrums"), 20)).toBeCloseTo(-0.3);
+    expect(cardLevelPct(def("quickDrums"), 99)).toBeCloseTo(-0.3);
+  });
+
+  it("a card without a curve is linear", () => {
+    expect(cardLevelPct(testContent.cards.drill!, 3)).toBeCloseTo(0.06);
+  });
+
+  it("cardModifiers uses the curve, and the max bonus only at 20", () => {
+    expect(cardModifiers(withCurves, { wellspring: 15 }).mods).toEqual([
+      { target: "economy", stat: "unitEnergyRegen", pct: expect.closeTo(0.375, 9) },
+    ]);
+    expect(cardModifiers(withCurves, { wellspring: 20 }).mods).toHaveLength(2);
+  });
+
+  it("each step adds the curve's pct for that level; summed it equals cardModifiers", () => {
+    expect(cardLevelDelta(withCurves, "wellspring", 9).mods).toEqual([
+      { target: "economy", stat: "unitEnergyRegen", pct: 0.03 },
+    ]);
+    expect(cardLevelDelta(withCurves, "wellspring", 10).mods).toEqual([
+      { target: "economy", stat: "unitEnergyRegen", pct: 0.015 },
+    ]);
+    for (const id of ["wellspring", "quickDrums"]) {
+      const sum = Array.from({ length: 20 }, (_, l) => cardLevelDelta(withCurves, id, l))
+        .flatMap((d) => d.mods)
+        .filter((m) => m.stat === def(id).perLevel.stat)
+        .reduce((a, m) => a + m.pct, 0);
+      expect(sum, id).toBeCloseTo(cardLevelPct(def(id), 20));
+    }
+  });
+});
 
 describe("cardModifiers", () => {
   it("level 3/5 scales perLevel by 3 and has no max bonus", () => {
@@ -290,6 +359,33 @@ describe("applyCardMidBattle", () => {
     );
     expect(s.energy.unit.regenPerSec).toBeCloseTo(r * 1.5);
     expect(s.energy.skill.regenPerSec).toBeCloseTo(k * 1.25);
+  });
+
+  it("a regen card and a regen item add up on the same bar (one sum, ADR-0008)", () => {
+    const s = createBattle(makeConfig({ mods: [{ target: "economy", stat: "unitEnergyRegen", pct: 0.1 }] }));
+    const base = s.energy.unit.regenPerSec / 1.1;
+    const d = cardLevelDelta(withCurves, "wellspring", 0);
+    applyCardMidBattle(s, d.mods, d.specials);
+    expect(s.energy.unit.regenPerSec).toBeCloseTo(base * 1.13);
+  });
+
+  it("a shorter cooldown applies to the next summon and cast, not to running ones", () => {
+    const s = bare();
+    s.energy.unit.value = s.energy.unit.max;
+    s.energy.skill.value = s.energy.skill.max;
+    step(s, [{ type: "summon", rosterIndex: 0 }]);
+    const running = s.cooldowns.units[0]!;
+    applyCardMidBattle(
+      s,
+      [
+        { target: "economy", stat: "unitCooldown", pct: -0.2 },
+        { target: "economy", stat: "skillCooldown", pct: -0.3 },
+      ],
+      [],
+    );
+    expect(s.cooldowns.units[0]).toBe(running);
+    step(s, [{ type: "summon", rosterIndex: 1 }]);
+    expect(s.cooldowns.units[1]).toBeCloseTo(testContent.units.spearman!.cooldownMs * 0.8);
   });
 });
 
