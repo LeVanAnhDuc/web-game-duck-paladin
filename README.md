@@ -18,6 +18,9 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 - Ô đồ và ô nhân vật đổi màu theo bậc: đồ +3/+6/+9 xanh lá, xanh dương, hồng sen viền vàng; nhân vật cấp 6/11/16/20 xanh lá, xanh dương, hồng sen, vàng. Doanh trại lọc Tất cả / Anh hùng / Lính.
 - Danh sách dài trong Hub (kho Lò rèn, Doanh trại, Cửa hàng, đồ ở màn Chuẩn bị) cuộn dọc bằng bánh xe chuột hoặc vuốt (có trượt quán tính, tắt khi giảm chuyển động) thay cho lật trang; vị trí cuộn giữ nguyên sau khi mua, rèn, nâng cấp.
 - Chương 2 · Hai Bà Trưng: 10 màn đánh quân Hán (trùm Thái thú), mở khi thắng màn 1-10; Hai Bà Trưng được tặng khi mở chương, Bà Triệu mua ở Cửa hàng, mỗi người 2 lính ★ và một kỹ năng ★ mới; bản đồ có tab chương.
+- Lính đánh đúng tầm của mình: cận chiến 30, giáo 70, cung 220; thầy lang và trống đồng đứng sau tiền tuyến (hồi máu người yếu nhất, hào quang tăng công và giảm sát thương theo cấp), khiên mây không đánh mà giơ khiên khi địch tới.
+- Mỗi lính có kỹ năng mở ở cấp 8 và mạnh hơn ở cấp 15 (Khiên chông, Đâm xuyên, Tên chùm, Thuốc quý, Húc văng…), có hiệu ứng riêng trong trận; Doanh trại và bảng thông tin hiện kỹ năng, cấp mở và số hiện tại.
+- Quái có cấp theo màn (Dễ −2, Khó +2), từ cấp 8 có kỹ năng; màn chuẩn bị có bước "Quân địch" xem từng loại quân, cấp, tầm và kỹ năng trước khi vào trận.
 
 ## Chạy thử
 
