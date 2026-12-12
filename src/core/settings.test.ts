@@ -9,6 +9,10 @@ describe("settings", () => {
     expect(newProfile(c).settings).toEqual(defaultSettings());
   });
 
+  it("newProfile's hard-coded settings stay equal to defaultSettings() (profile.ts cannot import it)", () => {
+    expect(newProfile(c).settings).toStrictEqual(defaultSettings());
+  });
+
   it("lists the three motion choices in display order", () => {
     expect(MOTION_PREFS).toEqual(["auto", "on", "off"]);
   });

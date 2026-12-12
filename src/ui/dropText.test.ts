@@ -4,7 +4,7 @@ import { describeDropPool, dropKindLabel, dropName } from "./dropText";
 
 describe("drop text", () => {
   it("summarises the boss pool from core data", () => {
-    expect(describeDropPool(content.stages[9]!)).toBe("1 món: 6 kỹ năng hoặc 6 vật phẩm, +0 đến +2");
+    expect(describeDropPool(content.stages[9]!)).toBe("Rơi 1 trong 12 món (6 kỹ năng, 6 vật phẩm), +0 đến +2");
   });
 
   it("is null for a stage that drops nothing", () => {

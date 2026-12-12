@@ -50,7 +50,7 @@ bằng RNG có seed, cấp cường hóa ngẫu nhiên trong khoảng của món
 - `core/drops.ts`: `dropTable(stage)` (từng món, tỷ lệ theo trọng số, khoảng cấp chung, số
   skill/item) và `isNewDrop(gear, drop)` (người chơi chưa có bản nào khác của món này).
 - Màn chuẩn bị của màn trùm có ô "Trùm có thể rơi": biểu tượng từng món trong bảng và dòng
-  "1 món: 6 kỹ năng hoặc 6 vật phẩm, +0 đến +2". Trên điện thoại bỏ hàng biểu tượng, giữ chữ.
+  "Rơi 1 trong 12 món (6 kỹ năng, 6 vật phẩm), +0 đến +2". Trên điện thoại bỏ hàng biểu tượng, giữ chữ.
 - Bảng kết quả: đồ rơi thành một khung nổi bật riêng (nền vàng sáng, biểu tượng trong ô giấy,
   "Đồ rơi · Vật phẩm", tên + cấp cỡ lớn, dấu "Mới!" đỏ son khi là món mới), bật lên sau bảng
   trừ khi giảm chuyển động.

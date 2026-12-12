@@ -7,7 +7,7 @@ import { t, tf } from "../i18n";
 export function describeDropPool(stage: StageDef): string | null {
   const table = dropTable(stage);
   if (!table) return null;
-  return tf("ui.drops.pool", { skills: table.skills, items: table.items, from: table.plus[0], to: table.plus[1] });
+  return tf("ui.drops.pool", { total: table.entries.length, skills: table.skills, items: table.items, from: table.plus[0], to: table.plus[1] });
 }
 
 /** "Sấm sét +2": the plus is always shown, +0 included, so the roll reads as a roll. */

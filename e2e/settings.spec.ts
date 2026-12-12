@@ -107,7 +107,7 @@ test.describe("boss drop", () => {
     await press(page, "Vào game");
     await press(page, "1-10");
     await waitText(page, "Trùm có thể rơi");
-    await waitText(page, "1 món: 6 kỹ năng hoặc 6 vật phẩm, +0 đến +2");
+    await waitText(page, "Rơi 1 trong 12 món (6 kỹ năng, 6 vật phẩm), +0 đến +2");
     await press(page, "Vào trận");
     await expect.poll(() => page.evaluate(() => window.__duck?.state !== undefined)).toBe(true);
     await forceWin(page);
