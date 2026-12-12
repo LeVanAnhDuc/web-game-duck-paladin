@@ -1,6 +1,6 @@
 import { ENHANCE, ITEM_SLOTS, LEVEL, SKILL_SLOTS } from "./balance";
 import type { GearInstance, HeroLoadout, Profile } from "./profile";
-import { newProfile } from "./profile";
+import { newProfile, SAVE_VERSION } from "./profile";
 import { Bad, clampInt, clampNum, dict, type Dict, isDict, list, num, type Tracker } from "./saveGuards";
 import { defaultSettings, isMotionPref, type Settings } from "./settings";
 import type { ContentIndex, Difficulty } from "./types";
@@ -12,9 +12,39 @@ export interface SaveStorage {
   save(data: string): void;
 }
 
-const CURRENT_VERSION = 2;
+const CURRENT_VERSION = SAVE_VERSION;
 const DIFFICULTIES: readonly string[] = ["easy", "normal", "hard"];
 const UID_PATTERN = /^g(\d+)$/;
+
+/**
+ * v2 → v3 (cards-wave, ADR-0008). Levels map to the first new level worth at least as much,
+ * every stat and max bonus summed (the game is unreleased, so sane beats perfect):
+ * - `card_gold` (4 × +5%, +10% at 4) went to the level-20 curve at +3%: 1-4 -> 2, 4, 5, 10.
+ * - `card_unit_energy` / `card_skill_energy` (5 × +4%) were folded into `card_unit_regen` /
+ *   `card_skill_regen` (+3%): level L -> ceil(4L / 3), level 5 -> 10 (30% >= 20% + 8%). The
+ *   old killEnergy max bonus is dropped. A level below 1 is left for parseCards to drop.
+ */
+const V3_GOLD: Record<number, number> = { 1: 2, 2: 4, 3: 5, 4: 10 };
+const V3_FOLDED: Record<string, string> = {
+  card_unit_energy: "card_unit_regen",
+  card_skill_energy: "card_skill_regen",
+};
+const energyToRegen = (level: number): number => (level >= 5 ? 10 : Math.ceil((4 * level) / 3));
+const isLevel = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 1;
+
+function v2ToV3(old: unknown): unknown {
+  if (!isDict(old)) return old;
+  if (!isDict(old.cards)) return { ...old, version: 3 };
+  const cards: Dict = { ...old.cards };
+  if (isLevel(cards.card_gold)) cards.card_gold = V3_GOLD[Math.min(Math.trunc(cards.card_gold), 4)];
+  for (const [from, to] of Object.entries(V3_FOLDED)) {
+    const level = cards[from];
+    if (!(from in cards)) continue;
+    delete cards[from];
+    if (isLevel(level)) cards[to] = Math.max(isLevel(cards[to]) ? cards[to] : 0, energyToRegen(Math.trunc(level)));
+  }
+  return { ...old, version: 3, cards };
+}
 
 /**
  * Upgrades a save from version N to N + 1. Each step is pure and only reshapes: `build`
@@ -27,6 +57,7 @@ export const MIGRATIONS: Record<number, (old: unknown) => unknown> = {
     const settings = isDict(old.settings) ? { ...old.settings, reducedMotion: "auto" } : old.settings;
     return { ...old, version: 2, settings };
   },
+  2: v2ToV3,
 };
 
 function parseSettings(raw: unknown, t: Tracker): Settings {
@@ -156,6 +187,11 @@ function parseCards(raw: unknown, c: ContentIndex, t: Tracker): Record<string, n
   for (const [id, v] of Object.entries(dict(raw))) {
     const card = has(c.cards, id) ? c.cards[id] : undefined;
     if (!card) {
+      t.changed = true;
+      continue;
+    }
+    // level 0 (or below) means the card is not owned: drop it rather than hand out level 1
+    if (num(v) < 1) {
       t.changed = true;
       continue;
     }

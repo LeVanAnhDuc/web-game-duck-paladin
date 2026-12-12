@@ -13,6 +13,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 - Màn trùm cho biết trùm có thể rơi gì; thắng thì bảng kết quả hiện món rơi, cấp cường hóa và dấu "Mới!" nếu chưa có.
 - Địa hình Sông: lính đứng trên bè tre nổi trên nước; màn 1-6 đánh ở Sông.
 - Nền có hoạt ảnh theo từng địa hình, ở cả màn tiêu đề và Hub (mây trôi, cò bay, cây cỏ đung đưa); đứng yên khi bật giảm chuyển động.
+- Thẻ hồi nhanh năng lượng lính, năng lượng kỹ năng và rút ngắn thời gian chờ triệu lính, kỹ năng (một thẻ mỗi thanh); các thẻ này và thẻ vàng lên tới cấp 20 (lợi ích giảm sau cấp 10), và mọi thẻ hiện giá trị hiện tại → sau khi chọn.
 
 ## Chạy thử
 
@@ -101,7 +102,8 @@ Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo 
 ## Kiểm thử
 
 ```bash
-pnpm test        # Vitest: luật chơi, nội dung, UI model
+pnpm test        # Vitest: luật chơi, nội dung, UI model (+ khói cân bằng 40 seed)
+pnpm test:balance # cổng cân bằng 100 seed: bắt buộc khi sửa src/content, src/core/balance.ts, src/sim
 pnpm typecheck   # tsc --noEmit
 pnpm e2e         # Playwright smoke test
 ```

@@ -1,4 +1,4 @@
-import { BARRIER_OFFSET, BASE_HP, DIFFICULTY, ENERGY } from "../balance";
+import { BARRIER_OFFSET, BASE_HP, COOLDOWN_MIN_MUL, DIFFICULTY, ENERGY } from "../balance";
 import { createPool, type EnergyPool } from "../energy";
 import { createRng, type Rng } from "../rng";
 import { rollMissions } from "./missions";
@@ -122,7 +122,16 @@ export interface BattleState {
   hero: HeroState;
   bases: { player: BaseState; enemy: BaseState };
   energy: { unit: EnergyPool; skill: EnergyPool; enemy: EnergyPool };
-  cooldowns: { units: number[]; skills: Record<string, number> };
+  /**
+   * Remaining cooldown ms, and the full length each one started with (cards can shorten
+   * later cooldowns mid-battle; the HUD ring is measured against the length at start).
+   */
+  cooldowns: {
+    units: number[];
+    skills: Record<string, number>;
+    unitTotals: number[];
+    skillTotals: Record<string, number>;
+  };
   missions: MissionState[];
   events: BattleEvent[];
   /** time handed to `advance` that has not yet filled a whole tick */
@@ -200,6 +209,24 @@ export function skillRegenPerSec(mods: Modifier[]): number {
   return ENERGY.skillRegenPerSec * (1 + sumPct(mods, "skillEnergyRegen", economyMatch));
 }
 
+/**
+ * Cooldown multiplier from the economy modifiers of one stat: 1 + their summed (negative)
+ * pct, floored at COOLDOWN_MIN_MUL (ADR-0008).
+ */
+function cooldownMul(mods: Modifier[], stat: "unitCooldown" | "skillCooldown"): number {
+  return Math.max(COOLDOWN_MIN_MUL, 1 + sumPct(mods, stat, economyMatch));
+}
+
+/** The cooldown a summon of `def` starts under `mods`. */
+export function summonCooldownMs(def: UnitDef, mods: Modifier[]): number {
+  return def.cooldownMs * cooldownMul(mods, "unitCooldown");
+}
+
+/** The cooldown a cast of `def` starts under `mods`. */
+export function skillCooldownMs(def: SkillDef, mods: Modifier[]): number {
+  return def.cooldownMs * cooldownMul(mods, "skillCooldown");
+}
+
 /** Player base max hp after `baseHp` modifiers. */
 export function playerBaseMaxHp(mods: Modifier[]): number {
   return BASE_HP * (1 + sumPct(mods, "baseHp", baseMatch));
@@ -235,7 +262,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
         ENERGY.enemyRegenPerSec * DIFFICULTY[cfg.difficulty].enemyRegen,
       ),
     },
-    cooldowns: { units: cfg.roster.map(() => 0), skills: {} },
+    cooldowns: { units: cfg.roster.map(() => 0), skills: {}, unitTotals: cfg.roster.map(() => 0), skillTotals: {} },
     missions: rollMissions(rng, cfg.content, stage.missions),
     events: [],
     accMs: 0,

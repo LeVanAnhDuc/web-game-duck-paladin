@@ -1,5 +1,11 @@
 import type { SkillSlot } from "../../core/battle/skills";
-import type { BattleEvent, BattleState, MissionState } from "../../core/battle/state";
+import {
+  skillCooldownMs,
+  summonCooldownMs,
+  type BattleEvent,
+  type BattleState,
+  type MissionState,
+} from "../../core/battle/state";
 import { t, tf } from "../../i18n";
 import { heroTerrainBuffLabel } from "../terrainBuff";
 
@@ -83,7 +89,7 @@ export function hudModel(s: BattleState, ctx: HudContext = {}): HudModel {
       rosterIndex: i,
       unitId: entry.def.id,
       cost: entry.def.cost,
-      cooldown01: share(cooldowns.units[i] ?? 0, entry.def.cooldownMs),
+      cooldown01: share(cooldowns.units[i] ?? 0, cooldowns.unitTotals[i] || summonCooldownMs(entry.def, cfg.mods)),
       affordable: energy.unit.value >= entry.def.cost,
       star: entry.def.heroId !== undefined,
     };
@@ -101,7 +107,7 @@ export function hudModel(s: BattleState, ctx: HudContext = {}): HudModel {
       slot,
       skillId: def.id,
       cost: def.cost,
-      cooldown01: share(cooldowns.skills[def.id] ?? 0, def.cooldownMs),
+      cooldown01: share(cooldowns.skills[def.id] ?? 0, cooldowns.skillTotals[def.id] || skillCooldownMs(def, cfg.mods)),
       affordable: energy.skill.value >= def.cost,
       key,
     };

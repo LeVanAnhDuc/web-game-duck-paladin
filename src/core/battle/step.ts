@@ -6,7 +6,7 @@ import { tickAi } from "./enemyAi";
 import { advanceMissions, countKills, recordRoundEnd } from "./missions";
 import { moveHero, tickHero } from "./hero";
 import { castSkill } from "./skills";
-import { addCombatant, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
+import { addCombatant, summonCooldownMs, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
 
 function summon(s: BattleState, rosterIndex: number): void {
   const entry = s.cfg.roster[rosterIndex];
@@ -20,7 +20,9 @@ function summon(s: BattleState, rosterIndex: number): void {
     match: unitMatch(entry.def),
   });
   addCombatant(s, "player", entry.def, stats, s.bases.player.x);
-  s.cooldowns.units[rosterIndex] = entry.def.cooldownMs;
+  const cooldown = summonCooldownMs(entry.def, mods);
+  s.cooldowns.units[rosterIndex] = cooldown;
+  s.cooldowns.unitTotals[rosterIndex] = cooldown;
   advanceMissions(s, "summon");
 }
 

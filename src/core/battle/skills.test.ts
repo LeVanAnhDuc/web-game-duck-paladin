@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { TICK_MS } from "../balance";
+import { COOLDOWN_MIN_MUL, TICK_MS } from "../balance";
 import { testContent, makeConfig } from "../testFixtures";
 import type { SkillDef, SkillEffect, UnitDef } from "../types";
 import { spawnHero } from "./hero";
 import { castSkill, skillPower } from "./skills";
 import { step } from "./step";
-import { addCombatant, createBattle, type BattleState, type Combatant } from "./state";
+import {
+  addCombatant,
+  createBattle,
+  skillCooldownMs,
+  summonCooldownMs,
+  type BattleState,
+  type Combatant,
+} from "./state";
 
 const unit = (id: string): UnitDef => testContent.units[id] as UnitDef;
 
@@ -48,6 +55,31 @@ const allyAt = (s: BattleState, x: number): Combatant =>
   addCombatant(s, "player", unit("militia"), { ...unit("militia").stats }, x);
 
 const dmg = skill("boom", { kind: "damage", amount: 80, radius: 60, offset: 40 });
+
+describe("cooldown multipliers (ADR-0008)", () => {
+  const cd = (pct: number) => [{ target: "economy" as const, stat: "skillCooldown" as const, pct }];
+
+  it("skillCooldown modifiers shorten the cooldown a cast starts", () => {
+    const s = setup(dmg, 0, { mods: cd(-0.3) });
+    expect(castSkill(s, 0)).toBe(true);
+    expect(s.cooldowns.skills.boom).toBeCloseTo(3500);
+    expect(castSkill(s, "sig")).toBe(true);
+    expect(s.cooldowns.skills[makeConfig().skills.signature.id]).toBeCloseTo(8000 * 0.7);
+  });
+
+  it("cooldown multipliers never go below COOLDOWN_MIN_MUL", () => {
+    expect(skillCooldownMs(dmg, cd(-5))).toBeCloseTo(5000 * COOLDOWN_MIN_MUL);
+    expect(summonCooldownMs(unit("militia"), [{ target: "economy", stat: "unitCooldown", pct: -5 }])).toBeCloseTo(
+      unit("militia").cooldownMs * COOLDOWN_MIN_MUL,
+    );
+  });
+
+  it("only economy-targeted cooldown modifiers count, each on its own bar", () => {
+    expect(skillCooldownMs(dmg, [{ target: "hero", stat: "skillCooldown", pct: -0.5 }])).toBe(5000);
+    expect(skillCooldownMs(dmg, [{ target: "economy", stat: "unitCooldown", pct: -0.5 }])).toBe(5000);
+    expect(summonCooldownMs(unit("militia"), cd(-0.5))).toBe(unit("militia").cooldownMs);
+  });
+});
 
 describe("castSkill basics", () => {
   it("spends energy, sets the cooldown and emits skillCast", () => {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createBattle, type BattleState, type RosterEntry } from "../../core/battle/state";
 import { makeConfig, testContent } from "../../core/testFixtures";
 import type { UnitDef } from "../../core/types";
+import { applyCardMidBattle } from "../../core/cards";
+import { step } from "../../core/battle/step";
 import { hudModel } from "./hudModel";
 
 const fresh = (): BattleState => createBattle(makeConfig());
@@ -29,6 +31,35 @@ describe("hudModel — units", () => {
     const m = hudModel(s);
     expect(m.units[0]!.cooldown01).toBe(0);
     expect(m.units[1]!.cooldown01).toBeCloseTo(0.25);
+  });
+
+  it("measures the cooldown share against the shortened cooldown (cooldown cards)", () => {
+    const s = createBattle(
+      makeConfig({
+        mods: [
+          { target: "economy", stat: "unitCooldown", pct: -0.2 },
+          { target: "economy", stat: "skillCooldown", pct: -0.5 },
+        ],
+      }),
+    );
+    const def = s.cfg.roster[1]!.def;
+    s.cooldowns.units[1] = def.cooldownMs * 0.8;
+    s.cooldowns.skills.ironWhip = 2000; // of 8000 * 0.5
+    const m = hudModel(s);
+    expect(m.units[1]!.cooldown01).toBeCloseTo(1);
+    expect(m.skills.find((b) => b.slot === "sig")!.cooldown01).toBeCloseTo(0.5);
+  });
+
+  it("a cooldown card picked mid-cooldown does not jump or freeze the ring", () => {
+    const s = fresh();
+    s.ai.enabled = false;
+    s.energy.unit.value = s.energy.unit.max;
+    step(s, [{ type: "summon", rosterIndex: 1 }]);
+    const before = hudModel(s).units[1]!.cooldown01;
+    applyCardMidBattle(s, [{ target: "economy", stat: "unitCooldown", pct: -0.3 }], []);
+    expect(hudModel(s).units[1]!.cooldown01).toBeCloseTo(before);
+    step(s, []);
+    expect(hudModel(s).units[1]!.cooldown01).toBeLessThan(before);
   });
 
   it("stars the hero's own unit", () => {

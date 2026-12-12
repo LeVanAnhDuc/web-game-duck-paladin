@@ -7,12 +7,11 @@ import { t, tf } from "../i18n";
 import { GAME_H, GAME_W, prefersReducedMotion } from "../platform/device";
 import { clampText, compactLayout, keyBadge, NUMBER_CSS_MIN, textStyleFor } from "./hud/draw";
 import { iconTextureKey, portraitFrame } from "./hud/controlPanel";
-import { cardIcon, describeCard, type CardIcon } from "./cardText";
+import { CARD_GLYPHS, cardIcon, describeCard, type CardIcon } from "./cardText";
 
 const { color, css, stroke, radius } = TOKENS;
 
 export const glyphTextureKey = (id: string): string => `glyph:${id}`;
-const GLYPH_IDS = ["speed", "gold", "respawn", "star"] as const;
 
 /**
  * Queue every icon a card offer or a result panel can show: all skill and item icons
@@ -24,7 +23,7 @@ export function queueCardArt(scene: Phaser.Scene, content: ContentIndex): void {
     const key = iconTextureKey(id);
     if (!scene.textures.exists(key)) scene.load.svg(key, svgDataUrl(iconSvg(id)), size);
   }
-  for (const id of GLYPH_IDS) {
+  for (const id of CARD_GLYPHS) {
     const key = glyphTextureKey(id);
     if (!scene.textures.exists(key)) scene.load.svg(key, svgDataUrl(glyphSvg(id)), size);
   }
@@ -71,7 +70,7 @@ const ICON_BOX = 104;
  * The mid-battle card offer (spec 5.10, mockup hud-v3, MASTER §6 "Thẻ nâng cấp"): an ink
  * veil over the frozen battle, a title naming the mission, and up to three paper cards,
  * each with its icon, name, level pips (owned `nghe`, the coming level `son`), the step
- * "Cấp a → b/max", the gain per level and the max-level bonus. A card whose pick reaches
+ * "Cấp a → b/max", the card's total now → after the pick and the max-level bonus. A card whose pick reaches
  * the max level is drawn on `nghe`. The whole card is the button; 1 / 2 / 3 pick on desktop.
  */
 export class CardPick {
@@ -180,10 +179,12 @@ export class CardPick {
     c.add(lv);
     cy += lv.height + 4;
 
-    const per = s.add
-      .text(w / 2, cy, d.perLevel, { ...textStyleFor(s, "body", 17, css.ink, "700"), align: "center", wordWrap: { width: inner } })
+    // the card's total now → after this pick (cards-wave); the step size is implicit in it
+    // no-break spaces keep "+27% → +30%" on one line when the effect name wraps
+    const value = s.add
+      .text(w / 2, cy, d.value.replace(/ → /g, " → "), { ...textStyleFor(s, "body", 17, css.ink, "700"), align: "center", wordWrap: { width: inner } })
       .setOrigin(0.5, 0);
-    c.add(clampText(per, inner, compact ? 2 : 3));
+    c.add(clampText(value, inner, compact ? 2 : 3));
 
     // the max bonus sits above the choose strip, under a dashed rule
     const stripH = 44;

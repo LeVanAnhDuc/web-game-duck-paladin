@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-12 · đóng đợt animated-backgrounds
+> **Cập nhật:** 2026-12-12 · đóng đợt cards-wave
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -27,6 +27,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 **Đợt hoàn thiện chương 1 (`docs/specs/chapter-1-polish/plan.md`) đã xong** trên nhánh `feat/chapter-1-polish`: rig chạy từ bảng bộ phận (ADR-0006), hiệu ứng kỹ năng và đạn, lính ×1,6 và anh hùng ×2 tốc độ kèm cân bằng lại (`balance-sim.md` "Lần 3"), hiện buff địa hình, và lò rèn (FR-21) có e2e. Chưa có việc dang dở của đợt này.
 
 **Đợt 4 (`docs/specs/settings-drops-river/`) đã xong** trên nhánh `feat/settings-drops-river`: tab Cài đặt (FR-25, save lên v2), hiện đồ rơi của trùm (FR-22), địa hình Sông ở màn 1-6 (FR-26). Chưa push, chờ gộp cùng nhánh thẻ hồi năng lượng/hồi chiêu đang làm song song.
+**Đợt thẻ năng lượng và hồi chiêu (`docs/specs/cards-wave/`) đã xong** trên nhánh `feat/cards-energy-cooldown`, worktree `.worktrees/cards-wave`, chưa push, dựng trên `origin/main` sau đợt 5: FR-27…29, ADR-0008, save v3, bot mô phỏng chọn thẻ theo giá trị và cân bằng lại (`balance-sim.md` "Lần 4"). Chờ owner duyệt và mở PR.
 
 **Đợt 3a (`docs/specs/animated-backgrounds/`) đã xong** trên nhánh `feat/animated-backgrounds`: nền có hoạt ảnh theo địa hình, trời động ở tiêu đề và Hub (FR-30). Chưa push; chạy song song với nhánh thẻ, không chạm file thẻ.
 
@@ -57,3 +58,4 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Địa hình Sông (`src/content/chapter1/stages.ts`) | Chỉ một màn (1-6) ở Sông, và chưa anh hùng nào hợp Sông nên Sông chưa có buff | Giữ nguyên cân bằng chương 1 (đổi từ Làng, cũng không ai hợp); anh hùng hợp Sông thuộc chương 2+ | Khi làm chương có anh hùng thủy chiến: gán `affinity: "river"` và thêm màn Sông |
 | Bè tre (`src/art/terrain.ts`) | Trên màn hình chỉ thấy khoảng 36 px trên cùng của dải đất (phần dưới bị thanh điều khiển che), nên bè tre mỏng, nước dưới bè ít thấy | Đổi chiều cao dải đất là đụng bố cục trận của mọi địa hình | Khi có ảnh nền AI cho sông hoặc khi chỉnh lại bố cục HUD |
 | Vị trí khói bếp và mặt trời trên ảnh nền AI (`src/scenes/ambient/spec.ts` `smoke.art`, `artSun`) | Tọa độ mái nhà ở Làng và mặt trời ở Đồng bằng được đo bằng mắt trên ảnh chụp màn hình, ghi cứng theo pixel của ảnh 1536 × 768 | Ảnh nền không có siêu dữ liệu về vị trí; đo tay đủ cho 2 ảnh hiện có | Khi vẽ lại hoặc thêm ảnh nền AI: đo lại, hoặc thêm điểm neo vào manifest lúc `pnpm art:import` |
+| Save v3 (`src/core/save.ts`) | Thẻ năng lượng lính cấp 5 cũ gộp vào `card_unit_regen` cấp 10 mất thưởng `killEnergy` (nay ở cấp 20) | Game chưa phát hành; review chấp nhận (cards-wave design.md §5 ruling b) | Không cần trả trừ khi có save người chơi thật trước bản phát hành |

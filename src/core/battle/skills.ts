@@ -2,7 +2,7 @@ import { trySpend, addEnergy } from "../energy";
 import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
 import { dealDamage } from "./combat";
 import { advanceMissions } from "./missions";
-import { addCombatant, type BattleState } from "./state";
+import { addCombatant, skillCooldownMs, type BattleState } from "./state";
 
 export type SkillSlot = 0 | 1 | 2 | "sig";
 
@@ -81,7 +81,9 @@ export function castSkill(s: BattleState, slot: SkillSlot): boolean {
   const { def, plus } = entry;
   if ((s.cooldowns.skills[def.id] ?? 0) > 0) return false;
   if (!trySpend(s.energy.skill, def.cost)) return false;
-  s.cooldowns.skills[def.id] = def.cooldownMs;
+  const cooldown = skillCooldownMs(def, s.cfg.mods);
+  s.cooldowns.skills[def.id] = cooldown;
+  s.cooldowns.skillTotals[def.id] = cooldown;
 
   const power = skillPower(def, plus, s.cfg.mods);
   const repeats = s.cfg.specials.some((b) => b.kind === "repeatSkill" && b.skillId === def.id)

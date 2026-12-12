@@ -1,4 +1,5 @@
 import type { CardDef, ContentIndex, ModTarget, Modifier, SpecialBonus } from "../core/types";
+import { cardLevelPct } from "../core/cards";
 import { t, tf } from "../i18n";
 
 /** What a card pick shows, all text already in Vietnamese. */
@@ -14,11 +15,17 @@ export interface CardText {
   maxBonus: string;
   /** True when this pick lands on the max level (the max bonus switches on). */
   reachesMax: boolean;
+  /**
+   * The card's total now and after the pick, "Hồi năng lượng lính +27% → +30%"; at the max
+   * level "… +45% (tối đa)". The max bonus is not counted in it (it has its own line).
+   */
+  value: string;
 }
 
 /** "4", "2.5", "-10": a fraction as a percent number without float noise. */
 const pctNum = (pct: number): string => String(Math.round(pct * 1000) / 10);
 const signed = (pct: number): string => (pct < 0 ? pctNum(pct) : `+${pctNum(pct)}`);
+const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The thing a modifier acts on, as a noun phrase ("" for base / economy: the stat says it). */
 function targetName(target: ModTarget): string {
@@ -56,22 +63,48 @@ function specialText(b: SpecialBonus): string {
 export function describeCard(content: ContentIndex, cardId: string, level: number): CardText {
   const def: CardDef | undefined = content.cards[cardId];
   if (!def) {
-    return { name: t(cardId), from: level, to: level, maxLevel: level, perLevel: "", maxBonus: "", reachesMax: false };
+    return { name: t(cardId), from: level, to: level, maxLevel: level, perLevel: "", maxBonus: "", reachesMax: false, value: "" };
   }
-  const to = Math.min(level + 1, def.maxLevel);
+  const from = Math.min(Math.max(level, 0), def.maxLevel);
+  const to = Math.min(from + 1, def.maxLevel);
+  const effect = capitalize(effectName(def.perLevel));
+  const value =
+    from >= def.maxLevel
+      ? tf("ui.card.valueMax", { effect, value: signed(cardLevelPct(def, from)) })
+      : tf("ui.card.value", { effect, from: signed(cardLevelPct(def, from)), to: signed(cardLevelPct(def, to)) });
   return {
     name: t(cardId),
-    from: level,
+    from,
     to,
     maxLevel: def.maxLevel,
     perLevel: tf("ui.card.perLevel", { mod: modifierText(def.perLevel) }),
     maxBonus: "kind" in def.maxBonus ? specialText(def.maxBonus) : modifierText(def.maxBonus),
-    reachesMax: level < def.maxLevel && to === def.maxLevel,
+    reachesMax: from < def.maxLevel && to === def.maxLevel,
+    value,
   };
 }
 
-/** Code-drawn card icons for the cards no skill, item or unit art fits. */
-export type CardGlyph = "speed" | "gold" | "respawn" | "star";
+/** Code-drawn card icons for the cards no skill, item or unit art fits (art/icons GLYPHS). */
+export const CARD_GLYPHS = [
+  "speed",
+  "gold",
+  "respawn",
+  "star",
+  "unitRegen",
+  "skillRegen",
+  "unitCooldown",
+  "skillCooldown",
+] as const;
+export type CardGlyph = (typeof CARD_GLYPHS)[number];
+
+/**
+ * Cards whose stat an older card already pictures (the level-20 regen cards share their
+ * stat with the level-5 energy cards): their own glyph keeps the two apart on an offer.
+ */
+const CARD_GLYPH: Partial<Record<string, CardGlyph>> = {
+  card_unit_regen: "unitRegen",
+  card_skill_regen: "skillRegen",
+};
 
 export type CardIcon =
   | { kind: "icon"; id: string }
@@ -90,6 +123,8 @@ const STAT_GLYPH: Partial<Record<Modifier["stat"], CardGlyph>> = {
   speed: "speed",
   goldGain: "gold",
   respawnMs: "respawn",
+  unitCooldown: "unitCooldown",
+  skillCooldown: "skillCooldown",
 };
 
 /**
@@ -100,6 +135,8 @@ const STAT_GLYPH: Partial<Record<Modifier["stat"], CardGlyph>> = {
 export function cardIcon(content: ContentIndex, cardId: string, ownedUnits: readonly string[] = []): CardIcon {
   const def = content.cards[cardId];
   if (!def) return { kind: "glyph", id: "star" };
+  const own = CARD_GLYPH[cardId];
+  if (own) return { kind: "glyph", id: own };
   const { target, stat } = def.perLevel;
   if (typeof target === "object") {
     if ("skillId" in target) return { kind: "icon", id: target.skillId };

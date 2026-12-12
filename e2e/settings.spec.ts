@@ -53,7 +53,8 @@ test.describe("settings", () => {
     await press(page, "Bật");
     await waitText(page, "Đang giảm chuyển động, không theo cài đặt của máy");
     await expect.poll(async () => (await saved(page)).settings.reducedMotion).toBe("on");
-    expect((await saved(page)).version).toBe(2);
+    // v1 -> v2 (settings) -> v3 (cards-wave card levels)
+    expect((await saved(page)).version).toBe(3);
 
     await page.reload();
     await openSettings(page);

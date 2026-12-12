@@ -7,7 +7,7 @@ export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number }
 };
 
 export const STAGE_SCALING = {
-  hpAtkPerStage: 0.05,
+  hpAtkPerStage: 0.053,
   speedPerStage: 0.02,
   speedCap: 0.2,
   sizePerStage: 0.03,
@@ -37,6 +37,11 @@ export const LOSS_GOLD_PCT = 0.25;
  * card the player may get is maxed). The caller pays CARD_FALLBACK_GOLD × stage.index.
  */
 export const CARD_FALLBACK_GOLD = 50;
+/**
+ * Floor of the summon / skill cooldown multiplier (ADR-0008): however many cooldown
+ * modifiers stack, a cooldown never drops below this share of the def's `cooldownMs`.
+ */
+export const COOLDOWN_MIN_MUL = 0.5;
 export const RESPAWN_MS = 5000;
 export const ROUND_PAUSE_MS = 3000;
 export const TICK_MS = 1000 / 60;

@@ -20,7 +20,7 @@ describe("chapter 1 content: counts", () => {
     expect(commons).toHaveLength(6);
     expect(stars).toHaveLength(4);
     expect(content.stages).toHaveLength(10);
-    expect(Object.keys(content.cards)).toHaveLength(30);
+    expect(Object.keys(content.cards)).toHaveLength(32);
     expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6);
     expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2);
     expect(Object.keys(content.items)).toHaveLength(6);
@@ -130,10 +130,40 @@ describe("chapter 1 content: cards", () => {
   it("has bounded levels, a max bonus and ASCII snake_case ids", () => {
     for (const c of Object.values(content.cards)) {
       expect(c.id).toMatch(/^card_[a-z0-9_]+$/);
-      expect(c.maxLevel).toBeGreaterThanOrEqual(3);
-      expect(c.maxLevel).toBeLessThanOrEqual(5);
       expect(c.maxBonus).toBeDefined();
+      if (c.curve) continue;
+      expect(c.maxLevel, c.id).toBeGreaterThanOrEqual(3);
+      expect(c.maxLevel, c.id).toBeLessThanOrEqual(5);
     }
+  });
+
+  // docs/specs/cards-wave/design.md: the four cards-wave cards and card_gold go to 20 on the curve
+  const LONG = ["card_unit_regen", "card_skill_regen", "card_unit_cooldown", "card_skill_cooldown", "card_gold"];
+
+  it("only the cards-wave cards reach level 20, all on the knee-10 curve", () => {
+    const long = Object.values(content.cards).filter((c) => c.curve || c.maxLevel > 5);
+    expect(long.map((c) => c.id).sort()).toEqual([...LONG].sort());
+    for (const c of long) {
+      expect(c.maxLevel, c.id).toBe(20);
+      expect(c.curve?.kneeLevel, c.id).toBe(10);
+      // half the step after the knee: +3% / +1.5% (45% cap), cooldowns -2% / -1% (-30% cap)
+      expect(c.curve?.pctAfterKnee, c.id).toBeCloseTo(c.perLevel.pct / 2);
+      const cooldown = c.perLevel.stat === "unitCooldown" || c.perLevel.stat === "skillCooldown";
+      expect(c.perLevel.pct, c.id).toBeCloseTo(cooldown ? -0.02 : 0.03);
+    }
+  });
+
+  it("one card per bar and per cooldown; no max bonus moves a bar or a cooldown (45% / -30% caps)", () => {
+    const PACE = ["unitEnergyRegen", "skillEnergyRegen", "unitCooldown", "skillCooldown"];
+    for (const stat of PACE) {
+      expect(Object.values(content.cards).filter((c) => c.perLevel.stat === stat).map((c) => c.id), stat).toHaveLength(1);
+    }
+    for (const c of Object.values(content.cards)) {
+      if ("kind" in c.maxBonus) continue;
+      expect(PACE, c.id).not.toContain(c.maxBonus.stat);
+    }
+    expect(content.cards.card_unit_energy).toBeUndefined();
+    expect(content.cards.card_skill_energy).toBeUndefined();
   });
 
   it("gates signature-skill and star-unit cards on their hero", () => {
@@ -168,7 +198,9 @@ describe("chapter 1 content: modifiers the core reads", () => {
     const t = m.target;
     if (t === "units") return ENTITY_STATS.includes(m.stat);
     if (t === "hero") return [...ENTITY_STATS, "respawnMs"].includes(m.stat);
-    if (t === "economy") return ["unitEnergyRegen", "skillEnergyRegen", "goldGain"].includes(m.stat);
+    if (t === "economy") {
+      return ["unitEnergyRegen", "skillEnergyRegen", "goldGain", "unitCooldown", "skillCooldown"].includes(m.stat);
+    }
     if (t === "base") return m.stat === "baseHp";
     if ("skillId" in t) return m.stat === "power";
     return ENTITY_STATS.includes(m.stat); // { unitClass } | { unitId }

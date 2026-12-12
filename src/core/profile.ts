@@ -25,8 +25,11 @@ export interface HeroLoadout {
   skills: (string | null)[];
 }
 
+/** Save schema version; raise it together with a `MIGRATIONS` step in save.ts. */
+export const SAVE_VERSION = 3;
+
 export interface Profile {
-  version: 2;
+  version: typeof SAVE_VERSION;
   gold: number;
   heroes: Record<string, { level: number }>;
   units: Record<string, { level: number }>;
@@ -66,7 +69,7 @@ function grantHero(p: Profile, c: ContentIndex, heroId: string): void {
 
 export function newProfile(content: ContentIndex): Profile {
   const p: Profile = {
-    version: 2,
+    version: SAVE_VERSION,
     gold: 0,
     heroes: {},
     units: {},

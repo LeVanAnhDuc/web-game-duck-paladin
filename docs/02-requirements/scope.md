@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chỉ phạm vi chương 1
-> **Cập nhật:** 2026-12-12 · thêm FR-30 (animated-backgrounds)
+> **Cập nhật:** 2026-12-12 · thêm FR-27, FR-28, FR-29 (cards-wave)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -46,4 +46,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-24 | Hiện buff địa hình ở màn chuẩn bị, bản đồ, thanh trên của trận và Doanh trại | US-02 | xong |
 | FR-25 | Cài đặt: giảm chuyển động (Tự động/Bật/Tắt), ngôn ngữ, danh sách phím chỉ đọc, xóa dữ liệu hai bước (chưa có âm lượng: chưa có âm thanh) | US-01 | xong |
 | FR-26 | Địa hình Sông: nền nước, mặt đất bè tre; màn 1-6 ở Sông | US-02 | xong |
+| FR-27 | Thẻ hồi năng lượng lính nhanh, hồi năng lượng kỹ năng nhanh, giảm thời gian chờ triệu lính, giảm thời gian chờ kỹ năng (một thẻ mỗi thanh; thay hai thẻ năng lượng cấp 5 cũ) | US-02 | xong |
+| FR-28 | Thẻ cấp tối đa 20 với lợi ích giảm dần sau cấp 10 (4 thẻ FR-27 và thẻ vàng) | US-02 | xong |
+| FR-29 | Thẻ hiện giá trị hiện tại → sau khi chọn, và "tối đa" khi đã đạt cấp tối đa | US-02 | xong |
 | FR-30 | Nền có hoạt ảnh theo địa hình (mây, nắng, cò bay, cây cỏ đung đưa, khói/đèn lồng, lá rơi, sương, sóng nước) + trời động ở màn tiêu đề và Hub; đứng yên khi giảm chuyển động | US-02 | xong |
