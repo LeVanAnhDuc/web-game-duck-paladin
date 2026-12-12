@@ -1,7 +1,12 @@
 import { sumPct } from "./stats";
 import type { Rng } from "./rng";
 import { heroStats } from "./battle/hero";
-import { skillRegenPerSec, unitRegenPerSec, type BattleState } from "./battle/state";
+import {
+  playerBaseMaxHp,
+  skillRegenPerSec,
+  unitRegenPerSec,
+  type BattleState,
+} from "./battle/state";
 import type { Profile } from "./profile";
 import type { CardDef, ContentIndex, Modifier, SpecialBonus, UnitClass } from "./types";
 
@@ -88,9 +93,33 @@ export function rollCardOffer(
 }
 
 /**
- * Adds a mid-battle card's effects. Config arrays are replaced, never mutated. The live
- * hero is re-derived (hp keeps its ratio) and energy regen is recomputed; units already
- * on the field keep their stats, later summons use the new ones.
+ * What raising `cardId` from `fromLevel` to `fromLevel + 1` adds: one `perLevel` step, plus
+ * the max bonus when the new level reaches `maxLevel`. Empty for an unknown or maxed card.
+ * Summed over every step it equals `cardModifiers` at the final level, so this — not
+ * `cardModifiers` of the new level — is what to hand to `applyCardMidBattle`.
+ */
+export function cardLevelDelta(
+  c: ContentIndex,
+  cardId: string,
+  fromLevel: number,
+): { mods: Modifier[]; specials: SpecialBonus[] } {
+  const def = c.cards[cardId];
+  const mods: Modifier[] = [];
+  const specials: SpecialBonus[] = [];
+  if (!def || fromLevel < 0 || fromLevel >= def.maxLevel) return { mods, specials };
+  mods.push({ ...def.perLevel });
+  if (fromLevel + 1 >= def.maxLevel) {
+    if ("kind" in def.maxBonus) specials.push(def.maxBonus);
+    else mods.push({ ...def.maxBonus });
+  }
+  return { mods, specials };
+}
+
+/**
+ * Adds a mid-battle card's effects — pass the `cardLevelDelta`, not the full card. Config
+ * arrays are replaced, never mutated. The live hero and the player base max hp are
+ * re-derived (hp keeps its ratio) and energy regen is recomputed; units already on the
+ * field keep their stats, later summons use the new ones.
  */
 export function applyCardMidBattle(
   s: BattleState,
@@ -100,6 +129,10 @@ export function applyCardMidBattle(
   s.cfg = { ...s.cfg, mods: [...s.cfg.mods, ...mods], specials: [...s.cfg.specials, ...specials] };
   s.energy.unit.regenPerSec = unitRegenPerSec(s.cfg.mods);
   s.energy.skill.regenPerSec = skillRegenPerSec(s.cfg.mods);
+  const base = s.bases.player;
+  const baseRatio = base.maxHp > 0 ? base.hp / base.maxHp : 1;
+  base.maxHp = playerBaseMaxHp(s.cfg.mods);
+  base.hp = base.maxHp * baseRatio;
   const hero = s.units.find((u) => u.id === s.hero.combatantId);
   if (!hero) return;
   const ratio = hero.maxHp > 0 ? hero.hp / hero.maxHp : 1;

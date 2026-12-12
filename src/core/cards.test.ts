@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "./rng";
-import { applyCardMidBattle, cardModifiers, cardOwnership, rollCardOffer } from "./cards";
+import {
+  applyCardMidBattle,
+  cardLevelDelta,
+  cardModifiers,
+  cardOwnership,
+  rollCardOffer,
+} from "./cards";
 import { step } from "./battle/step";
 import { addCombatant, createBattle, type BattleState } from "./battle/state";
 import { buyGear, newProfile } from "./profile";
@@ -168,7 +174,69 @@ function bare(): BattleState {
   return s;
 }
 
+describe("cardLevelDelta", () => {
+  it("is one perLevel step below max", () => {
+    expect(cardLevelDelta(testContent, "drill", 2)).toEqual({
+      mods: [{ target: "units", stat: "atk", pct: 0.02 }],
+      specials: [],
+    });
+  });
+
+  it("adds the max bonus on the step that reaches maxLevel", () => {
+    expect(cardLevelDelta(testContent, "drill", 4).mods).toEqual([
+      { target: "units", stat: "atk", pct: 0.02 },
+      { target: "units", stat: "hp", pct: 0.05 },
+    ]);
+    expect(cardLevelDelta(testContent, "granary", 4).specials).toEqual([{ kind: "killEnergy", amount: 2 }]);
+  });
+
+  it("is empty for unknown or already-maxed cards", () => {
+    expect(cardLevelDelta(testContent, "nope", 0)).toEqual({ mods: [], specials: [] });
+    expect(cardLevelDelta(testContent, "drill", 5)).toEqual({ mods: [], specials: [] });
+  });
+
+  it("summed over levels equals cardModifiers at the final level", () => {
+    for (const id of ["drill", "granary", "mountainWard"]) {
+      const max = testContent.cards[id]!.maxLevel;
+      const deltas = Array.from({ length: max }, (_, l) => cardLevelDelta(testContent, id, l));
+      const full = cardModifiers(testContent, { [id]: max });
+      const pct = (ms: { stat: string; pct: number }[], stat: string) =>
+        ms.filter((m) => m.stat === stat).reduce((a, m) => a + m.pct, 0);
+      const mods = deltas.flatMap((d) => d.mods);
+      for (const stat of new Set(full.mods.map((m) => m.stat))) {
+        expect(pct(mods, stat), `${id}.${stat}`).toBeCloseTo(pct(full.mods, stat));
+      }
+      expect(deltas.flatMap((d) => d.specials)).toEqual(full.specials);
+    }
+  });
+});
+
 describe("applyCardMidBattle", () => {
+  const withCard = (level: number) =>
+    createBattle(makeConfig({ ...cardModifiers(testContent, { mountainWard: level }) }));
+
+  it("picking a card via cardLevelDelta matches a fresh battle at the new level (no double count)", () => {
+    const s = withCard(1);
+    const d = cardLevelDelta(testContent, "mountainWard", 1);
+    applyCardMidBattle(s, d.mods, d.specials);
+    const fresh = withCard(2);
+    const hero = s.units.find((u) => u.isHero)!;
+    const freshHero = fresh.units.find((u) => u.isHero)!;
+    expect(hero.maxHp).toBeCloseTo(freshHero.maxHp);
+    expect(hero.stats).toEqual(freshHero.stats);
+  });
+
+  it("a base-hp card raises the player base max hp mid-battle, keeping the ratio", () => {
+    const s = withCard(2);
+    s.bases.player.hp = s.bases.player.maxHp / 2;
+    const d = cardLevelDelta(testContent, "mountainWard", 2); // reaches max: +10% baseHp
+    applyCardMidBattle(s, d.mods, d.specials);
+    const fresh = withCard(3);
+    expect(s.bases.player.maxHp).toBeGreaterThan(withCard(2).bases.player.maxHp);
+    expect(s.bases.player.maxHp).toBeCloseTo(fresh.bases.player.maxHp);
+    expect(s.bases.player.hp / s.bases.player.maxHp).toBeCloseTo(0.5);
+  });
+
   it("later summons are stronger; units already out keep their stats", () => {
     const s = bare();
     s.energy.unit.value = s.energy.unit.max;

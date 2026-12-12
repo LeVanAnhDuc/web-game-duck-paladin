@@ -200,10 +200,15 @@ export function skillRegenPerSec(mods: Modifier[]): number {
   return ENERGY.skillRegenPerSec * (1 + sumPct(mods, "skillEnergyRegen", economyMatch));
 }
 
+/** Player base max hp after `baseHp` modifiers. */
+export function playerBaseMaxHp(mods: Modifier[]): number {
+  return BASE_HP * (1 + sumPct(mods, "baseHp", baseMatch));
+}
+
 export function createBattle(cfg: BattleConfig): BattleState {
   const rng = createRng(cfg.seed);
   const { stage, mods } = cfg;
-  const playerBaseHp = BASE_HP * (1 + sumPct(mods, "baseHp", baseMatch));
+  const playerBaseHp = playerBaseMaxHp(mods);
   const enemyBaseHp = BASE_HP * stageMultiplier(stage).hpAtk;
   const s: BattleState = {
     cfg,
