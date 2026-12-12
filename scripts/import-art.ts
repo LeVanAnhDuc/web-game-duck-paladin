@@ -22,7 +22,7 @@
  * "scale": { "head": 1.1 } resizes a part on the rig to match the full-body art.
  * An override naming a part the template does not have fails that id (warning, exit code 1);
  * its previously imported parts are kept.
- * ART_INCOMING comes from .env and defaults to ../../assets/incoming relative to this worktree.
+ * ART_INCOMING comes from .env and defaults to the committed assets/incoming of this checkout.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -65,7 +65,7 @@ function readEnvVar(name: string): string | undefined {
   return undefined;
 }
 
-const incoming = resolve(ROOT, readEnvVar("ART_INCOMING") ?? "../../assets/incoming");
+const incoming = resolve(ROOT, readEnvVar("ART_INCOMING") ?? "assets/incoming");
 if (!existsSync(incoming)) {
   console.error(`ART_INCOMING folder not found: ${incoming}`);
   process.exit(1);
