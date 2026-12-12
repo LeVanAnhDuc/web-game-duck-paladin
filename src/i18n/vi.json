@@ -79,5 +79,16 @@
   "c1s9": "Màn 1-9",
   "c1s10": "Màn 1-10",
   "game.title": "Duck Paladin",
-  "ui.rotate": "Xoay ngang để chơi"
+  "ui.rotate": "Xoay ngang để chơi",
+  "ui.launcher.stage": "Màn chơi",
+  "ui.launcher.hero": "Anh hùng",
+  "ui.launcher.difficulty": "Độ khó",
+  "ui.launcher.start": "Vào trận",
+  "ui.launcher.testProfile": "Hồ sơ thử nghiệm (đủ mạnh cho màn này)",
+  "ui.launcher.hint": "Phím: ← → đổi màn, Enter vào trận",
+  "ui.launcher.storageBlocked": "Trình duyệt chặn lưu trữ: tiến trình sẽ không được lưu.",
+  "ui.launcher.saveUnreadable": "Không đọc được bản lưu cũ. Bản gốc đã được sao lưu.",
+  "ui.difficulty.easy": "Dễ",
+  "ui.difficulty.normal": "Thường",
+  "ui.difficulty.hard": "Khó"
 }

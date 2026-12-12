@@ -1,0 +1,65 @@
+import { parseSave, serialize, type SaveStatus, type SaveStorage } from "../core/save";
+import type { Profile } from "../core/profile";
+import type { ContentIndex } from "../core/types";
+import { content } from "../content";
+
+export const SAVE_KEY = "duck-paladin.save";
+
+export interface LocalSaveStorage extends SaveStorage {
+  /** False once localStorage proved unusable (blocked, private mode, quota). */
+  available: boolean;
+}
+
+/** localStorage-backed save. Never throws: when storage is blocked, load gives null and save is a no-op. */
+export function localSaveStorage(key: string = SAVE_KEY): LocalSaveStorage {
+  const self: LocalSaveStorage = {
+    available: true,
+    load(): string | null {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        self.available = false;
+        return null;
+      }
+    },
+    save(data: string): void {
+      try {
+        window.localStorage.setItem(key, data);
+      } catch {
+        self.available = false;
+      }
+    },
+  };
+  try {
+    window.localStorage.getItem(key);
+  } catch {
+    self.available = false;
+  }
+  return self;
+}
+
+export interface LoadedProfile {
+  profile: Profile;
+  status: SaveStatus;
+}
+
+/**
+ * Reads the profile. For `corrupt` / `tooNew` the raw string is copied to `<key>.backup`
+ * before anything else can overwrite it.
+ */
+export function loadProfile(
+  c: ContentIndex = content,
+  storage: SaveStorage = localSaveStorage(),
+  backup: SaveStorage = localSaveStorage(`${SAVE_KEY}.backup`),
+): LoadedProfile {
+  const raw = storage.load();
+  const result = parseSave(raw, c);
+  if ((result.status === "corrupt" || result.status === "tooNew") && raw !== null) {
+    backup.save(raw);
+  }
+  return result;
+}
+
+export function saveProfile(p: Profile, storage: SaveStorage = localSaveStorage()): void {
+  storage.save(serialize(p));
+}
