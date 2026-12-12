@@ -40,7 +40,7 @@ export const SKILL_SLOTS = 3;
 export const LOSS_GOLD_PCT = 0.25;
 /**
  * Gold per stage index paid instead of a card when `rollCardOffer` returns [] (every
- * card the player may get is maxed). The caller pays CARD_FALLBACK_GOLD × stage.index.
+ * card the player may get is maxed). The caller pays CARD_FALLBACK_GOLD × the stage's campaign position (core/campaign stageOrder).
  */
 export const CARD_FALLBACK_GOLD = 50;
 /**

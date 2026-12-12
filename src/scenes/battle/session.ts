@@ -1,4 +1,5 @@
 import { CARD_FALLBACK_GOLD } from "../../core/balance";
+import { stageOrder } from "../../core/campaign";
 import { buildBattleConfig, goldGainPct } from "../../core/battle/config";
 import { createBattle, type BattleEvent, type BattleState, type Command } from "../../core/battle/state";
 import { applyCardMidBattle, cardLevelDelta, cardOwnership, rollCardOffer } from "../../core/cards";
@@ -84,7 +85,8 @@ export function createSession(opts: SessionOptions): BattleSession {
         loop.pause("card");
         return;
       }
-      const gold = CARD_FALLBACK_GOLD * stage.index;
+      // by campaign position (invariant #11): 2-1 pays more than 1-10, not like 1-1
+      const gold = CARD_FALLBACK_GOLD * Math.max(1, stageOrder(content, stage.id));
       profile = { ...structuredClone(profile), gold: profile.gold + gold };
       fallbackGold += gold;
       save(profile);
