@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chương 1 và chương 2
-> **Cập nhật:** 2026-12-13 · thêm FR-44…FR-48 (unit-roles), bỏ FR-33
+> **Cập nhật:** 2026-12-13 · thêm FR-44…FR-48 (unit-roles), bỏ FR-33; thêm FR-55 (ui-restyle)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -64,3 +64,4 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-46 | Màn chuẩn bị có bước "Quân địch": các loại quân của màn với chân dung, tên, cấp (màu bậc), vai và tầm, tỷ lệ ra quân, kỹ năng; rê/giữ để xem bảng thông tin | US-02 | xong |
 | FR-47 | Doanh trại và bảng thông tin lính hiện kỹ năng cấp, cấp mở và số hiện tại; dấu kỹ năng trên ô khi đã mở | US-03 | xong |
 | FR-48 | Cấp quái từng màn thay hệ số màn/chương (ADR-0012); Dễ −2 cấp, Khó +2 cấp; quái từ cấp 8 có kỹ năng theo vai | US-02 | xong |
+| FR-55 | Giao diện vẽ bằng bộ ảnh Đông Hồ (khung bảng, nút thường/nhấn/tắt, tab, ô đồ thường/đang chọn, dải tiêu đề, huy hiệu, thanh, nút tròn) và ảnh sân đình làm nền Hub; thiếu ảnh thì vẽ code như cũ | US-01 | xong |

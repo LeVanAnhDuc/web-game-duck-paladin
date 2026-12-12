@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-13 · đợt vai trò lính, kỹ năng cấp, cấp quái
+> **Cập nhật:** 2026-12-13 · đợt vai trò lính, kỹ năng cấp, cấp quái; đổi giao diện theo bộ ảnh (ui-restyle)
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -36,6 +36,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 **Vai trò lính, kỹ năng theo cấp, cấp quái (`docs/specs/unit-roles/`) đã xong** trên nhánh `feat/unit-roles-levels`, worktree `.worktrees/unit-roles`, chưa push: FR-44…FR-48, ADR-0012 (thay phần hệ số của ADR-0009), cân bằng lại cả hai chương trên seed 1…200 (`balance-sim.md` lần 5). Chờ owner chơi thử.
 
 **Mẫu rig `rider` đã xong** trên nhánh `feat/rider-rig` (worktree `.worktrees/rider-rig`), chưa push: `haibatrung`, `batrieu`, `han_ky` có rig người cưỡi (ADR-0013); `voi_me_linh` hết bị cắt hỏng (thiếu trong danh sách mẫu nên bị cắt như humanoid) và đã nhập lại. Đã rebase lên `main` sau PR #10.
+**Đổi giao diện theo bộ ảnh (`docs/specs/ui-restyle/`) đã xong** trên nhánh `feat/ui-restyle-art`, worktree `.worktrees/ui-restyle`: FR-55, ADR-0014. Chưa push; rebase sau khi nhánh `feat/unit-roles-levels` gộp (panel mới của nhánh đó dùng widget chung nên tự có ảnh — cần nhìn lại bước "Quân địch" sau rebase).
 
 **Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 
@@ -72,3 +73,6 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | `pnpm art:import` trên Windows | Checkout với core.autocrlf đổi SVG/JSON trong `assets/incoming` sang CRLF, nên chạy import sinh lại toàn bộ `public/art` khác dòng | Chỉ là nhiễu khác dòng, ảnh không đổi | Trước lần import tiếp theo: thêm `.gitattributes` (`*.svg`/`*.json` eol=lf) và chuẩn hoá một lần |
 | Bộ quái (`src/content/chapter*/stages.ts` `EXTRA`) | Dò bằng công cụ ngoài repo trên seed 1…200; vài ô vẫn sát mép (2-4 Dễ 85, 1-10 Khó 47) | Kết quả nhạy với chuỗi ngẫu nhiên (hai bộ quái cùng tỷ lệ lệch tới 14 điểm Thường) | Khi chơi thử cho số thật, hoặc khi làm chương 3 |
 | Kỵ binh giữ tầm 35/40 (`ngua_sat`, `voi_chin_nga`, `voi_me_linh`) | Brief ghi cận chiến 30, kỵ binh để tầm cũ vì thân ngựa/voi dài | Đổi tầm kỵ binh là dò lại cả hai chương | Khi owner muốn kỵ binh đúng 30 |
+| `underlay` (`src/ui/uiArt.ts`) | Ảnh khung/ô buộc vào Graphics bằng cách vá `addedToScene`/`clear` của từng đối tượng; ẩn hay đổi alpha riêng Graphics thì ảnh dưới không theo | Giữ nguyên chữ ký mọi hàm vẽ tấm, nên panel cũ và panel của nhánh song song tự có ảnh (ADR-0014) | Khi một panel cần tween/ẩn riêng một tấm: chuyển sang lớp widget đối tượng |
+| Hoa văn góc khung bảng (`PANEL_SCALE` 0,32) | Hoa văn có thể nằm dưới chữ sát góc trên-trái (nhãn "Kho đồ" ở Lò rèn) | Đổi lề mọi panel là đụng bố cục đã duyệt; hoa văn nhỏ, chữ vẫn đọc được | Khi owner thấy vướng: tăng lề trong panel hoặc giảm `PANEL_SCALE` |
+| Hub tải thêm ~615 KB (`ui.png` 279 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |

@@ -17,6 +17,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 - Rê chuột (máy tính) hoặc giữ ~0,4 giây (điện thoại) lên kỹ năng, vật phẩm ở Hub và nút kỹ năng trong trận để xem bảng thông tin: tên, +N, loại, hiệu ứng ở cấp hiện tại và cấp sau, năng lượng và hồi chiêu.
 - Ô đồ và ô nhân vật đổi màu theo bậc: đồ +3/+6/+9 xanh lá, xanh dương, hồng sen viền vàng; nhân vật cấp 6/11/16/20 xanh lá, xanh dương, hồng sen, vàng. Doanh trại lọc Tất cả / Anh hùng / Lính.
 - Danh sách dài trong Hub (kho Lò rèn, Doanh trại, Cửa hàng, đồ ở màn Chuẩn bị) cuộn dọc bằng bánh xe chuột hoặc vuốt (có trượt quán tính, tắt khi giảm chuyển động) thay cho lật trang; vị trí cuộn giữ nguyên sau khi mua, rèn, nâng cấp.
+- Giao diện vẽ theo bộ ảnh Đông Hồ: khung bảng son viền vàng, nút có trạng thái nhấn, tab, ô đồ (ô đang chọn có viền hoa văn vàng, vẫn giữ màu bậc), dải tiêu đề, huy hiệu +N, thanh máu/năng lượng có khung; Hub đặt trên ảnh sân đình. Thiếu ảnh thì giao diện vẽ bằng code như cũ.
 - Chương 2 · Hai Bà Trưng: 10 màn đánh quân Hán (trùm Thái thú), mở khi thắng màn 1-10; Hai Bà Trưng được tặng khi mở chương, Bà Triệu mua ở Cửa hàng, mỗi người 2 lính ★ và một kỹ năng ★ mới; bản đồ có tab chương.
 - Lính đánh đúng tầm của mình: cận chiến 30, giáo 70, cung 220; thầy lang và trống đồng đứng sau tiền tuyến (hồi máu người yếu nhất, hào quang tăng công và giảm sát thương theo cấp), khiên mây không đánh mà giơ khiên khi địch tới.
 - Mỗi lính có kỹ năng mở ở cấp 8 và mạnh hơn ở cấp 15 (Khiên chông, Đâm xuyên, Tên chùm, Thuốc quý, Húc văng…), có hiệu ứng riêng trong trận; Doanh trại và bảng thông tin hiện kỹ năng, cấp mở và số hiện tại.
@@ -108,6 +109,10 @@ Tay chân vẽ thẳng đứng, đầu khớp ở trên; ô `accessory` có th�
 Tên bộ phận lạ hoặc hai bộ phận dồn vào một ô sẽ bị báo lỗi lúc nhập. Xem nhanh rig đang chạy ở chế độ dev: `/?riglab` (thêm `&ids=a,b&clip=walk&t=0.25&zoom=2` để xem gần một vài id, đứng yên ở một khung).
 
 Id phải được khai mẫu ở `templates.ts` (danh sách thú/xe/người cưỡi, hoặc danh sách `HUMANOID`) trước khi nhập: id chưa khai thì `pnpm art:import` từ chối bảng và báo lỗi, không tự cắt như `humanoid` (bảng voi `voi_me_linh` từng bị cắt hỏng vì thế). Màu thú trên bảng lệch với hình toàn thân thì nhuộm bằng `mountTint` trong `config.ts` (voi hai bà đang nhuộm ấm).
+
+### Bộ ảnh giao diện
+
+`assets/incoming/ui/ui_kit.png` (lưới 4×3 trên nền trắng, theo hàng: nút thường · nút nhấn · nút tắt · nút tròn / tab chọn · tab không chọn · ô đồ · ô đang chọn / dải tiêu đề · huy hiệu · khung thanh · ruột thanh), `panel_frame.png` (khung bảng vuông) và `hub_bg.png` (nền Hub 16:9). `pnpm art:import` cắt, đo inset 9-slice và đóng gói vào `public/art/ui/` (`ui.png` + `ui.json`, nền Hub thành `hub_bg.jpg`). Thêm `?ui=code` vào URL để xem giao diện vẽ bằng code.
 
 ## Kiểm thử
 

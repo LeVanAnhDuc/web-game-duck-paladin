@@ -6,10 +6,49 @@ import type { GearInfo } from "../gearInfo";
 import { armedTap } from "../launcher";
 import { bindInfo } from "../popover";
 import { tierStyle, type Tier } from "../tiers";
+import { uiArtOn, uiPart, uiSlice, underlay } from "../uiArt";
+import { SLOT_SELECTED_SCALE, slotLook } from "../uiArtModel";
 
 const { color, css, stroke, radius } = TOKENS;
 
-/** An inked cell with a solid drop shadow and an optional son selection ring. */
+/** Px from a slot's edge to its flat inside, when it is drawn with the painted slot. */
+function artSlot(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, fill: number, ring: number | null, glow: number | null): number | null {
+  const s = g.scene;
+  if (!uiArtOn(s)) return null;
+  const look = slotLook(ring, glow);
+  const sel = uiPart("slotSelected");
+  const plain = uiPart("slot");
+  if (!plain) return null;
+  let frame: Phaser.GameObjects.NineSlice | null;
+  if (look.part === "slotSelected" && sel) {
+    // the selected slot's frame is inset in its image by the glow: line the frame up with the cell
+    const m = (sel.inner.l - plain.inner.l) * SLOT_SELECTED_SCALE;
+    frame = uiSlice(s, "slotSelected", x - m, y - m, w + 2 * m, h + 2 * m, SLOT_SELECTED_SCALE);
+  } else {
+    frame = uiSlice(s, "slot", x, y, w, h);
+  }
+  if (!frame) return null;
+  underlay(g, [frame]);
+  const k = look.part === "slotSelected" ? SLOT_SELECTED_SCALE : frame.scaleX;
+  const inset = Math.max(3, Math.round(plain.inner.l * k));
+  // the slot's own paper is repainted in the cell's colour (tier tint, ★ nghe, empty paper-dot)
+  g.fillStyle(fill, 1);
+  g.fillRoundedRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset, 3);
+  if (look.ring !== null) {
+    // selection hugs the frame; a tier glow is a wider solid ring outside it (MASTER §2b)
+    const chosen = look.ring === ring;
+    const width = chosen ? 3 : 4;
+    const off = chosen ? 1.5 : 3;
+    g.lineStyle(width, look.ring, 1);
+    g.strokeRoundedRect(x - off, y - off, w + 2 * off, h + 2 * off, radius.cell + off);
+  }
+  return inset;
+}
+
+/**
+ * An inked cell with a solid drop shadow and an optional son selection ring; the painted item
+ * slot (FR-55) when the UI art is loaded, its inside in the cell's `fill`.
+ */
 export function cellPlate(
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -19,6 +58,7 @@ export function cellPlate(
   fill: number,
   ring: number | null,
 ): void {
+  if (artSlot(g, x, y, w, h, fill, ring, null) !== null) return;
   if (ring !== null) {
     g.fillStyle(ring, 1);
     g.fillRoundedRect(x - 5, y - 5, w + 10, h + 10, radius.cell + 3);
@@ -47,6 +87,15 @@ export function tierPlate(
   ring: number | null,
 ): void {
   const st = tierStyle(tier, kind);
+  const inset = artSlot(g, x, y, w, h, st.fill, ring, st.glow);
+  if (inset !== null) {
+    // the tier's inner edge, just inside the painted frame
+    if (tier !== "plain") {
+      g.lineStyle(stroke.small, st.border, 1);
+      g.strokeRoundedRect(x + inset + 2, y + inset + 2, w - 2 * inset - 4, h - 2 * inset - 4, 3);
+    }
+    return;
+  }
   if (ring === null && st.glow !== null) {
     g.fillStyle(st.glow, 1);
     g.fillRoundedRect(x - 4, y - 4, w + 8, h + 11, radius.cell + 3);
@@ -61,6 +110,21 @@ export function tierPlate(
 /** "+N" on an ink tag at a cell's top-left (nothing at +0). */
 export function plusBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: number, y: number, plus: number, size = 15): void {
   if (plus <= 0) return;
+  const badge = uiPart("badge");
+  if (badge && uiArtOn(s)) {
+    // the painted gold badge (FR-55), ink numerals (≥ 7:1 on nghệ)
+    const txt = s.add.text(0, 0, `+${plus}`, textStyleFor(s, "display", size, css.ink, undefined, NUMBER_CSS_MIN)).setOrigin(0.5);
+    const h = Math.round(txt.height * 0.9) + 4;
+    const k = h / badge.h;
+    const w = Math.max(h * 1.4, txt.width + 2 * badge.inner.l * k);
+    const plate = uiSlice(s, "badge", x - 3, y - 2, w, h);
+    if (plate) {
+      txt.setPosition(x - 3 + w / 2, y - 2 + h / 2);
+      layer.add([plate, txt]);
+      return;
+    }
+    txt.destroy();
+  }
   layer.add(s.add.text(x, y, `+${plus}`, { ...textStyleFor(s, "display", size, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
 }
 

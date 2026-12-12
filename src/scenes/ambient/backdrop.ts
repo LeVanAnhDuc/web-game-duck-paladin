@@ -15,6 +15,11 @@ export interface BackdropOpts {
   sunY?: number;
   /** Hills opacity (default 1): fainter where text sits over them. */
   hillsAlpha?: number;
+  /**
+   * A loaded painting to show instead of the code sky (FR-55: the Hub courtyard). It has its
+   * own sky and hills, so the sun and hills go; the clouds and crane flights stay over it.
+   */
+  painting?: string;
 }
 
 /**
@@ -26,13 +31,20 @@ export function buildBackdrop(scene: Phaser.Scene, reduced: boolean, o: Backdrop
   ensureAmbientTextures(scene);
   ensureHillsTexture(scene, GAME_W);
   const amb = new Ambient(scene, reduced);
-  scene.add
-    .image(0, GAME_H, AMB.hills)
-    .setOrigin(0, 1)
-    .setDepth(DEPTH)
-    .setScrollFactor(0)
-    .setAlpha(o.hillsAlpha ?? 1);
-  amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
+  if (o.painting) {
+    // cover the canvas, cropping the painting's overflow evenly (it is 16:9 like the game)
+    const img = scene.add.image(GAME_W / 2, GAME_H / 2, o.painting).setDepth(DEPTH).setScrollFactor(0);
+    img.setScale(Math.max(GAME_W / img.width, GAME_H / img.height));
+  } else {
+    scene.add
+      .image(0, GAME_H, AMB.hills)
+      .setOrigin(0, 1)
+      .setDepth(DEPTH)
+      .setScrollFactor(0)
+      .setAlpha(o.hillsAlpha ?? 1);
+    amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
+  }
+  // over a painting the drifting clouds stay too, toned down by the see-through panel above them
   o.clouds.forEach(([top, bottom, n], i) => {
     amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 });
   });

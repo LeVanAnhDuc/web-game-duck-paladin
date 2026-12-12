@@ -109,6 +109,34 @@ Cả hai họ đều có bộ dấu tiếng Việt đầy đủ (đã kiểm sub
 | Danh sách cuộn | khung có lề 8 px quanh ô (chỗ cho vòng chọn và vầng); thanh cuộn 6 px sát mép phải, thumb `scrollThumb` (= `go` `#7A3A22`) trên rãnh `scrollTrack` (= `paper-dot` `#D9BF8C`, 80%), bo tròn, **chỉ hiện khi tràn**; kéo quá 8 px CSS là cuộn, không phải chạm; giảm chuyển động thì không trượt quán tính (ADR-0011) |
 | Nút phân đoạn (lọc) | các nút `drawButton` cạnh nhau cách 6 px, đang chọn nền `son` chữ `paper`; mỗi đoạn ≥ 44 px CSS |
 
+## 6b. Widget vẽ bằng ảnh (FR-55, ADR-0014)
+
+Bộ ảnh Đông Hồ trong `assets/incoming/ui/` được `pnpm art:import` cắt thành atlas
+`public/art/ui/ui.png` + `UI_ART`. Có ảnh thì widget dùng chung vẽ bằng 9-slice; không có (hoặc
+Canvas, hoặc `?ui=code`) thì vẽ code theo mục 4–6 như cũ. **Màu token vẫn là nguồn sự thật:** nền bậc,
+viền trong bậc, vầng, vòng chọn và mọi chữ vẽ bằng token lên trên ảnh.
+
+| Phần | Dùng cho | Tỷ lệ vẽ | Inset 9-slice (px ảnh, T·P·T·D) | Hộp trong (T·P·T·D) |
+| --- | --- | --- | --- | --- |
+| `panel` | `paperPlate` ≥ 200 px, khung màn tiêu đề, bản đồ (giấy 82%) | 0,32 (hoa văn góc ~50 px, viền son ~10 px) | 156 · 156 · 160 · 160 | 30 · 30 · 29 · 28 |
+| `button` / `buttonPressed` | nút chính (chữ `paper`, Baloo 800 cỡ lớn) | theo chiều cao nút | 54 · 54 · 44 · 43 / 34 · 34 · 41 · 41 | 13 · 13 · 17 · 14 |
+| `buttonDisabled` | nút phụ (tô `da`, nhấn tô `da-lo`, chữ `ink`); nút tắt (không tô, mờ 60%) | theo chiều cao | 55 · 54 · 44 · 43 | 13 · 12 · 12 · 13 |
+| `tabActive` / `tabInactive` | thanh tab Hub (`kind: "tab"`) | theo chiều cao | 61 · 61 · 40 · 39 / 33 · 33 · 34 · 7 | 24 · 23 · 13 · 5 / 12 · 11 · 13 · 5 |
+| `slot` | `cellPlate` / `tierPlate` | 0,45 (khung ~8 px) | 30 · 31 · 31 · 31 | 17 · 17 · 17 · 17 |
+| `slotSelected` | ô có vòng chọn `son` (+ vòng `son` 3 px sát khung) | 0,33 (vầng vàng ra ngoài ~8 px = `LIST_PAD`) | 75 · 74 · 74 · 80 | 41 · 40 · 40 · 40 |
+| `ribbon` | tiêu đề bảng (`drawPanelTitle`), khẩu hiệu màn tiêu đề; chữ `da` ≥ 4:1 | theo chiều cao (1,25 × chữ) | 57 · 57 · 38 · 37 | 33 · 33 · 11 · 27 |
+| `badge` | `plusBadge` (+N), số `ink` ≈ 7,7:1 trên nghệ | theo chiều cao | 34 · 35 · 35 · 35 | 27 · 27 · 12 · 12 |
+| `barFrame` + `barFill` | `Bar`; ruột xám `setTint` màu phe; khung vượt hộp thanh 3 px | theo chiều cao | 27 · 26 · 26 · 25 / 20 · 62 · 19 · 19 | 13 · 12 · 13 · 12 |
+| `roundButton` | nút tạm dừng trong trận | theo đường kính | — | — |
+
+- Inset đo tự động lúc nhập (`measureInsets`: cột/hàng đầu tiên khác cột/hàng giữa quá ngưỡng 100),
+  bảng trên là số của lần nhập 2026-12-13; nguồn thật là `UI_ART`. Ô quá nhỏ cho hai góc thì tỷ lệ tự
+  giảm (`sliceFit`), góc không bao giờ chồng nhau.
+- Ô bậc: ảnh khung son + nền token bậc trong hộp trong + viền trong 2 px bậc; vầng hồng sen / vàng là
+  vòng đặc 4 px ngoài khung (mục 2b không đổi).
+- Hub: ảnh sân đình `hub_bg.jpg` thay trời code; bỏ mặt trời và đồi, mây và cò (FR-30) vẫn trôi dưới giấy bản đồ (mờ), đứng yên khi giảm chuyển động.
+- Không dùng ảnh cho: ô lính / nút kỹ năng / thẻ trong trận, bảng thông tin, chip nhỏ của HUD.
+
 ## 7. Chuyển động
 
 - Nhân vật: rig bộ phận + tween (đứng thở 1,2 s, đi, đánh, trúng đòn chớp trắng 80 ms, ngã). 60 fps.

@@ -4,6 +4,7 @@ import { GAME_W } from "../../platform/device";
 import { t } from "../../i18n";
 import { Bar, fontPx, keyBadge, NUMBER_CSS_MIN, paperPlate, textStyle, textStyleFor } from "./draw";
 import type { HudModel } from "./hudModel";
+import { roundPlate } from "../uiArt";
 
 const { color, css, stroke } = TOKENS;
 
@@ -63,14 +64,17 @@ export class TopBar {
     const px = MARGIN + p / 2;
     const py = FRAME_Y + p / 2;
     const g = s.add.graphics();
-    g.fillStyle(color.ink, 1);
-    g.fillRoundedRect(-p / 2, -p / 2 + 3, p, p, 14);
-    g.fillStyle(color.son, 1);
-    g.fillRoundedRect(-p / 2, -p / 2, p, p, 14);
-    g.fillStyle(color.sonHi, 1);
-    g.fillRoundedRect(-p / 2, -p / 2, p, p * 0.5, { tl: 14, tr: 14, bl: 0, br: 0 });
-    g.lineStyle(stroke.main, color.ink, 1);
-    g.strokeRoundedRect(-p / 2, -p / 2, p, p, 14);
+    // the painted round button (FR-55), else a son tile; the paper bars go on top either way
+    if (!roundPlate(g, 0, 0, p)) {
+      g.fillStyle(color.ink, 1);
+      g.fillRoundedRect(-p / 2, -p / 2 + 3, p, p, 14);
+      g.fillStyle(color.son, 1);
+      g.fillRoundedRect(-p / 2, -p / 2, p, p, 14);
+      g.fillStyle(color.sonHi, 1);
+      g.fillRoundedRect(-p / 2, -p / 2, p, p * 0.5, { tl: 14, tr: 14, bl: 0, br: 0 });
+      g.lineStyle(stroke.main, color.ink, 1);
+      g.strokeRoundedRect(-p / 2, -p / 2, p, p, 14);
+    }
     const bw = Math.max(6, p * 0.12);
     const bh = p * 0.42;
     g.fillStyle(color.paper, 1);
