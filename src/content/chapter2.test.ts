@@ -4,7 +4,7 @@ import { content } from "./index";
 import { ART_MANIFEST, RIG_MANIFEST } from "../art/manifest";
 import { artRequestFor } from "../art/loadArt";
 import { hasIcon } from "../art/icons";
-import { heroChapter } from "../core/campaign";
+import { campaignStages, heroChapter } from "../core/campaign";
 
 const table = vi as Record<string, string>;
 const ch2Stages = content.stages.filter((s) => s.chapter === 2);
@@ -47,6 +47,11 @@ describe("chapter 2 content (chapters-2-5 design §2)", () => {
     for (const s of content.stages.filter((st) => st.chapter === 1)) {
       expect(s.enemyPool.some((id) => id.startsWith("han_")), s.id).toBe(false);
     }
+  });
+
+  it("gives every stage an enemy level that rises across the campaign (next wave's data)", () => {
+    const levels = campaignStages(content).map((s) => s.enemyLevel);
+    expect(levels).toEqual(Array.from({ length: levels.length }, (_, i) => i + 1));
   });
 
   it("pays more than chapter 1 and keeps rising", () => {

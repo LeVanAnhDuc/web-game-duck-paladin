@@ -76,3 +76,29 @@ export function describeStageBalance(ref: number | string): void {
     });
   });
 }
+
+/** Seeds of the hero floor tests (gate only). */
+export const FLOOR_SEEDS = 40;
+
+/**
+ * A playability floor for a hero the main bands do not field: the bot plays `heroId` from
+ * its chapter on (the expected profile levels that hero, its ★ units and its cards
+ * instead), and must win at least `minNormal` at Normal. Runs under `pnpm test:balance`
+ * only. Hai Ba Trung's floor (chapter-2 design §3): a gift the player cannot win with is
+ * no gift.
+ */
+export function describeHeroFloor(stageId: string, heroId: string, minNormal: number): void {
+  const order = stageOrder(content, stageId);
+  const stage = stageAt(content, order) as StageDef;
+  const byChapter = { [stage.chapter]: heroId };
+  describe.runIf(BALANCE_GATE)(`${heroId} on ${stage.id}`, () => {
+    it(`wins at least ${Math.round(minNormal * 100)}% at normal over ${FLOOR_SEEDS} seeds`, { timeout: TIMEOUT_MS }, () => {
+      let won = 0;
+      for (let seed = 1; seed <= FLOOR_SEEDS; seed++) {
+        const p = expectedProfileAt(content, order, undefined, seed, byChapter);
+        if (simulateStage(buildBattleConfig(p, content, stage, "normal", heroId, seed)) === "won") won++;
+      }
+      expect(won / FLOOR_SEEDS, `${heroId} ${stage.id} normal win rate`).toBeGreaterThanOrEqual(minNormal);
+    });
+  });
+}

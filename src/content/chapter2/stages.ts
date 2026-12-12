@@ -72,6 +72,8 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     ...(isBoss ? { bossId: "han_thaithu" } : {}),
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
+    // continues chapter 1's 1..10 (StageDef.enemyLevel, not read yet)
+    enemyLevel: 10 + index,
     ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

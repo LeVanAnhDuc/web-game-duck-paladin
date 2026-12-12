@@ -7,7 +7,7 @@ export const skills: SkillDef[] = [
     id: "hich_me_linh",
     cost: 40,
     cooldownMs: 14000,
-    effect: { kind: "rally", pct: 0.25, durationMs: 6000 },
+    effect: { kind: "rally", pct: 0.25, durationMs: 6000, shout: { amount: 120, radius: 90, offset: 60 } },
     plusPct: 0.06,
     price: 0,
     signature: true,

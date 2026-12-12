@@ -20,12 +20,15 @@ export const SIM_HERO_ID = "giong";
  * area hit under this bot, so balancing chapter 2 around her would hand a Giong player a
  * walkover.
  */
-const SIM_HERO_BY_CHAPTER: Record<number, string> = {};
+export const SIM_HERO_BY_CHAPTER: Readonly<Record<number, string>> = {};
 
-/** The hero the simulation plays at campaign position `order`, levelled by the spend policy. */
-export function simHeroFor(c: ContentIndex, order: number): string {
+/**
+ * The hero the simulation plays at campaign position `order`, levelled by the spend policy.
+ * `byChapter` overrides it per chapter (the Hai Ba Trung floor test plays her from 2-1 on).
+ */
+export function simHeroFor(c: ContentIndex, order: number, byChapter: Readonly<Record<number, string>> = SIM_HERO_BY_CHAPTER): string {
   const chapter = stageAt(c, order)?.chapter ?? 1;
-  const id = SIM_HERO_BY_CHAPTER[chapter];
+  const id = byChapter[chapter];
   return id !== undefined && chapterList(c).some((ch) => ch.heroIds.includes(id)) ? id : SIM_HERO_ID;
 }
 
@@ -82,6 +85,7 @@ export function expectedSpendAt(
   order: number,
   pick: CardPicker = botCardPick,
   cardSeed = CARD_SEED,
+  byChapter: Readonly<Record<number, string>> = SIM_HERO_BY_CHAPTER,
 ): ExpectedProfile {
   const p = newProfile(c);
   let gold = 0;
@@ -116,8 +120,11 @@ export function expectedSpendAt(
     }
     let cheapest: { id: string; price: number } | null = null;
     for (const [id, owned] of Object.entries(p.units)) {
-      const base = c.units[id]?.levelPriceBase;
+      const def = c.units[id];
+      const base = def?.levelPriceBase;
       if (base === undefined || owned.level >= LEVEL.max) continue;
+      // the ★ units of a hero the bot does not field never reach the field: no gold for them
+      if (def?.heroId !== undefined && def.heroId !== heroId) continue;
       const price = levelPrice(base, owned.level);
       if (cheapest === null || price < cheapest.price) cheapest = { id, price };
     }
@@ -135,9 +142,9 @@ export function expectedSpendAt(
   for (let i = 0; i + 1 < order && i < all.length; i++) {
     const s = all[i]!;
     // the cards come from the missions of this stage's battles, before the shop visit
-    for (let i = 0; i < CARD_LEVELS_PER_STAGE; i++) {
+    for (let k = 0; k < CARD_LEVELS_PER_STAGE; k++) {
       const offer = rollCardOffer(cardRng, c, cardOwnership(p, c));
-      const id = pick(c, p.cards, offer);
+      const id = pick(c, p.cards, offer, simHeroFor(c, i + 1, byChapter));
       if (id !== null) p.cards[id] = (p.cards[id] ?? 0) + 1;
     }
     const earned = REPLAY_FACTOR * stageReward(c, s, "normal", true, 0);
@@ -146,7 +153,7 @@ export function expectedSpendAt(
     // the win opens the next stage, and a chapter boss the next chapter with its gift hero
     p.stages[s.id] = "normal";
     for (const id of grantChapterGifts(p, c)) purchases.push({ kind: "gift", id, price: 0 });
-    const heroId = simHeroFor(c, i + 2);
+    const heroId = simHeroFor(c, i + 2, byChapter);
     while (round(heroId)) {
       // keep shopping until a whole round finds nothing affordable
     }
@@ -160,6 +167,8 @@ export type CardPicker = (
   c: ContentIndex,
   levels: Readonly<Record<string, number>>,
   offer: readonly string[],
+  /** The hero the player fields: cards for another hero's skill or ★ units are worth little. */
+  heroId?: string,
 ) => string | null;
 
 /**
@@ -201,10 +210,27 @@ const HERO_FACTOR = 0.6;
 /** What landing on a card's max level adds to its pick value (its bonus switches on). */
 const MAX_BONUS_VALUE = 0.02;
 
+/** Value of a card that only helps a hero the player does not field: below any useful card. */
+const UNFIELDED_VALUE = -1;
+
+/** True when the card helps a hero other than `heroId` (its signature skill or ★ units). */
+function forOtherHero(c: ContentIndex, cardId: string, heroId: string | undefined): boolean {
+  const def = c.cards[cardId];
+  if (!def || heroId === undefined) return false;
+  if (def.requires?.heroId !== undefined && def.requires.heroId !== heroId) return true;
+  const t = def.perLevel.target;
+  if (typeof t === "object" && "unitId" in t) {
+    const owner = c.units[t.unitId]?.heroId;
+    return owner !== undefined && owner !== heroId;
+  }
+  return false;
+}
+
 /** The value of raising `cardId` one level from `from`: weighted size of the step. */
-function cardPickValue(c: ContentIndex, cardId: string, from: number): number {
+function cardPickValue(c: ContentIndex, cardId: string, from: number, heroId?: string): number {
   const def = c.cards[cardId];
   if (!def || from >= def.maxLevel) return -Infinity;
+  if (forOtherHero(c, cardId, heroId)) return UNFIELDED_VALUE;
   const step = cardLevelPct(def, from + 1) - cardLevelPct(def, from);
   const weight = (CARD_VALUE[def.perLevel.stat] ?? 0) * (def.perLevel.target === "hero" ? HERO_FACTOR : 1);
   return weight * Math.abs(step) + (from + 1 >= def.maxLevel ? MAX_BONUS_VALUE : 0);
@@ -212,17 +238,18 @@ function cardPickValue(c: ContentIndex, cardId: string, from: number): number {
 
 /**
  * The card a simple player takes from an offer: the highest `cardPickValue` (ties: offer
- * order). null for an empty offer (the game pays gold instead, which the budget ignores).
+ * order); a card for a hero it does not field only when nothing else is offered. null for an empty offer (the game pays gold instead, which the budget ignores).
  */
 export function botCardPick(
   c: ContentIndex,
   levels: Readonly<Record<string, number>>,
   offer: readonly string[],
+  heroId?: string,
 ): string | null {
   let best: string | null = null;
   let bestValue = -Infinity;
   for (const id of offer) {
-    const v = cardPickValue(c, id, levels[id] ?? 0);
+    const v = cardPickValue(c, id, levels[id] ?? 0, heroId);
     if (v > bestValue) {
       best = id;
       bestValue = v;
@@ -242,6 +269,7 @@ export function expectedProfileAt(
   order: number,
   pick?: CardPicker,
   cardSeed?: number,
+  byChapter?: Readonly<Record<number, string>>,
 ): Profile {
-  return expectedSpendAt(c, order, pick, cardSeed).profile;
+  return expectedSpendAt(c, order, pick, cardSeed, byChapter).profile;
 }
