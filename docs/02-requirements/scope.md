@@ -2,7 +2,7 @@
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
 > **Trạng thái:** 🟡 một phần — chỉ phạm vi chương 1
-> **Cập nhật:** 2026-12-12 · FR-15, FR-21 đổi trạng thái; thêm FR-23, FR-24 (chapter-1-polish)
+> **Cập nhật:** 2026-12-12 · FR-22 xong; thêm FR-25, FR-26 (settings-drops-river)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -41,6 +41,8 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-19 | Item trang bị cho anh hùng | US-03 | chưa |
 | FR-20 | Mở khóa lính chung bằng vàng; nâng level 1–20 cho lính và anh hùng bằng vàng | US-03 | chưa |
 | FR-21 | Cường hóa skill/item +0…+10, tỷ lệ thành công, ép tối đa 5 nguyên liệu (tab Lò rèn trong Hub) | US-03 | xong |
-| FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên | US-02 | chưa |
+| FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên; màn chuẩn bị hiện bảng đồ rơi, bảng kết quả hiện món rơi và "Mới!" | US-02 | xong |
 | FR-23 | Hiệu ứng kỹ năng: đạn bay, tia lửa va chạm, giảm hạt 30% khi giảm chuyển động | US-02 | xong |
 | FR-24 | Hiện buff địa hình ở màn chuẩn bị, bản đồ, thanh trên của trận và Doanh trại | US-02 | xong |
+| FR-25 | Cài đặt: giảm chuyển động (Tự động/Bật/Tắt), ngôn ngữ, danh sách phím chỉ đọc, xóa dữ liệu hai bước (chưa có âm lượng: chưa có âm thanh) | US-01 | xong |
+| FR-26 | Địa hình Sông: nền nước, mặt đất bè tre; màn 1-6 ở Sông | US-02 | xong |
