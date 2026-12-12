@@ -33,7 +33,7 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 
 **Chương 2 (`docs/specs/chapter-2/`) đã xong** trên nhánh `feat/chapter-2`, dựng lại trên `origin/main` sau đợt thẻ: nhiều chương, quà chương, ×1,25 mỗi chương (ADR-0009), nội dung Hai Bà Trưng / Bà Triệu / quân Hán, cân bằng chương 2 (`balance-sim.md` §Chương 2). Chưa push.
 
-**Vai trò lính, kỹ năng theo cấp, cấp quái (docs/specs/unit-roles/) đã xong** trên nhánh eat/unit-roles-levels, worktree .worktrees/unit-roles, chưa push: FR-44…FR-48, ADR-0012 (thay phần hệ số của ADR-0009), cân bằng lại cả hai chương (alance-sim.md lần 5). Chờ owner chơi thử.
+**Vai trò lính, kỹ năng theo cấp, cấp quái (`docs/specs/unit-roles/`) đã xong** trên nhánh `feat/unit-roles-levels`, worktree `.worktrees/unit-roles`, chưa push: FR-44…FR-48, ADR-0012 (thay phần hệ số của ADR-0009), cân bằng lại cả hai chương trên seed 1…200 (`balance-sim.md` lần 5). Chờ owner chơi thử.
 
 **Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
 
@@ -45,9 +45,9 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
 | Vẽ bảng bộ phận bằng AI cho các id chương 2+ (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | 20 id chương 1 đã có bảng và rig; id chương mới chưa có bảng vẫn dùng hình toàn thân + rig-lite |
 | Mẫu rig `rider` (thú cưỡi + người nửa thân) cho `haibatrung`, `batrieu`, `han_ky`, rồi vẽ bảng bộ phận và `pnpm art:import`; sửa `voi_me_linh_rig.json` (bảng quadruped bị cắt hỏng trong rig lab, đang giữ lại) | FR-15 · ADR-0006 | trung bình | 4 id chương 2 còn chạy rig-lite; 10 id khác đã có rig |
-| Chơi thử Hai Bà Trưng: bot thắng 98/63/78% ở 2-1/2-5/2-10 sau lần 5 (Nữ binh reach 70, công 8,5; sàn 45% trong `test:balance`) | FR-34 | trung bình | 2-1 rất dễ với bà (`docs/specs/chapter-2/design.md` §3) |
+| Chơi thử Hai Bà Trưng: bot thắng 93/78/57% ở 2-1/2-5/2-10 sau lần 5 (Nữ binh reach 70, công 8,5; sàn 45% trong `test:balance`) | FR-34 | trung bình | 2-1 rất dễ với bà (`docs/specs/chapter-2/design.md` §3) |
 | Chơi thử vai trò và kỹ năng cấp: khiên mây không đánh có cần thêm không, hiệu ứng kỹ năng có rối khi đông lính | FR-44 · FR-45 | cao | cân bằng dò theo bot spam lính rẻ, chưa ai chơi bằng tay |
-| Bậc nhảy kỹ năng quái ở cấp 15 (số mục tiêu tăng) làm Khó của 2-3 sụp khi Thường giảm; cân nhắc cho quái chỉ nội suy tỷ lệ, không nhảy số đếm | FR-48 · ADR-0012 | trung bình | 2-3 phải dò 20+ bộ quái mới vừa cả ba dải |
+| Owner duyệt Khó chương 2 vượt cấp 20 (2-7…2-10 Khó là cấp 20–23) | FR-48 · ADR-0012 | trung bình | quái không trần cấp, người chơi trần 20 |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 
 ## Nợ kỹ thuật — cố ý làm tạm
@@ -70,6 +70,5 @@ Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 
 | Mặt trống của `han_quansai` (`src/art/stripPaperPng.ts`) | Mặt trống vẽ đúng màu giấy nên bị xóa như khe hở, nhìn thành vành trống rỗng | Mọi khe giấy kín khác (giữa cán kích và tay) cần xóa; phân biệt mặt trống với khe hở cần mặt nạ tay | Khi vẽ lại hình quan sai (mặt trống khác màu giấy) hoặc thêm danh sách id giữ vùng giấy kín khi nhập |
 | `pnpm art:import` trên Windows | Checkout với core.autocrlf đổi SVG/JSON trong `assets/incoming` sang CRLF, nên chạy import sinh lại toàn bộ `public/art` khác dòng | Chỉ là nhiễu khác dòng, ảnh không đổi | Trước lần import tiếp theo: thêm `.gitattributes` (`*.svg`/`*.json` eol=lf) và chuẩn hoá một lần |
 | Bảng bộ phận `voi_me_linh` | Bảng vẽ ra cắt hỏng, đã cất vào `assets/incoming/parts/_hold/` để import bỏ qua; voi dùng rig-lite | Vẽ lại tốn lượt Gemini | Khi vẽ lại bảng đúng mẫu quadruped |
-| Bộ quái chương 2 (src/content/chapter2/stages.ts) | 2-3 và 2-10 dò bằng tay quanh mép dải, cấp màn 2-6…2-10 nhảy 16 → 20 | Mỗi cấp dịch Thường 15–20 điểm, bộ quái là nút tinh duy nhất | Khi chơi thử thấy bước nhảy cấp lạ, hoặc khi làm chương 3 (dò lại cả dải cấp) |
-| Kỵ binh giữ tầm 35/40 (
-gua_sat, oi_chin_nga, oi_me_linh) | Brief ghi cận chiến 30, kỵ binh để tầm cũ vì thân ngựa/voi dài | Đổi tầm kỵ binh là dò lại cả hai chương | Khi owner muốn kỵ binh đúng 30 |
+| Bộ quái (`src/content/chapter*/stages.ts` `EXTRA`) | Dò bằng công cụ ngoài repo trên seed 1…200; vài ô vẫn sát mép (2-4 Dễ 85, 1-10 Khó 47) | Kết quả nhạy với chuỗi ngẫu nhiên (hai bộ quái cùng tỷ lệ lệch tới 14 điểm Thường) | Khi chơi thử cho số thật, hoặc khi làm chương 3 |
+| Kỵ binh giữ tầm 35/40 (`ngua_sat`, `voi_chin_nga`, `voi_me_linh`) | Brief ghi cận chiến 30, kỵ binh để tầm cũ vì thân ngựa/voi dài | Đổi tầm kỵ binh là dò lại cả hai chương | Khi owner muốn kỵ binh đúng 30 |

@@ -17,7 +17,9 @@
 | guard | khiên mây | 30 | công 0; giáp 20%, có địch trong tầm thì giơ khiên thêm 30% (trần chung 75%) |
 
 - **Lính hỗ trợ** (healer, drummer, cả phe địch) không đi quá `ROLES.supportHoldOffset` = 40 sau
-  lính melee/reach/guard đứng đầu (anh hùng tính là melee); không có ai thì đợi cách cổng nhà 60.
+  lính melee/reach/guard đứng đầu (anh hùng tính là melee), nhưng không lùi sát cổng hơn 60
+  (`max(home, front − 40)`); không có ai thì đợi ở chỗ đó. Tiền tuyến lùi thì lính hỗ trợ đi lùi
+  theo bằng tốc độ của mình (cả khi đang đánh/hồi), không nhảy.
   Cung thủ **không** phải tiền tuyến và không bị giữ lại (brief "ranged support" hiểu là healer/drummer).
 - Tầm dừng = tầm đánh (đã đúng trong lõi); đổi số mới là thấy khác nhau.
 - Quái giữ tầm cũ; chỉ luật giữ lùi áp cho phù thủy Ân và quan sai Hán.
@@ -33,7 +35,7 @@ suy tuyến tính từ cấp 8 tới cấp 15; số đếm (mục tiêu, phát t
 | --- | --- | --- |
 | khiên mây | Khiên chông (reflect) | phản 20% → 35% sát thương cận chiến (đòn từ tầm ≤ 80) |
 | giáo binh | Đâm xuyên (pierce) | +1 → +2 địch trong 50 phía sau, 60% |
-| cung thủ | Tên chùm (volley) | phát thứ 5 → 4 bắn 3 mũi ×50%, chia cho các địch gần nhất |
+| cung thủ | Tên chùm (volley) | phát thứ 5 → 4: mỗi địch khác nhau trong tầm một mũi ×50% (tối đa 3); chỉ một địch thì bắn thường và loạt tên chờ tới khi có hai |
 | dân binh | Đông người (crowd) | +3% → 4% công mỗi dân binh trong 90, trần 15% → 20% |
 | thầy lang | Thuốc quý (surge) | mỗi 6 → 4 giây một lần hồi ×2 cho người yếu nhất |
 | trống đồng | Trống dồn (tempo) | hào quang +10% → 15% tốc đánh |
@@ -46,6 +48,7 @@ suy tuyến tính từ cấp 8 tới cấp 15; số đếm (mục tiêu, phát t
 | nghĩa binh Cửu Chân | Xuyên trận (pierce) | như giáo binh |
 | cung nỏ núi | Nỏ liên châu (volley) | như cung thủ |
 
+Vó lửa và Húc văng không hất/làm choáng tường (đá Dời non) và anh hùng.
 Lượng hồi của thầy lang và hào quang của trống đồng tăng theo cấp từ cấp 1 (`healAt`, `auraAt`).
 Lõi báo kỹ năng nổ bằng sự kiện `unitSkill` (reflect, pierce, volley, surge, knockback, stun,
 cleave) cho hiệu ứng trận; kỹ năng bị động (crowd, tempo, stoneskin) không báo.
@@ -55,10 +58,14 @@ cleave) cho hiệu ứng trận; kỹ năng bị động (crowd, tempo, stoneski
 - Cấp trận = `enemyLevel` màn ± độ khó (Dễ −2, Khó +2, tối thiểu 1); máu/công theo đường cấp
   của lính, không trần. Chỉ số gốc quái chương 2 về thang trung lập (× 0,873 so với cũ), chương 1
   × 1,054 (hiệu chỉnh vì tầm 70 của lính đánh với làm phe ta mạnh lên rõ).
-- Cấp màn sau dò: chương 1 `3,3,5,6,7,8,9,10,11,11`; chương 2 `11,13,14,15,16,20,21,23,23,23`
-  (`src/content/chapter*/stages.ts`, `balance-sim.md` lần 5). Cấp không giảm dọc chiến dịch;
-  bước nhảy 16 → 20 giữa 2-5 và 2-6 là do bộ quái 2-6…2-10 nhẹ hơn (dò từ trước, giữ nguyên).
-- **Kỹ năng quái từ cấp 8**, theo vai, cùng cơ chế với lính:
+- Cấp màn sau dò (seed 1…200): chương 1 `3,3,5,6,7,8,9,9,10,10`; chương 2 `11…20` mỗi màn +1.
+  Nút tinh là bộ quái: `POOLS` × 3 + `EXTRA` (`src/content/chapter*/stages.ts`, `balance-sim.md` lần 5).
+  Độ khó: Dễ −2 / Khó +2, từ cấp 17 là ±3 (`round(cấp × 0,15)`).
+- **Cần owner gật:** Khó ở 2-7…2-10 là cấp **20–23**, vượt trần cấp 20 của người chơi (quái không
+  có trần). Giữ như vậy cho tới khi owner duyệt.
+- **Kỹ năng quái từ cấp 8**, tính theo **cấp Thường của màn** (Dễ/Khó chỉ đổi chỉ số), số đếm nội
+  suy từ cấp 8 tới 15 (số lẻ: mục tiêu cuối nhận phần lẻ sát thương, phát thứ N cộng dồn) nên không
+  còn bậc nhảy ở cấp 15. Theo vai, cùng cơ chế với lính:
 
 | Quái | Kỹ năng |
 | --- | --- |
