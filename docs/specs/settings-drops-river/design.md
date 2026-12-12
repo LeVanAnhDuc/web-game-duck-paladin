@@ -1,6 +1,6 @@
 # Cài đặt · Đồ rơi của trùm · Địa hình Sông: thiết kế
 
-> **Liên quan:** FR-10 · FR-14 · FR-17 · FR-22 · FR-25 · FR-26 · chương 1 §5.11, §5.12, §7, §8
+> **Liên quan:** FR-10 · FR-14 · FR-17 · FR-22 · FR-25 · FR-26 · ADR-0007 · chương 1 §5.11, §5.12, §7, §8
 > **Ngày:** 2026-12-12
 > **Trạng thái:** đã làm (đợt 4 của lộ trình product owner)
 
