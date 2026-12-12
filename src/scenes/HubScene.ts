@@ -28,6 +28,8 @@ import { drawSettingsPanel, newSettingsUiState, type SettingsUiState } from "../
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
+import type { Ambient } from "./ambient/ambient";
+import { buildBackdrop } from "./ambient/backdrop";
 
 const { color, css, stroke } = TOKENS;
 
@@ -62,6 +64,8 @@ export class HubScene extends Phaser.Scene {
   private settings: SettingsUiState = newSettingsUiState();
   /** The forge's result effect: on the scene, so it outlives the panel's re-render. */
   private forgeFx!: ForgeFx;
+  /** The animated sky behind every tab (clouds, sun, cranes). */
+  private backdrop!: Ambient;
   /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
   private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
     map: (ctx) => drawStageMap(ctx, presetStageNodes(ctx.preset, ctx.profile, content)),
@@ -111,6 +115,15 @@ export class HubScene extends Phaser.Scene {
     };
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
+    // clouds and cranes in the empty band of the map, under the chapter title and above the
+    // stage path; the sun clear of the top bar; faint hills behind the hint line
+    this.backdrop = buildBackdrop(this, prefersReducedMotion(), {
+      seed: 11,
+      clouds: [[205, 250, 4]],
+      birds: [190, 245],
+      sunY: 165,
+      hillsAlpha: 0.4,
+    });
     this.render();
 
     const onResize = (): void => {
@@ -129,6 +142,7 @@ export class HubScene extends Phaser.Scene {
 
   update(time: number): void {
     this.forgeFx.update(time);
+    this.backdrop.update(time, 0);
   }
 
   private get preset(): Preset {
@@ -175,6 +189,8 @@ export class HubScene extends Phaser.Scene {
   }
 
   private render(): void {
+    // every change re-renders, so a reduced-motion change on the settings tab lands here
+    this.backdrop.setReduced(prefersReducedMotion());
     this.layer?.destroy();
     const layer = this.add.container(0, 0);
     this.layer = layer;

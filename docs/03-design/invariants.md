@@ -2,7 +2,7 @@
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
 > **Trạng thái:** 🟢 đủ cho lõi luật chương 1
-> **Cập nhật:** 2026-12-12 · rà cuối nhánh chương 1
+> **Cập nhật:** 2026-12-12 · thêm #8 (mốc tay trên ảnh nền AI)
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN
@@ -29,3 +29,4 @@ KHÔNG chứa: quy ước format/naming (-> lint config), kiến trúc (-> archi
 | 5 | `src/core` và `src/content` **không import phaser** và không dùng `window`/`document`/`localStorage` (`purity.test.ts`) | Lõi không chạy được trong mô phỏng headless và test node |
 | 6 | Số cân bằng chỉ nằm trong **`src/content/`** hoặc **`src/core/balance.ts`** | Số rải trong logic thì chỉnh cân bằng sót chỗ, mô phỏng đo một bộ số khác bộ đang chạy |
 | 7 | Thẻ chọn giữa trận đưa vào `applyCardMidBattle` phải là **`cardLevelDelta`**, không phải `cardModifiers` của cấp mới | Các cấp cũ bị cộng hai lần; chỉ số vẫn "hợp lý" nên không ai thấy |
+| 8 | Tọa độ khói bếp và mặt trời trên ảnh nền AI (`src/scenes/ambient/spec.ts` `smoke.art`, `artSun`) **đo tay theo pixel của đúng ảnh hiện có** | Thay hoặc vẽ lại ảnh nền ở `public/art/backgrounds/` thì khói bốc giữa trời, quầng sáng lệch khỏi mặt trời; không test nào báo |

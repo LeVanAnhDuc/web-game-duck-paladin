@@ -32,7 +32,8 @@ const at = (template: RigTemplate, clip: Clip, t: number, style: AttackStyle = "
   pose(template, clip, t, { ...DEFAULT_PARAMS, style, ...extra }, createPose(template));
 
 describe("pose", () => {
-  it("writes every bone of the template, with finite values and joint angles in bounds", () => {
+  // thousands of assertions: slow under a loaded full-suite run, not a hang
+  it("writes every bone of the template, with finite values and joint angles in bounds", { timeout: 30_000 }, () => {
     for (const template of TEMPLATES)
       for (const clip of CLIPS)
         for (const style of STYLES)

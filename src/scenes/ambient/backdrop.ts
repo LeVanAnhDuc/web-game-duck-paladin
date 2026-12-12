@@ -1,0 +1,50 @@
+import type Phaser from "phaser";
+import { GAME_H, GAME_W } from "../../platform/device";
+import { Ambient } from "./ambient";
+import { AMB, ensureAmbientTextures, ensureHillsTexture } from "./textures";
+
+const DEPTH = -1000;
+
+export interface BackdropOpts {
+  seed: number;
+  /** Screen bands the clouds drift in (each [top, bottom], with a cloud count): kept off the scene's text. */
+  clouds: ReadonlyArray<readonly [number, number, number]>;
+  /** Altitude band of the crane flights. */
+  birds: readonly [number, number];
+  /** Sun centre height (default 120): lower it where a top bar would cover it. */
+  sunY?: number;
+  /** Hills opacity (default 1): fainter where text sits over them. */
+  hillsAlpha?: number;
+}
+
+/**
+ * The calm sky behind the title screen and the Hub: rolling hills along the foot, a sun with
+ * a breathing glow, clouds drifting across and a crane flight now and then. Everything sits
+ * under the scene's own UI (lowest depth, created first). Static under reduced motion.
+ */
+export function buildBackdrop(scene: Phaser.Scene, reduced: boolean, o: BackdropOpts): Ambient {
+  ensureAmbientTextures(scene);
+  ensureHillsTexture(scene, GAME_W);
+  const amb = new Ambient(scene, reduced);
+  scene.add
+    .image(0, GAME_H, AMB.hills)
+    .setOrigin(0, 1)
+    .setDepth(DEPTH)
+    .setScrollFactor(0)
+    .setAlpha(o.hillsAlpha ?? 1);
+  amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
+  o.clouds.forEach(([top, bottom, n], i) => {
+    amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 });
+  });
+  // a first crossing within a few seconds of opening, then one every ~17 s
+  amb.birds({
+    kind: "crane",
+    seed: o.seed + 1,
+    yMin: o.birds[0],
+    yMax: o.birds[1],
+    depth: DEPTH + 3,
+    scale: 1.3,
+    timing: { gapMs: 17_000, jitterMs: 3_000, durationMs: 14_000, chance: 1 },
+  });
+  return amb.start();
+}
