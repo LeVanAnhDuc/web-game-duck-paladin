@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { TOKENS } from "../art/tokens";
 import { content } from "../content";
 import type { BattleEvent, BattleState } from "../core/battle/state";
+import { isNewDrop } from "../core/drops";
 import { tf } from "../i18n";
 import { GAME_W, isTouch, minTouchLogical, prefersReducedMotion } from "../platform/device";
 import { CardPick, queueCardArt } from "../ui/cardPick";
@@ -237,6 +238,8 @@ export class BattleHudScene extends Phaser.Scene {
       subtitle: b.subtitle,
       gold: out.totalGold,
       drop: out.drop,
+      dropNew: out.drop !== null && isNewDrop(sess.profile.gear, out.drop),
+      reduced: prefersReducedMotion(),
       cards: sess.cardsGained.map((id, i, all) => ({
         id,
         // the level this pick reached: the final level minus later picks of the same card

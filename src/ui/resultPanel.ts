@@ -6,6 +6,7 @@ import { t, tf } from "../i18n";
 import { GAME_H, GAME_W } from "../platform/device";
 import { iconImage } from "./cardPick";
 import { cardIcon } from "./cardText";
+import { dropKindLabel, dropName } from "./dropText";
 import { clampText, paperPlate, textStyleFor } from "./hud/draw";
 import { drawButton } from "./launcher";
 
@@ -74,6 +75,10 @@ export interface ResultPanelOptions {
   /** Stage gold plus any card fallback gold. */
   gold: number;
   drop: GearInstance | null;
+  /** The player owned no other copy of the drop before this battle (core/drops isNewDrop). */
+  dropNew: boolean;
+  /** Reduced motion: the drop plate shows without its pop. */
+  reduced: boolean;
   /** Cards picked this battle with the level each reached. */
   cards: readonly { id: string; level: number }[];
   ownedUnits: readonly string[];
@@ -87,6 +92,8 @@ export interface ResultPanelOptions {
 
 const PANEL_W = 640;
 const ROW_ICON = 44;
+/** Height of the boss-drop plate. */
+const DROP_H = 96;
 
 /**
  * The battle result: Thắng / Thua, the gold earned, the boss drop with its icon, the cards
@@ -105,7 +112,7 @@ export class ResultPanel {
 
     const btnH = Math.max(64, opts.mt);
     const cardRows = Math.max(1, Math.min(opts.cards.length, 3));
-    const h = 150 + 56 + (opts.drop ? 64 : 0) + 40 + cardRows * 50 + (opts.testProfile ? 30 : 0) + 24 + btnH + 28;
+    const h = 150 + 56 + (opts.drop ? DROP_H + 8 : 0) + 40 + cardRows * 50 + (opts.testProfile ? 30 : 0) + 24 + btnH + 28;
     const x = (GAME_W - PANEL_W) / 2;
     const y = Math.max(12, (GAME_H - h) / 2);
     const plate = s.add.graphics();
@@ -135,14 +142,8 @@ export class ResultPanel {
     cy += 56;
 
     if (opts.drop) {
-      const d = opts.drop;
-      const img = iconImage(s, { kind: "icon", id: d.defId }, left + ROW_ICON / 2, cy + 30, ROW_ICON + 8);
-      if (img) this.root.add(img);
-      this.root.add(s.add.text(left + ROW_ICON + 14, cy + 30, t("ui.result.drop"), textStyleFor(s, "body", 22, css.ink, "700")).setOrigin(0, 0.5));
-      this.root.add(
-        s.add.text(right, cy + 30, `${t(d.defId)} +${d.plus}`, textStyleFor(s, "display", 28, css.cham)).setOrigin(1, 0.5),
-      );
-      cy += 64;
+      this.drawDrop(s, opts.drop, opts.dropNew, left - 16, cy + 4, right - left + 32, opts.reduced);
+      cy += DROP_H + 8;
     }
 
     const rule = s.add.graphics();
@@ -203,6 +204,55 @@ export class ResultPanel {
       });
     });
     this.root.setDepth(1100);
+  }
+
+  /**
+   * The boss drop as its own nghe-hi plate: the piece's icon in a paper cell, "Đồ rơi" with the
+   * kind, the name with its plus large, and a son "Mới!" stamp when the player had none of it.
+   * Pops in after the panel unless motion is reduced.
+   */
+  private drawDrop(s: Phaser.Scene, d: GearInstance, isNew: boolean, x: number, y: number, w: number, reduced: boolean): void {
+    const box = s.add.container(0, 0);
+    const g = s.add.graphics();
+    g.fillStyle(color.ink, 1);
+    g.fillRoundedRect(x, y + 3, w, DROP_H, 12);
+    g.fillStyle(color.ngheHi, 1);
+    g.fillRoundedRect(x, y, w, DROP_H, 12);
+    g.lineStyle(stroke.main, color.ink, 1);
+    g.strokeRoundedRect(x, y, w, DROP_H, 12);
+    const cell = DROP_H - 20;
+    g.fillStyle(color.paper, 1);
+    g.fillRoundedRect(x + 10, y + 10, cell, cell, 8);
+    g.lineStyle(stroke.main, color.ink, 1);
+    g.strokeRoundedRect(x + 10, y + 10, cell, cell, 8);
+    box.add(g);
+    const img = iconImage(s, { kind: "icon", id: d.defId }, x + 10 + cell / 2, y + 10 + cell / 2, cell - 10);
+    if (img) box.add(img);
+    const tx = x + 10 + cell + 16;
+    const textW = w - (tx - x) - (isNew ? 104 : 16);
+    const label = s.add.text(tx, y + 14, `${t("ui.result.drop")} · ${dropKindLabel(d.kind)}`, textStyleFor(s, "body", 16, css.goLo, "700")).setOrigin(0, 0);
+    box.add(clampText(label, textW, 1));
+    const name = s.add.text(tx, y + DROP_H - 12, dropName(d), textStyleFor(s, "display", 34, css.chamLo)).setOrigin(0, 1);
+    box.add(clampText(name, textW, 1));
+    if (isNew) {
+      const stamp = s.add
+        .text(x + w - 16, y + DROP_H / 2, t("ui.drops.new"), { ...textStyleFor(s, "display", 24, css.paper), backgroundColor: css.son, padding: { x: 10, y: 2 } })
+        .setOrigin(1, 0.5)
+        .setAngle(-6);
+      box.add(stamp);
+    }
+    this.root.add(box);
+    if (reduced) return;
+    // scale about the plate's centre: the container sits at the centre, its children offset back
+    const cx = x + w / 2;
+    const cy = y + DROP_H / 2;
+    box.setPosition(cx, cy);
+    for (const child of box.list as unknown as Phaser.GameObjects.Components.Transform[]) {
+      child.x -= cx;
+      child.y -= cy;
+    }
+    box.setScale(0.6).setAlpha(0);
+    s.tweens.add({ targets: box, scale: 1, alpha: 1, ease: "Back.easeOut", duration: 320, delay: 180 });
   }
 
   destroy(): void {
