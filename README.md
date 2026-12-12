@@ -13,6 +13,24 @@ pnpm dev
 
 Mở URL Vite in ra (mặc định `http://localhost:5173`). Trên màn tiêu đề bấm "Vào game" (hoặc Enter), chọn màn 1-1 trên bản đồ, chỉnh đội hình rồi bấm "Vào trận". Màn kế tiếp chỉ mở sau khi thắng màn trước.
 
+### Chơi trên điện thoại cùng mạng Wi-Fi
+
+Máy tính và điện thoại phải cùng mạng Wi-Fi.
+
+```bash
+pnpm dev --host
+```
+
+Vite in thêm dòng `Network: http://<địa-chỉ-LAN>:5173/`. Mở đúng địa chỉ đó trên điện thoại (nếu Windows hỏi về tường lửa, cho phép mạng riêng tư) và xoay ngang máy.
+
+Bản giống thật (đã gộp và nén, nhẹ hơn bản dev):
+
+```bash
+pnpm build && pnpm preview --host
+```
+
+Mở địa chỉ `Network:` mà `preview` in ra (mặc định cổng `4173`). Cờ `--host` chỉ dùng khi cần; cấu hình mặc định vẫn chỉ nghe trên `localhost`.
+
 ### Điều khiển
 
 | Việc | Bàn phím | Cảm ứng |
