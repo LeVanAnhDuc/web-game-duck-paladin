@@ -68,9 +68,13 @@ describe("SCENERY_ART", () => {
 });
 
 describe("sceneryRequests", () => {
-  it("always loads the code far and ground layers as base64 svg", () => {
+  it("always loads the code ground layer, and the code far layer only without far art, as base64 svg", () => {
     const reqs = sceneryRequests("river");
-    expect(reqs.map((r) => r.key)).toEqual(expect.arrayContaining([SCENERY_KEYS.farCode("river"), SCENERY_KEYS.groundCode("river")]));
+    expect(reqs.map((r) => r.key)).toContain(SCENERY_KEYS.groundCode("river"));
+    for (const t of ["river", "village"] as const) {
+      const keys = sceneryRequests(t).map((r) => r.key);
+      expect(keys.includes(SCENERY_KEYS.farCode(t))).toBe(!SCENERY_ART[`${t}_far`]);
+    }
     for (const r of reqs.filter((q) => q.key.startsWith("terrain:"))) {
       expect(r.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
     }

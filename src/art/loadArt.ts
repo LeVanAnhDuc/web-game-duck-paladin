@@ -74,15 +74,18 @@ const CODE_FAR = { width: 2048, height: 512 };
 const CODE_GROUND = { width: 2048, height: 128 };
 
 /**
- * What to load for a battle on terrain `t`: the code far + ground layers always (the far
- * one is the fallback), plus the base and far-background art that exists in the manifest.
+ * What to load for a battle on terrain `t`: the code ground strip always, the code far
+ * layer only as the fallback when there is no far-background art, plus the base and
+ * far-background art that exists in the manifest.
  */
 export function sceneryRequests(t: TerrainId): SceneryRequest[] {
   const { far, ground } = terrainLayers(t);
   const out: SceneryRequest[] = [
-    { key: SCENERY_KEYS.farCode(t), url: svgDataUrl(far), ext: "svg", ...CODE_FAR },
     { key: SCENERY_KEYS.groundCode(t), url: svgDataUrl(ground), ext: "svg", ...CODE_GROUND },
   ];
+  if (!SCENERY_ART[farArtId(t)]) {
+    out.push({ key: SCENERY_KEYS.farCode(t), url: svgDataUrl(far), ext: "svg", ...CODE_FAR });
+  }
   const art = (id: string, key: string, size: { width: number; height: number }): void => {
     const e = SCENERY_ART[id];
     if (e) out.push({ key, url: `${import.meta.env.BASE_URL}${e.file}`, ext: e.ext, ...size });

@@ -73,6 +73,7 @@ export class BattleWorld {
     const artKey = SCENERY_KEYS.farArt(t);
     const hasArt = this.scene.textures.exists(artKey);
     const key = hasArt ? artKey : SCENERY_KEYS.farCode(t);
+    if (!this.scene.textures.exists(key)) return; // neither far layer loaded: the paper backdrop stays
     const src = this.scene.textures.get(key).getSourceImage();
     const scale = FAR_H / (src.height || FAR_H);
     const tileW = (src.width || GAME_W) * scale;
