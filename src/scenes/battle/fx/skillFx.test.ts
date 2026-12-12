@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../../content";
 import type { SkillDef } from "../../../core/types";
-import { SHAKE_MAX_MS, SHAKE_MAX_PX, skillArea, skillFxFor, skillShake } from "./skillFx";
+import { drawsAreaMark, HEAL_LEAF_CAP, healLeafBudget, SHAKE_MAX_MS, SHAKE_MAX_PX, skillArea, skillFxFor, skillShake } from "./skillFx";
 
 const def = (id: string): SkillDef => {
   const d = content.skills[id];
@@ -40,6 +40,39 @@ describe("skillArea", () => {
     expect(skillArea(def("doi_non"), 300)).toEqual({ centre: 300, radius: 60 });
     expect(skillArea(def("hoi_mau"), 300)).toBeNull();
     expect(skillArea(def("khien"), 300)).toBeNull();
+  });
+});
+
+describe("drawsAreaMark", () => {
+  it("marks the ground only for skills that hit an area, never for buffs", () => {
+    for (const id of ["hoi_mau", "khien", "com_nam", "trong_tran"]) {
+      const d = def(id);
+      expect(drawsAreaMark(skillFxFor(d), skillArea(d, 300) !== null), id).toBe(false);
+    }
+    for (const id of ["nho_tre", "mua_ten", "sam_set"]) {
+      const d = def(id);
+      expect(drawsAreaMark(skillFxFor(d), skillArea(d, 300) !== null), id).toBe(true);
+    }
+    // the wall draws its own crack
+    expect(drawsAreaMark("rockWall", true)).toBe(false);
+  });
+});
+
+describe("healLeafBudget", () => {
+  it("gives a small squad 4 leaves each", () => {
+    expect(healLeafBudget(3, false)).toEqual({ perAlly: 4, total: HEAL_LEAF_CAP });
+  });
+
+  it("caps a crowd's heal at HEAL_LEAF_CAP leaves, at least one per ally until spent", () => {
+    const b = healLeafBudget(40, false);
+    expect(b.total).toBe(HEAL_LEAF_CAP);
+    expect(b.perAlly).toBe(1);
+    expect(healLeafBudget(12, false).perAlly * 12).toBeLessThanOrEqual(HEAL_LEAF_CAP);
+  });
+
+  it("is 30% under reduced motion, and nothing without allies", () => {
+    expect(healLeafBudget(40, true).total).toBe(Math.round(HEAL_LEAF_CAP * 0.3));
+    expect(healLeafBudget(0, false).perAlly).toBe(0);
   });
 });
 

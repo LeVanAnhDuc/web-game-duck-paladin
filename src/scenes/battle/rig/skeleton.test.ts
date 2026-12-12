@@ -3,7 +3,7 @@ import { RIG_MANIFEST } from "../../../art/manifest";
 import { TEMPLATE_PARTS, type RigTemplate } from "../../../art/rig/templates";
 import { skeletonFor } from "./config";
 import { DEFAULT_PARAMS, createPose, pose } from "./poses";
-import { CHIBI, LIMB_WIDTH, NECK_Y, buildSkeleton, weaponLengthOf, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
+import { CHIBI, LIMB_WIDTH, NECK_Y, buildSkeleton, weaponLengthOf, proportion, rigScale, solve, stretchFor, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
 
 /**
  * A synthetic sheet: limbs 40x100 with the joint 15 px under the top, the rest centred. The
@@ -254,6 +254,17 @@ describe("weapon length and neck", () => {
     // the body and the grip do not move
     expect(long.height).toBeCloseTo(plain.height, 9);
     expect(bone.origin).toEqual(plain.bones[plain.index.weapon!]!.origin);
+  });
+
+  it("only ever lengthens: a weapon painted longer than its share is not shrunk", () => {
+    const w: PartSpec = { w: 20, h: 108, anchor: [0.5, 0.8] };
+    expect(stretchFor(w, false, 50)).toBe(1);
+    expect(stretchFor(w, false, 400)).toBeGreaterThan(1);
+    const spec = synthetic("humanoid", { weapon: w });
+    const short = buildSkeleton(spec, { weaponLength: 0.05 });
+    const bone = short.bones[short.index.weapon!]!;
+    expect(bone.sx).toBe(1);
+    expect(bone.sy).toBe(1);
   });
 
   it("measures a diagonal weapon along its axis", () => {

@@ -262,7 +262,10 @@ export function weaponLengthOf(p: PartSpec, flip = false): number {
   return Math.max(p.w, p.h, toEdge(dx, dy) + toEdge(-dx, -dy)) - 2 * PAD;
 }
 
-/** Stretch of a weapon's long image side that makes its drawn length `target`. */
+/**
+ * Stretch of a weapon's long image side that makes its drawn length `target`. Never below
+ * 1: a weapon painted longer than its share keeps its painted length (only ever longer).
+ */
 export function stretchFor(p: PartSpec, flip: boolean, target: number): number {
   const tall = p.h >= p.w;
   let f = 1;
@@ -271,7 +274,7 @@ export function stretchFor(p: PartSpec, flip: boolean, target: number): number {
     const len = weaponLengthOf(tall ? { ...p, h: p.h * f } : { ...p, w: p.w * f }, flip);
     f *= target / Math.max(1, len);
   }
-  return f;
+  return Math.max(1, f);
 }
 
 /** Image-space angle from a weapon's grip towards its tip; straight up when it has no axis. */

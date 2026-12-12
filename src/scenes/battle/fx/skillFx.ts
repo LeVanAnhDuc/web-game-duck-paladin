@@ -60,6 +60,29 @@ export function skillArea(def: SkillDef, heroX: number): { centre: number; radiu
   return null;
 }
 
+/**
+ * Whether an effect draws the dark ground mark over its area: only skills that hit an area
+ * (skillArea non-null) — a buff has no area, so a mark there would be a fake one. The rock
+ * wall draws its own crack instead.
+ */
+export function drawsAreaMark(kind: SkillFxKind, hasArea: boolean): boolean {
+  return hasArea && kind !== "rockWall";
+}
+
+/** Most medicine leaves one heal cast spawns, all allies together (before reduced motion). */
+export const HEAL_LEAF_CAP = 24;
+
+/**
+ * Leaves per ally and in total for a heal on `allies` units: up to 4 each, but never more
+ * than HEAL_LEAF_CAP per cast, so a crowd's heal does not drain the shared particle pool
+ * the combat sparks also draw from.
+ */
+export function healLeafBudget(allies: number, reduced: boolean): { perAlly: number; total: number } {
+  const total = fxCount(HEAL_LEAF_CAP, reduced);
+  const perAlly = allies <= 0 ? 0 : Math.max(1, Math.min(fxCount(4, reduced), Math.floor(total / allies)));
+  return { perAlly, total };
+}
+
 /** Screen shake limits (MASTER.md section 7). */
 export const SHAKE_MAX_PX = 6;
 export const SHAKE_MAX_MS = 200;
@@ -90,6 +113,8 @@ interface Effect {
   x: number;
   cx: number;
   r: number;
+  /** The skill hits an area (skillArea non-null): only then is the ground marked. */
+  area: boolean;
   born: number;
   dur: number;
   /** The effect's one delayed beat (impact) has played. */
@@ -105,6 +130,7 @@ const blankEffect = (): Effect => ({
   x: 0,
   cx: 0,
   r: 0,
+  area: false,
   born: 0,
   dur: 1,
   beat: false,
@@ -161,6 +187,7 @@ export class SkillFx {
       e.x = heroX;
       e.cx = area?.centre ?? heroX;
       e.r = area?.radius ?? 60;
+      e.area = area !== null;
       e.born = now;
       e.dur = DUR[kind];
       e.beat = false;
@@ -209,7 +236,7 @@ export class SkillFx {
     this.drawStatus(now, ctx);
     for (const e of this.effects.live) {
       const age = (now - e.born) / e.dur;
-      if (e.r > 0 && e.kind !== "rockWall") this.areaMark(e, age);
+      if (drawsAreaMark(e.kind, e.area)) this.areaMark(e, age);
       switch (e.kind) {
         case "bambooSweep":
           this.drawBamboo(e, age, now);
@@ -344,8 +371,12 @@ export class SkillFx {
 
   /** Medicine leaves drifting up from every ally, and a green ring at their feet. */
   private healLeaves(ctx: FxContext, now: number): void {
-    const per = fxCount(4, this.reduced);
+    let allies = 0;
+    for (const u of ctx.units) if (u.side === "player" && u.hp > 0 && !u.stationary) allies++;
+    const { perAlly, total } = healLeafBudget(allies, this.reduced);
+    let left = total;
     for (const u of ctx.units) {
+      if (left <= 0) return;
       if (u.side !== "player" || u.hp <= 0 || u.stationary) continue;
       const v = ctx.view(u.id);
       if (!v) continue;
@@ -356,7 +387,7 @@ export class SkillFx {
         ring.color = color.lucHi;
         ring.edge = color.ink;
       }
-      for (let i = 0; i < per; i++) {
+      for (let i = 0; i < perAlly && left > 0; i++, left--) {
         const p = this.particles.spawn("leaf", v.x + (Math.random() - 0.5) * 40, GROUND_Y - v.heightPx * (0.55 + Math.random() * 0.35), now + i * 90, 1000);
         if (!p) return;
         p.vx = (Math.random() - 0.5) * 50;
