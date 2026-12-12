@@ -55,8 +55,16 @@ export type SkillEffect =
   | { kind: "unitEnergy"; amount: number }
   | { kind: "haste"; pct: number; durationMs: number }
   | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number }
-  /** every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs` */
-  | { kind: "rally"; pct: number; durationMs: number }
+  /**
+   * every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs`;
+   * with `shout`, the war cry also hits the foes in front (`offset`/`radius` as `damage`)
+   */
+  | {
+      kind: "rally";
+      pct: number;
+      durationMs: number;
+      shout?: { amount: number; radius: number; offset: number };
+    }
   /**
    * a charge down the lane: every foe from the hero to `length` ahead takes `amount` and
    * is shoved `knockback` back towards its own side
@@ -160,6 +168,12 @@ export interface StageDef {
   goldReward: number;
   missions: number;
   drops?: DropEntry[];
+  /**
+   * The monsters' level on this stage, rising across the whole campaign. Data only for now:
+   * the next wave replaces STAGE_SCALING + CHAPTER_SCALING with per-level enemy stats
+   * (ADR-0009 will be superseded). Not read by the core yet.
+   */
+  enemyLevel?: number;
 }
 
 /**
@@ -172,6 +186,11 @@ export interface ChapterDef {
   heroIds: string[];
   /** Heroes granted for free the moment the chapter opens. */
   giftHeroIds: string[];
+  /**
+   * Level this chapter's heroes join at, gifted or bought, capped at the strongest owned
+   * hero (src/core/campaign giftLevel). Absent: level 1.
+   */
+  giftLevel?: number;
 }
 
 export interface ContentIndex {

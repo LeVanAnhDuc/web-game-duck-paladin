@@ -69,6 +69,48 @@ describe("rally (Hich Me Linh)", () => {
   });
 });
 
+describe("rally shout (Hich Me Linh)", () => {
+  it("also hits the foes in front of the hero, scaled by power", () => {
+    const s = setup(skill("cry", { kind: "rally", pct: 0.25, durationMs: 1000, shout: { amount: 100, radius: 50, offset: 60 } }), 1);
+    const near = enemyAt(s, 160);
+    const far = enemyAt(s, 220);
+    castSkill(s, 0);
+    expect(near.hp).toBeCloseTo(1000 - 100 * 1.1);
+    expect(far.hp).toBe(1000);
+  });
+});
+
+describe("stacking buffs", () => {
+  it("a weaker rally cast during a stronger one keeps the stronger bonus and extends the time", () => {
+    const strong = skill("strong", { kind: "rally", pct: 0.25, durationMs: 6000 });
+    const s = setup(strong);
+    s.cfg = { ...s.cfg, skills: { ...s.cfg.skills, slots: [{ def: strong, plus: 0 }, { def: skill("weak", { kind: "rally", pct: 0.15, durationMs: 6000 }), plus: 0 }, null] } };
+    const a = allyAt(s, 10);
+    castSkill(s, 0);
+    for (let i = 0; i < 60; i++) step(s, []);
+    castSkill(s, 1);
+    expect(a.rallyPct).toBeCloseTo(0.25);
+    expect(a.rallyMs).toBe(6000);
+    // once the stronger one has run out, a new weaker cast sets its own bonus
+    a.rallyMs = 0;
+    s.cooldowns.skills.weak = 0;
+    castSkill(s, 1);
+    expect(a.rallyPct).toBeCloseTo(0.15);
+  });
+
+  it("haste stacks the same way", () => {
+    const fast = skill("fast", { kind: "haste", pct: 0.5, durationMs: 1000 });
+    const slow = skill("slow", { kind: "haste", pct: 0.2, durationMs: 3000 });
+    const s = setup(fast);
+    s.cfg = { ...s.cfg, skills: { ...s.cfg.skills, slots: [{ def: fast, plus: 0 }, { def: slow, plus: 0 }, null] } };
+    const a = allyAt(s, 10);
+    castSkill(s, 0);
+    castSkill(s, 1);
+    expect(a.hastePct).toBeCloseTo(0.5);
+    expect(a.hasteMs).toBe(3000);
+  });
+});
+
 describe("trample (Voi xung tran)", () => {
   const trample = skill("tp", { kind: "trample", amount: 100, length: 200, knockback: 50 });
 

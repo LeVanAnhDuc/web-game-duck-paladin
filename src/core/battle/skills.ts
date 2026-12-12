@@ -46,16 +46,19 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
     case "haste":
       for (const u of allies) {
         if (u.isHero) continue;
-        u.hastePct = e.pct * power;
-        u.hasteMs = e.durationMs;
+        // a second buff never weakens a running one: the stronger bonus, the longer time
+        u.hastePct = u.hasteMs > 0 ? Math.max(u.hastePct, e.pct * power) : e.pct * power;
+        u.hasteMs = Math.max(u.hasteMs, e.durationMs);
       }
       return;
     case "rally":
       for (const u of allies) {
         if (u.isHero) continue;
-        u.rallyPct = e.pct * power;
-        u.rallyMs = e.durationMs;
+        const running = (u.rallyMs ?? 0) > 0;
+        u.rallyPct = running ? Math.max(u.rallyPct ?? 0, e.pct * power) : e.pct * power;
+        u.rallyMs = Math.max(u.rallyMs ?? 0, e.durationMs);
       }
+      if (e.shout) damageFoes(s, heroX + e.shout.offset, e.shout.radius, e.shout.amount * power);
       return;
     case "trample": {
       // a shoved foe lands no further back than its own base
