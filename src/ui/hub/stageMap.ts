@@ -5,10 +5,10 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
 import { t, tf } from "../../i18n";
-import { clampText, compactLayout, fontPx, textStyleFor } from "../hud/draw";
+import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
-import { drawButton } from "../launcher";
+import { drawButton, drawPanelTitle } from "../launcher";
 import type { ChapterTab, StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
@@ -20,6 +20,9 @@ const THUMB_FRAME = "thumb";
 /** The code far layer rasterised small: 512 × 128, of which the left 170 × 128 is the thumbnail. */
 const THUMB_RASTER = { width: 512, height: 128 };
 const THUMB_CROP = { w: 170, h: 128 };
+
+/** Map paper over the Hub painting: high enough for the gold buff lines, low enough to see the courtyard. */
+export const MAP_PAPER_ALPHA = 0.9;
 
 const NODE_W = 108;
 const NODE_H = 82;
@@ -115,16 +118,20 @@ export function drawStageMap(
 ): void {
   const { scene: s, layer, area, mt } = ctx;
   const plate = s.add.graphics();
-  // a see-through plate, so the Hub's drifting sky (scenes/ambient/backdrop) shows behind the
-  // map: paperPlate's full ink shadow would grey the paper, so only its bottom edge is drawn
-  plate.fillStyle(color.ink, 1);
-  plate.fillRect(area.x + radius.panel, area.y + area.h, area.w - radius.panel * 2, 3);
-  plate.fillStyle(color.paper, 0.72);
-  plate.fillRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
-  plate.lineStyle(stroke.main, color.ink, 1);
-  plate.strokeRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
+  // a see-through plate, so the Hub's backdrop shows behind the map: the painted frame over
+  // paper at 90% on the courtyard painting (FR-55; the gold buff lines must read over the busy
+  // picture), else an inked outline over paper at 72% (paperPlate's full ink shadow would
+  // grey the paper, so only its bottom edge is drawn)
+  if (!paperPlate(plate, area.x, area.y, area.w, area.h, radius.panel, { paperAlpha: MAP_PAPER_ALPHA, shadow: false })) {
+    plate.fillStyle(color.ink, 1);
+    plate.fillRect(area.x + radius.panel, area.y + area.h, area.w - radius.panel * 2, 3);
+    plate.fillStyle(color.paper, 0.72);
+    plate.fillRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
+    plate.lineStyle(stroke.main, color.ink, 1);
+    plate.strokeRoundedRect(area.x, area.y, area.w, area.h, radius.panel);
+  }
   layer.add(plate);
-  layer.add(s.add.text(area.x + 28, area.y + 30, t(`ui.chapter.${chapter}`), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
+  drawPanelTitle(s, layer, area.x + 28, area.y + 30, t(`ui.chapter.${chapter}`));
   drawChapterTabs(ctx, chapters, chapter, onChapter);
 
   const midY = area.y + area.h / 2 + 4;

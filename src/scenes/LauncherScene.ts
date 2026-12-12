@@ -6,7 +6,8 @@ import { t } from "../i18n";
 import { GAME_H, GAME_W, isTouch, minTouchLogical, prefersReducedMotion, setMotionPreference } from "../platform/device";
 import { loadProfile, localSaveStorage, type LoadedProfile } from "../platform/storage";
 import { textStyleFor } from "../ui/hud/draw";
-import { drawButton, drawHint, drawPanel } from "../ui/launcher";
+import { drawButton, drawHint, drawPanel, ribbonBehind } from "../ui/launcher";
+import { queueUiArt } from "../ui/uiArt";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 import { HUB_REGISTRY, HUB_SCENE } from "./HubScene";
@@ -29,6 +30,7 @@ export class LauncherScene extends Phaser.Scene {
   }
 
   preload(): void {
+    queueUiArt(this);
     queueUnitArt(this, content.giftHeroIds);
   }
 
@@ -75,7 +77,9 @@ export class LauncherScene extends Phaser.Scene {
     const mt = minTouchLogical(this);
 
     layer.add(this.add.text(GAME_W / 2, 150, t("game.title"), textStyleFor(this, "display", 104, css.son)).setOrigin(0.5));
-    layer.add(this.add.text(GAME_W / 2, 238, t("ui.title.tagline"), textStyleFor(this, "display", 34, css.goLo)).setOrigin(0.5));
+    const tagline = this.add.text(GAME_W / 2, 238, t("ui.title.tagline"), textStyleFor(this, "display", 34, css.goLo)).setOrigin(0.5);
+    layer.add(tagline);
+    ribbonBehind(this, layer, tagline);
     const hero = content.giftHeroIds[0];
     const heroKey = hero ? unitTextureKey(hero) : "";
     if (hero && this.textures.exists(heroKey)) {

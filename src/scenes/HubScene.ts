@@ -33,6 +33,7 @@ import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
 import { installScrollCamera } from "../ui/hub/scrollList";
 import { ignoreOnOverlay, installOverlayCamera, Popover } from "../ui/popover";
+import { HUB_BG_TEXTURE, hubBgOn, queueUiArt } from "../ui/uiArt";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 
@@ -75,6 +76,11 @@ export class HubScene extends Phaser.Scene {
   private forgeFx!: ForgeFx;
   /** The animated sky behind every tab (clouds, sun, cranes). */
   private backdrop!: Ambient;
+  /**
+   * Over the courtyard painting the clouds drift above the panels (FR-55): shown on the map,
+   * in the empty band between its title and the stage path; hidden over the other tabs' lists.
+   */
+  private paintedClouds: Phaser.GameObjects.Image[] = [];
   /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
   private readonly panels: Record<Exclude<HubTab, "prep">, HubPanel> = {
     map: (ctx) => {
@@ -104,6 +110,7 @@ export class HubScene extends Phaser.Scene {
     this.tab = data?.tab ?? "map";
     this.chapter = data?.chapter ?? null;
     this.layer = undefined;
+    this.paintedClouds = [];
     this.pending = false;
     this.deferred = false;
     this.shop = newShopUiState();
@@ -113,6 +120,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   preload(): void {
+    queueUiArt(this, { hubBg: true });
     queueStageMapArt(this);
     queueCardArt(this, content);
     // heroes for prep, every player unit for the shop and barracks portraits, every monster
@@ -139,13 +147,17 @@ export class HubScene extends Phaser.Scene {
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
     // clouds and cranes in the empty band of the map, under the chapter title and above the
-    // stage path; the sun clear of the top bar; faint hills behind the hint line
+    // stage path; the sun clear of the top bar; faint hills behind the hint line. Over the
+    // painted courtyard (FR-55) the sun and hills go; clouds and cranes drift on, seen faintly
+    // through the map's see-through paper.
     this.backdrop = buildBackdrop(this, prefersReducedMotion(), {
       seed: 11,
       clouds: [[205, 250, 4]],
       birds: [190, 245],
       sunY: 165,
       hillsAlpha: 0.4,
+      painting: hubBgOn(this) ? HUB_BG_TEXTURE : undefined,
+      onClouds: (clouds) => (this.paintedClouds = clouds),
     });
     // scroll lists see their rows through a camera of their own; the popover's overlay
     // camera is added after it so a popover always draws above a list. Both ignore what is
@@ -244,6 +256,7 @@ export class HubScene extends Phaser.Scene {
   private render(): void {
     // every change re-renders, so a reduced-motion change on the settings tab lands here
     this.backdrop.setReduced(prefersReducedMotion());
+    for (const c of this.paintedClouds) c.setVisible(this.tab === "map");
     Popover.for(this).hide();
     this.layer?.destroy();
     const layer = this.add.container(0, 0);
@@ -335,6 +348,7 @@ export class HubScene extends Phaser.Scene {
         minTouch: mt,
         label: t(`ui.hub.tab.${tab}`),
         selected: active,
+        kind: "tab",
         fontSize: 24,
         onClick: () => {
           if (!active || this.tab === "prep") this.goTab(tab);

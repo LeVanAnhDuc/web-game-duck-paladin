@@ -5,7 +5,7 @@ import { t } from "../../i18n";
 import { prefersReducedMotion, setMotionPreference } from "../../platform/device";
 import { backupBeforeReset } from "../../platform/storage";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
-import { drawButton } from "../launcher";
+import { drawButton, drawPanelTitle } from "../launcher";
 import { KEY_BINDINGS, keyLabel, motionHint, nextResetStep, type ResetStep } from "../settingsModel";
 import type { HubContext } from "./panel";
 import { cellPlate } from "./widgets";
@@ -34,7 +34,7 @@ export function drawSettingsPanel(ctx: HubContext, state: SettingsUiState): void
   const plate = s.add.graphics();
   paperPlate(plate, area.x, area.y, area.w, area.h);
   layer.add(plate);
-  layer.add(s.add.text(area.x + 28, area.y + 30, t("ui.settings.title"), textStyleFor(s, "display", 32, css.goLo)).setOrigin(0, 0.5));
+  drawPanelTitle(s, layer, area.x + 28, area.y + 30, t("ui.settings.title"));
 
   const left = area.x + 40;
   const colW = compact ? 600 : 560;

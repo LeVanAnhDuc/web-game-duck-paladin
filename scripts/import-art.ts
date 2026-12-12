@@ -22,6 +22,9 @@
  * "scale": { "head": 1.1 } resizes a part on the rig to match the full-body art.
  * An override naming a part the template does not have fails that id (warning, exit code 1);
  * its previously imported parts are kept.
+ * UI art <ART_INCOMING>/ui/ui_kit.png (4x3 widget sheet, see src/art/uiKit.ts) and
+ * ui/panel_frame.png are packed into public/art/ui/ui.png + ui.json (frames, 9-slice insets,
+ * inner boxes) and listed in UI_ART; ui/hub_bg.png becomes public/art/ui/hub_bg.jpg.
  * ART_INCOMING comes from .env and defaults to the committed assets/incoming of this checkout.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
@@ -47,9 +50,15 @@ import { slicePartSheet } from "../src/art/rig/slice";
 import { TEMPLATE_PARTS } from "../src/art/rig/templates";
 import { stripBackground } from "../src/art/stripBackground";
 import { downscale, stripPaperPng } from "../src/art/stripPaperPng";
+import type { Rgba } from "../src/art/rig/slice";
+import { clearHidden, measureInner, partInsets, posterize, recolourBody, preparePanel, sliceUiKit, uiManifestSource, type UiJson, type UiPartName } from "../src/art/uiKit";
+import jpeg from "jpeg-js";
 
 /** Longest side of an imported character PNG; the battle draws heroes ~150 px, bosses ~190. */
 const PNG_MAX_SIDE = 512;
+/** Width and JPEG quality of the Hub backdrop. */
+const HUB_BG_WIDTH = 1536;
+const HUB_BG_QUALITY = 74;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GROUPS = ALL_GROUPS;
@@ -168,6 +177,54 @@ for (const e of partsPlan.entries) {
   console.log(`sliced ${e.sheet}: ${sliced.length} part(s)${missing.length ? `, empty: ${missing.join(", ")}` : ""}`);
 }
 
+// UI art: ui/ui_kit.png (4x3 widget sheet) + ui/panel_frame.png are cut, measured and packed
+// into public/art/ui/ui.png + ui.json; ui/hub_bg.png becomes a JPEG backdrop. Rewritten only
+// when the kit or the panel is present, so an import without them keeps the last UI art.
+const uiIn = join(incoming, "ui");
+const uiOut = join(outRoot, "ui");
+const readRgba = (file: string): Rgba => {
+  const png = PNG.sync.read(readFileSync(file));
+  return { width: png.width, height: png.height, data: new Uint8Array(png.data) };
+};
+if (existsSync(join(uiIn, "ui_kit.png")) || existsSync(join(uiIn, "panel_frame.png"))) {
+  mkdirSync(uiOut, { recursive: true });
+  const parts: Partial<Record<UiPartName, Rgba>> = existsSync(join(uiIn, "ui_kit.png")) ? sliceUiKit(readRgba(join(uiIn, "ui_kit.png"))) : {};
+  // the kit has no neutral plate: the secondary button is the normal one in cream (da)
+  if (parts.button) parts.buttonSecondary = recolourBody(parts.button, [0xfd, 0xe2, 0xc2]);
+  if (existsSync(join(uiIn, "panel_frame.png"))) {
+    const panel = preparePanel(readRgba(join(uiIn, "panel_frame.png")));
+    if (panel) parts.panel = panel;
+  }
+  const named = Object.entries(parts) as Array<[UiPartName, Rgba]>;
+  const layout = packAtlas(named.map(([name, img]) => ({ name, w: img.width, h: img.height })), 1100);
+  const atlas = new PNG({ width: layout.w, height: layout.h });
+  atlas.data.fill(0);
+  const json: UiJson = { atlas: { w: layout.w, h: layout.h }, parts: {}, hubBg: null };
+  for (const [name, img] of named) {
+    const { x, y } = layout.frames[name]!;
+    for (let row = 0; row < img.height; row++) {
+      const from = row * img.width * 4;
+      atlas.data.set(img.data.subarray(from, from + img.width * 4), ((y + row) * layout.w + x) * 4);
+    }
+    json.parts[name] = { x, y, w: img.width, h: img.height, insets: partInsets(name, img), inner: measureInner(img) };
+  }
+  posterize(clearHidden({ width: atlas.width, height: atlas.height, data: atlas.data }));
+  writeFileSync(join(uiOut, "ui.png"), PNG.sync.write(atlas, { deflateLevel: 9 }));
+  const bg = join(uiIn, "hub_bg.png");
+  if (existsSync(bg)) {
+    // a painted backdrop: JPEG at 1536 px keeps it under 400 KB (a PNG would be ~2 MB)
+    const img = downscale(readRgba(bg), HUB_BG_WIDTH);
+    writeFileSync(join(uiOut, "hub_bg.jpg"), jpeg.encode({ width: img.width, height: img.height, data: Buffer.from(img.data) }, HUB_BG_QUALITY).data);
+    json.hubBg = "art/ui/hub_bg.jpg";
+  } else if (existsSync(join(uiOut, "hub_bg.jpg"))) {
+    json.hubBg = "art/ui/hub_bg.jpg";
+  }
+  writeFileSync(join(uiOut, "ui.json"), JSON.stringify(json, null, 2) + "\n");
+  console.log(`ui: ${named.length} part(s) packed${json.hubBg ? " + hub backdrop" : ""}`);
+}
+const uiJsonFile = join(uiOut, "ui.json");
+const uiJson = existsSync(uiJsonFile) ? (JSON.parse(readFileSync(uiJsonFile, "utf8")) as UiJson) : null;
+
 const rigs: Record<string, RigJson> = {};
 if (existsSync(partsOut)) {
   for (const id of readdirSync(partsOut).sort()) {
@@ -221,6 +278,37 @@ export interface GeneratedRig {
 export const RIG_MANIFEST: Record<string, GeneratedRig> = {
 ${rigManifestSource(rigs)}
 };
+
+export interface GeneratedUiInsets {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
+
+export interface GeneratedUiPart {
+  /** Frame in the UI atlas. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 9-slice insets: the sides that never stretch. */
+  insets: GeneratedUiInsets;
+  /** The flat inner box (where a fill or a label sits). */
+  inner: GeneratedUiInsets;
+}
+
+export interface GeneratedUiArt {
+  /** Every widget image packed into one atlas, under the site root. */
+  atlas: string;
+  size: { w: number; h: number };
+  /** The Hub backdrop, or null. */
+  hubBg: string | null;
+  parts: Partial<Record<"button" | "buttonPressed" | "buttonDisabled" | "roundButton" | "tabActive" | "tabInactive" | "slot" | "slotSelected" | "ribbon" | "badge" | "barFrame" | "barFill" | "panel" | "buttonSecondary", GeneratedUiPart>>;
+}
+
+/** Widget art cut from assets/incoming/ui (null: every widget is drawn in code). */
+export const UI_ART: GeneratedUiArt | null = ${uiManifestSource(uiJson)};
 `.replace("{\n\n};", "{};"),
 );
 

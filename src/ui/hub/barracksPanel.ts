@@ -22,7 +22,7 @@ import {
 } from "./shopModel";
 import { drawMessage, type PanelMessage } from "./shopPanel";
 import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
-import { cellPlate, priceTag, tap, tierPlate } from "./widgets";
+import { captionRoom, cellPlate, priceTag, slotInset, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke } = TOKENS;
 
@@ -144,6 +144,8 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const msgRoom = Math.max(44, fontPx(s, 18) + 16) + 8;
   const view = { x: left - LIST_PAD, y: top - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - msgRoom - (top - LIST_PAD) };
   const scroller = new ScrollList(ctx, view, state);
+  // captions clear the painted slot frame (0 when cells are drawn in code)
+  const inset = slotInset(s);
   scroller.setContentHeight(LIST_PAD + Math.ceil(all.length / grid.cols) * (grid.h + grid.gap) - grid.gap + LIST_PAD);
   all.forEach((e, i) => {
     const layer = scroller.layer;
@@ -156,13 +158,13 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
     const pic = iconImage(s, { kind: "unit", id: e.id }, x + grid.w / 2, y + 8 + grid.pic / 2, grid.pic);
     if (pic) layer.add(pic);
     const levelText = s.add
-      .text(x + grid.w / 2, y + grid.h - 6, e.maxed ? t("ui.barracks.max") : tf("ui.barracks.level", { n: e.level }), textStyleFor(s, "display", 16, css.goLo))
+      .text(x + grid.w / 2, y + grid.h - 6 - inset, e.maxed ? t("ui.barracks.max") : tf("ui.barracks.level", { n: e.level }), textStyleFor(s, "display", 16, css.goLo))
       .setOrigin(0.5, 1);
     layer.add(levelText);
     const name = s.add
       .text(x + grid.w / 2, levelText.y - levelText.height, t(e.id), textStyleFor(s, "body", 14, css.ink, "700"))
       .setOrigin(0.5, 1);
-    layer.add(clampText(name, grid.w - 8, 1));
+    layer.add(clampText(name, grid.w - captionRoom(s), 1));
     kindBadge(s, layer, x + 14, y + 14, e);
     const def = e.kind === "unit" ? content.units[e.id] : undefined;
     const sk = def ? skillState(def, e.level) : null;

@@ -4,6 +4,9 @@ import { Ambient } from "./ambient";
 import { AMB, ensureAmbientTextures, ensureHillsTexture } from "./textures";
 
 const DEPTH = -1000;
+/** Over a painting, clouds drift above the scene's UI layer (depth 0), faint. */
+const PAINTED_CLOUD_DEPTH = 5;
+const PAINTED_CLOUD_ALPHA = 0.35;
 
 export interface BackdropOpts {
   seed: number;
@@ -15,6 +18,15 @@ export interface BackdropOpts {
   sunY?: number;
   /** Hills opacity (default 1): fainter where text sits over them. */
   hillsAlpha?: number;
+  /**
+   * A loaded painting to show instead of the code sky (FR-55: the Hub courtyard). It has its
+   * own sky and hills, so the sun and hills go; the crane flights stay over it, and the clouds
+   * drift faintly ABOVE the scene's UI (PAINTED_CLOUD_ALPHA) so they still show over a panel's
+   * near-opaque paper. `onClouds` receives them so the scene can show them only where it has
+   * room (the Hub: the empty band of the map).
+   */
+  painting?: string;
+  onClouds?: (clouds: Phaser.GameObjects.Image[]) => void;
 }
 
 /**
@@ -26,16 +38,25 @@ export function buildBackdrop(scene: Phaser.Scene, reduced: boolean, o: Backdrop
   ensureAmbientTextures(scene);
   ensureHillsTexture(scene, GAME_W);
   const amb = new Ambient(scene, reduced);
-  scene.add
-    .image(0, GAME_H, AMB.hills)
-    .setOrigin(0, 1)
-    .setDepth(DEPTH)
-    .setScrollFactor(0)
-    .setAlpha(o.hillsAlpha ?? 1);
-  amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
-  o.clouds.forEach(([top, bottom, n], i) => {
-    amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 });
-  });
+  if (o.painting) {
+    // cover the canvas, cropping the painting's overflow evenly (it is 16:9 like the game)
+    const img = scene.add.image(GAME_W / 2, GAME_H / 2, o.painting).setDepth(DEPTH).setScrollFactor(0);
+    img.setScale(Math.max(GAME_W / img.width, GAME_H / img.height));
+  } else {
+    scene.add
+      .image(0, GAME_H, AMB.hills)
+      .setOrigin(0, 1)
+      .setDepth(DEPTH)
+      .setScrollFactor(0)
+      .setAlpha(o.hillsAlpha ?? 1);
+    amb.sun(GAME_W - 150, o.sunY ?? 120, 46, 0, DEPTH + 1);
+  }
+  const clouds = o.clouds.flatMap(([top, bottom, n], i) =>
+    o.painting
+      ? amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: PAINTED_CLOUD_DEPTH, parallax: 0, alpha: PAINTED_CLOUD_ALPHA })
+      : amb.clouds({ n, seed: o.seed + i * 31, yMin: top, yMax: bottom, depth: DEPTH + 2, parallax: 0 }),
+  );
+  o.onClouds?.(clouds);
   // a first crossing within a few seconds of opening, then one every ~17 s
   amb.birds({
     kind: "crane",

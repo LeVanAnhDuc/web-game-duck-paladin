@@ -1,8 +1,13 @@
 import Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
 import { cssPerGamePx, isCompactScale, minFontLogical } from "../../platform/device";
+import { innerBox, refitSlice, uiArtOn, uiPart, uiSlice, underlay } from "../uiArt";
+import { barFill, panelUsesArt } from "../uiArtModel";
 
 const { color, css, stroke, radius } = TOKENS;
+
+/** Px the painted bar frame reaches past a bar's box on every side. */
+const BAR_ART_PAD = 3;
 
 export type FontRole = "display" | "body";
 
@@ -103,6 +108,8 @@ export function keyBadge(
 export class Bar {
   readonly g: Phaser.GameObjects.Graphics;
   private last = -1;
+  /** The painted frame + tinted fill (FR-55), when the UI art is loaded; reused on every set. */
+  private art: { fill: Phaser.GameObjects.NineSlice; x: number; y: number; w: number; h: number; k: number; minW: number } | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -114,12 +121,42 @@ export class Bar {
     private track: number = color.goLo,
   ) {
     this.g = scene.add.graphics();
+    this.art = this.artBar(scene);
+  }
+
+  /** The frame overhangs the bar by BAR_ART_PAD so its gold rim does not eat the fill. */
+  private artBar(scene: Phaser.Scene): Bar["art"] {
+    const fillPart = uiPart("barFill");
+    if (!uiArtOn(scene) || !fillPart) return null;
+    const p = BAR_ART_PAD;
+    const fw = this.w + 2 * p;
+    const fh = this.h + 2 * p;
+    const frame = uiSlice(scene, "barFrame", this.x - p, this.y - p, fw, fh);
+    if (!frame) return null;
+    const inner = innerBox(scene, "barFrame", fw, fh);
+    const box = { x: this.x - p + inner.l, y: this.y - p + inner.t, w: fw - inner.l - inner.r, h: fh - inner.t - inner.b };
+    const fill = uiSlice(scene, "barFill", box.x, box.y, box.w, box.h);
+    if (!fill) return null;
+    fill.setTint(this.fill);
+    const k = fill.scaleX;
+    underlay(this.g, [frame, fill]);
+    return { fill, ...box, k, minW: (fillPart.insets.l + fillPart.insets.r + 1) * k };
   }
 
   set(share01: number): void {
     const s = Math.min(1, Math.max(0, share01));
     if (Math.abs(s - this.last) * this.w < 0.5) return;
     this.last = s;
+    const a = this.art;
+    if (a) {
+      const f = barFill(s, a.w, a.minW);
+      a.fill.setVisible(f.w > 0);
+      if (f.w > 0) {
+        refitSlice(a.fill, "barFill", a.x, a.y, f.w, a.h, a.k);
+        a.fill.setScale(a.fill.scaleX * f.scaleX, a.fill.scaleY);
+      }
+      return;
+    }
     const { g, x, y, w, h } = this;
     const r = Math.min(radius.bar, h / 2);
     g.clear();
@@ -138,7 +175,42 @@ export class Bar {
   }
 }
 
-/** Paper plate with an ink border and a solid ink drop shadow (MASTER §5: no blur shadows). */
+export interface PlateOpts {
+  /** Paper opacity (default 1): below 1 the scene behind shows through. */
+  paperAlpha?: number;
+  /** Paper colour (default `paper`). */
+  paper?: number;
+  /** Solid ink drop shadow under the plate (default true). */
+  shadow?: boolean;
+}
+
+/**
+ * The painted panel (FR-55) under `g`: the token paper with the vermilion frame on top, for
+ * plates big enough for its corner ornaments. False when it does not apply (art off, small
+ * plate), and the caller draws in code.
+ */
+function artPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r: number, o: PlateOpts): boolean {
+  const s = g.scene;
+  if (!panelUsesArt(w, h)) return false;
+  const frame = uiSlice(s, "panel", x, y, w, h);
+  if (!frame) return false;
+  const under = s.make.graphics({}, false);
+  if (o.shadow !== false) {
+    under.fillStyle(color.ink, 1);
+    under.fillRect(x + 2, y + 4, w - 4, h);
+  }
+  under.fillStyle(o.paper ?? color.paper, o.paperAlpha ?? 1);
+  under.fillRect(x + 4, y + 4, w - 8, h - 8);
+  void r;
+  underlay(g, [under, frame]);
+  return true;
+}
+
+/**
+ * Paper plate with an ink border and a solid ink drop shadow (MASTER §5: no blur shadows);
+ * a big plate gets the painted panel frame when the UI art is loaded. Returns true when the
+ * frame was used (then `g` itself stays empty and the art sits right under it).
+ */
 export function paperPlate(
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -146,13 +218,20 @@ export function paperPlate(
   w: number,
   h: number,
   r: number = radius.panel,
-): void {
+  o: PlateOpts = {},
+): boolean {
+  if (artPanel(g, x, y, w, h, r, o)) return true;
+  if (o.paperAlpha !== undefined || o.paper !== undefined || o.shadow === false) {
+    // the see-through variant callers draw themselves keep their code look
+    return false;
+  }
   g.fillStyle(color.ink, 1);
   g.fillRoundedRect(x, y + 3, w, h, r);
   g.fillStyle(color.paper, 1);
   g.fillRoundedRect(x, y, w, h, r);
   g.lineStyle(stroke.main, color.ink, 1);
   g.strokeRoundedRect(x, y, w, h, r);
+  return false;
 }
 
 /** Grey-out for an unaffordable control (WebGL only; Canvas falls back to alpha alone). */

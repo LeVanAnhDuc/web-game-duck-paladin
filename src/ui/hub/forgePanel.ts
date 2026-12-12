@@ -27,7 +27,7 @@ import {
 import type { HubContext } from "./panel";
 import type { PanelMessage } from "./shopPanel";
 import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
-import { cellPlate, plusBadge, priceTag, tap, tierPlate } from "./widgets";
+import { captionRoom, cellPlate, plusBadge, priceTag, slotInset, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -158,8 +158,8 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
     layer.add(g);
     const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + c / 2, y + c * 0.41, c * 0.6);
     if (img) layer.add(img);
-    const name = s.add.text(x + c / 2, y + c - 4, t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
-    layer.add(clampText(name, c - 8, 1));
+    const name = s.add.text(x + c / 2, y + c - 4 - slotInset(s), t(o.gear.defId), textStyleFor(s, "body", 12, css.ink, "700")).setOrigin(0.5, 1);
+    layer.add(clampText(name, c - captionRoom(s), 1));
     plusBadge(s, layer, x + 5, y + 4, o.gear.plus, 14);
     // a material is marked by its chàm ring (and sits in a slot); the target and worn gear get a tag
     const tag = o.role === "target" ? t("ui.forge.tagTarget") : o.equippedBy !== null && o.role === null ? t("ui.forge.equipped") : null;
