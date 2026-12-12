@@ -30,7 +30,10 @@ Test giữ mục tiêu đó: `src/sim/balance/stage-NN.test.ts` (50 seed cho d�
 - **Profile "người chơi bình thường"** (`src/sim/expectedProfile.ts`): level anh hùng và mọi lính
   = `1 + floor(1.5 × (màn − 1))`; mở mọi lính chung có giá ≤ tổng vàng thưởng Thường của các
   màn trước; `2 × (màn − 1)` cấp thẻ rải vòng tròn theo thứ tự nội dung, chỉ thẻ mà profile
-  đủ `requires`; không có gear.
+  đủ `requires` (cùng luật `meetsCardRequires` mà bốc thẻ dùng: anh hùng, lính, skill, lớp
+  lính); không có gear, nên thẻ skill chung không bao giờ được chọn. Khi `requires` thêm skill
+  và lớp lính (rà cuối nhánh), bảng trên chạy lại **không đổi**: lính chung được mở khóa trước
+  khi vòng tròn tới thẻ lớp của nó, và vòng tròn chưa bao giờ tới thẻ skill chung.
 - **Anh hùng: Gióng cho mọi màn.** Sơn Tinh giá 1500, cả chương chỉ trả 1265 vàng trước màn 10,
   nên người chơi bình thường chưa có Sơn Tinh.
 - **Bot** (`src/sim/bot.ts`) chỉ dùng lệnh người chơi có: triệu lính đắt nhất đủ năng lượng
