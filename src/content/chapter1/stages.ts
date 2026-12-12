@@ -6,7 +6,9 @@ const TERRAINS: TerrainId[] = [
   "bamboo",
   "plain",
   "mountain",
-  "village",
+  // the second village stage became the river (spec 5.12, settings-drops-river design.md):
+  // neither chapter 1 hero favours either terrain, so no stage's buff, and no win rate, moves
+  "river",
   "bamboo",
   "mountain",
   "plain",

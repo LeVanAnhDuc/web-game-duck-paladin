@@ -260,13 +260,51 @@ function farLayer(t: TerrainId): string {
 /** Ground strip: transparent above the walkable line (y = SURFACE), earth below it. */
 const SURFACE = 28;
 
+/**
+ * River ground (spec 5.12: units stand on a bamboo raft): two lashed bamboo poles whose top is
+ * the walkable line, floating on a water band. Only its top ~36 px shows above the HUD panel,
+ * so the raft is kept thin and the water starts right under it.
+ */
+function riverGround(): string {
+  const POLE = 9;
+  const raftTop = SURFACE - 1;
+  const waterTop = raftTop + POLE * 2 - 3;
+  let out = `${svgOpen(W, GROUND_H)}<g data-raft="bamboo">`;
+  // water band under the raft, ripples and a few glints
+  out += `<path d="M0 ${waterTop} L${W} ${waterTop} L${W} ${GROUND_H} L0 ${GROUND_H} Z" fill="${css.chamHi}"/>`;
+  out += `<path d="M0 ${waterTop + 30} L${W} ${waterTop + 30} L${W} ${GROUND_H} L0 ${GROUND_H} Z" fill="${css.cham}"/>`;
+  for (let i = 0; i < 24; i++) {
+    const x0 = Math.round(i * 86 + rnd(i + 40) * 40);
+    const y = waterTop + 10 + Math.round(rnd(i + 70) * 44);
+    out += wrap(x0, 30, (x) => `<path d="M${x - 24} ${y} Q${x - 12} ${y - 5} ${x} ${y} Q${x + 12} ${y + 5} ${x + 24} ${y}" fill="none" stroke="${css.manaB}" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  // two poles along the lane: light top pole, darker lower pole, ink between
+  out += `<rect x="0" y="${raftTop}" width="${W}" height="${POLE}" fill="${css.nghe}"/>`;
+  out += `<rect x="0" y="${raftTop + 2}" width="${W}" height="2" fill="${css.ngheHi}"/>`;
+  out += `<rect x="0" y="${raftTop + POLE}" width="${W}" height="${POLE}" fill="${css.ngheLo}"/>`;
+  out += `<path d="M0 ${raftTop} L${W} ${raftTop}" fill="none" ${INK}/>`;
+  out += `<path d="M0 ${raftTop + POLE} L${W} ${raftTop + POLE}" fill="none" ${INK2}/>`;
+  out += `<path d="M0 ${raftTop + POLE * 2} L${W} ${raftTop + POLE * 2}" fill="none" ${INK}/>`;
+  // bamboo nodes, staggered between the two poles
+  for (let x = 23; x < W; x += 64) {
+    out += `<path d="M${x} ${raftTop + 1} L${x} ${raftTop + POLE - 1}" ${INK2}/>`;
+    out += `<path d="M${x + 32} ${raftTop + POLE + 1} L${x + 32} ${raftTop + POLE * 2 - 1}" ${INK2}/>`;
+  }
+  // rope lashings every 128 px, and a ripple where the raft meets the water
+  for (let x = 64; x < W; x += 128) {
+    out += `<rect x="${x - 4}" y="${raftTop - 1}" width="8" height="${POLE * 2 + 2}" rx="2" fill="${css.go}" ${INK2}/>`;
+    out += `<path d="M${x + 20} ${waterTop + 4} q10 -4 20 0" fill="none" stroke="${css.da}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  return `${out}</g></svg>`;
+}
+
 function groundLayer(t: TerrainId): string {
-  const palette: Record<TerrainId, { top: string; mid: string; low: string; dot: string }> = {
+  if (t === "river") return riverGround();
+  const palette: Record<Exclude<TerrainId, "river">, { top: string; mid: string; low: string; dot: string }> = {
     village: { top: css.lucHi, mid: css.daLo, low: css.go, dot: css.paperDot },
     plain: { top: css.lucHi, mid: css.go, low: css.goLo, dot: css.daLo },
     bamboo: { top: css.luc, mid: css.ngheLo, low: css.go, dot: css.nghe },
     mountain: { top: css.paperDot, mid: css.thep, low: css.goLo, dot: css.da },
-    river: { top: css.go, mid: css.ngheLo, low: css.goLo, dot: css.nghe },
   };
   const p = palette[t];
   const pts: string[] = [];
@@ -290,19 +328,11 @@ function groundLayer(t: TerrainId): string {
       if (t === "bamboo") {
         return `<path d="M${x} ${y} q12 -9 26 0 q-12 5 -26 0 Z" fill="${p.dot}" ${INK2}/>`;
       }
-      if (t === "river") {
-        return `<path d="M${x} ${y} l30 0" stroke="${css.goLo}" stroke-width="3" stroke-linecap="round"/>`;
-      }
       return `<circle cx="${x}" cy="${y}" r="${3 + (i % 3)}" fill="${p.dot}" ${INK2}/>`;
     });
     if (i % 2 === 0) {
       const gx = Math.round(i * 51 + 20);
       det += wrap(gx, 20, (g) => `<path d="M${g} ${SURFACE + 2} l-4 -12 M${g + 4} ${SURFACE + 2} l1 -15 M${g + 8} ${SURFACE + 2} l5 -11" stroke="${css.lucLo}" stroke-width="2" stroke-linecap="round" fill="none"/>`);
-    }
-  }
-  if (t === "river") {
-    for (let x = 0; x < W; x += 128) {
-      det += `<path d="M${x} ${SURFACE + 14} L${x} ${SURFACE + 34}" ${INK2}/>`;
     }
   }
   return `${out}${det}</svg>`;
@@ -313,3 +343,8 @@ export function terrainLayers(t: TerrainId): { far: string; ground: string } {
 }
 
 export const WALKABLE_Y = SURFACE;
+
+/** Token for the fill under the ground strip (down to the screen edge): water under the raft. */
+export function groundUnderToken(t: TerrainId): "goLo" | "cham" {
+  return t === "river" ? "cham" : "goLo";
+}
