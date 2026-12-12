@@ -33,7 +33,7 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 | Giáo binh | Lính giáo, khắc kỵ binh | `giaobinh` | Giáo binh | |
 | Giặc Ân giáo | Quái bộ binh cơ bản | `an_giao` | Giặc Ân giáo | |
 | Bùa hộ mệnh | Trang bị tăng máu nhà | `bua_ho_menh` | Bùa hộ mệnh | |
-| Thực hiện Ân | Quái giáo | `an_thuchien` | Thực hiện Ân | |
+| Thú chiến | Quái thú chiến của giặc Ân, lớp giáo (spec §6) | `an_thuchien` | Thú chiến | |
 | Dời non | Kỹ năng riêng của Sơn Tinh, dựng tường chắn gây sát thương | `doi_non` | Dời non | |
 | Dân binh | Lính bộ binh rẻ, có sẵn từ đầu | `danbinh` | Dân binh | |
 | Tinh nhuệ Ân | Quái tinh nhuệ xuất hiện khi hạ rào chắn | `an_tinhnhue` | Tinh nhuệ Ân | |
