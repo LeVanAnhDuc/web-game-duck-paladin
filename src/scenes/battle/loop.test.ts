@@ -28,6 +28,17 @@ describe("createLoop", () => {
     expect(s.units.filter((u) => u.side === "player" && !u.isHero)).toHaveLength(0);
   });
 
+  it("holds the battle until the hud reason is resumed", () => {
+    const s = fresh();
+    const loop = createLoop(s);
+    loop.pause("hud");
+    expect(loop.tick(500, [])).toEqual([]);
+    expect(s.nowMs).toBe(0);
+    loop.resume("hud");
+    loop.tick(100, []);
+    expect(s.nowMs).toBeGreaterThan(0);
+  });
+
   it("resumes advancing after resume, without catching up on the hidden time", () => {
     const s = fresh();
     const loop = createLoop(s);

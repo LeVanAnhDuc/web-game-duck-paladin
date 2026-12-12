@@ -35,6 +35,8 @@ export interface HudBridge {
   worldRight: number;
   /** Card offers and the end of the battle. */
   session: BattleSession;
+  /** False right after a card offer opens, so a spammed key or tap cannot pick blind. */
+  canPick(): boolean;
   /** Restart this stage / start the next one / leave for the Hub map. */
   replay(): void;
   next(): void;
@@ -90,6 +92,8 @@ export class BattleHudScene extends Phaser.Scene {
 
   create(): void {
     this.build();
+    // BattleScene held the loop with "hud" until the controls exist
+    this.bridge.session.loop.resume("hud");
     const onResize = (): void => {
       if (this.scene.isActive()) this.build();
     };
@@ -199,7 +203,7 @@ export class BattleHudScene extends Phaser.Scene {
       offer,
       mission: mission ? tf(`ui.mission.${mission.kind}`, { n: mission.target }) : null,
       // the overlay is removed by the next update, never inside its own handler
-      onPick: (id) => sess.pick(id),
+      onPick: (id) => this.bridge.canPick() && sess.pick(id),
     });
   }
 

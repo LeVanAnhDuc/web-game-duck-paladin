@@ -3,9 +3,10 @@ import type { BattleEvent, BattleState, Command } from "../../core/battle/state"
 
 /**
  * Why the battle is not advancing. `hidden` = tab hidden / screen locked, `rotate` = the
- * "rotate to landscape" cover is up, `menu` = pause menu, `card` = a card offer is open.
+ * "rotate to landscape" cover is up, `menu` = pause menu, `card` = a card offer is open,
+ * `hud` = the battle HUD scene has not been created yet.
  */
-export type PauseReason = "menu" | "card" | "hidden" | "rotate";
+export type PauseReason = "menu" | "card" | "hidden" | "rotate" | "hud";
 
 export interface BattleLoop {
   readonly state: BattleState;

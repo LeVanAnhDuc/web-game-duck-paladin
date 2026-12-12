@@ -5,11 +5,14 @@ import { barrierX, type BattleEvent, type BattleState } from "../core/battle/sta
 import type { Profile } from "../core/profile";
 import type { StageDef } from "../core/types";
 import { t } from "../i18n";
-import { GAME_H } from "../platform/device";
+import { GAME_H, GAME_W } from "../platform/device";
 import { prefersReducedMotion } from "../platform/device";
 import { loadProfile, saveProfile } from "../platform/storage";
 import { expectedProfileAt } from "../sim/expectedProfile";
 import { ROTATE_OVERLAY_EVENT, rotateOverlayVisible } from "../ui/rotateOverlay";
+import { TOKENS } from "../art/tokens";
+import { textStyleFor } from "../ui/hud/draw";
+import { canPickNow } from "./battle/cardGrace";
 import { dust, skillRing } from "./battle/fx";
 import { GROUND_Y, PX_PER_UNIT, diffUnits, snapshotUnits, worldX, type UnitSnapshot } from "./battle/layout";
 import type { BattleLoop } from "./battle/loop";
@@ -52,6 +55,9 @@ export class BattleScene extends Phaser.Scene {
   private peekX: number | null = null;
   private menuOpen = false;
   private frameEvents: readonly BattleEvent[] = [];
+  /** The offer last seen open and when it opened (performance.now ms), for the pick grace period. */
+  private seenOffer: readonly string[] | null = null;
+  private offerOpenedAt = 0;
 
   constructor() {
     super("Battle");
@@ -65,6 +71,8 @@ export class BattleScene extends Phaser.Scene {
     this.menuOpen = false;
     this.frameEvents = [];
     this.frozen = false;
+    this.seenOffer = null;
+    this.offerOpenedAt = 0;
   }
 
   preload(): void {
@@ -82,6 +90,39 @@ export class BattleScene extends Phaser.Scene {
     for (const u of Object.values(content.units)) if (u.side === "player") ids.add(u.id);
     queueUnitArt(this, [...ids]);
     queueSceneryArt(this, stage.terrain);
+    this.showLoading();
+  }
+
+  /** A centred label and progress bar while new art loads (the loader stays idle when everything is cached). */
+  private showLoading(): void {
+    if (this.load.list.size === 0) return; // everything cached: no loader run, no label
+    const { color, css, stroke, radius } = TOKENS;
+    const cx = GAME_W / 2;
+    const cy = GAME_H / 2;
+    const barW = 360;
+    const barH = 18;
+    const label = this.add.text(cx, cy - 28, t("ui.loading"), textStyleFor(this, "display", 28, css.ink)).setOrigin(0.5);
+    const bar = this.add.graphics();
+    const draw = (v: number): void => {
+      bar.clear();
+      bar.fillStyle(color.paper, 1);
+      bar.fillRoundedRect(cx - barW / 2, cy, barW, barH, radius.cell);
+      if (v > 0) {
+        bar.fillStyle(color.son, 1);
+        bar.fillRoundedRect(cx - barW / 2, cy, barW * Math.min(1, v), barH, radius.cell);
+      }
+      bar.lineStyle(stroke.small, color.ink, 1);
+      bar.strokeRoundedRect(cx - barW / 2, cy, barW, barH, radius.cell);
+    };
+    draw(0);
+    this.load.on("progress", draw);
+    const done = (): void => {
+      this.load.off("progress", draw);
+      label.destroy();
+      bar.destroy();
+    };
+    this.load.once("complete", done);
+    this.events.once("create", done);
   }
 
   create(): void {
@@ -100,6 +141,8 @@ export class BattleScene extends Phaser.Scene {
     });
     const state = this.session.state;
     this.loop = this.session.loop;
+    // held until BattleHudScene.create resumes it: no tick before the HUD exists
+    this.loop.pause("hud");
 
     this.world = new BattleWorld(this, this.stage, worldX(barrierX(state)), this.reduced);
     const cam = this.cameras.main;
@@ -114,7 +157,7 @@ export class BattleScene extends Phaser.Scene {
       onBlockedKey: (code) => {
         const i = CARD_KEYS[code];
         const id = i === undefined ? undefined : this.session.offer?.[i];
-        if (id !== undefined) this.session.pick(id);
+        if (id !== undefined && this.canPick()) this.session.pick(id);
       },
     });
     this.unbindKeys = bindKeyboard(this, this.mapper);
@@ -137,6 +180,7 @@ export class BattleScene extends Phaser.Scene {
       worldLeft: this.world.bounds.x / PX_PER_UNIT,
       worldRight: (this.world.bounds.x + this.world.bounds.width) / PX_PER_UNIT,
       session: this.session,
+      canPick: () => this.canPick(),
       replay: () => this.restartWith(this.launch),
       // straight into the next stage with the same hero and difficulty (loadout is kept)
       next: () => {
@@ -166,11 +210,20 @@ export class BattleScene extends Phaser.Scene {
     // the session holds the loop on a card offer and stops ticking once the battle ended
     const events = this.session.tick(delta, this.mapper.drain());
     this.frameEvents = events;
+    if (this.session.offer !== this.seenOffer) {
+      this.seenOffer = this.session.offer;
+      this.offerOpenedAt = performance.now();
+    }
     this.handleEvents(events);
     // after the end the battle freezes: the last frame is synced once, then units stand still
     if (!this.frozen) this.syncUnits(time);
     if (this.session.outcome) this.frozen = true;
     this.camTarget.x = this.peekX ?? worldX(this.loop.state.hero.x);
+  }
+
+  /** False during the short grace period after an offer opens (a summon key spam must not pick blind). */
+  private canPick(): boolean {
+    return canPickNow(this.offerOpenedAt, performance.now());
   }
 
   /** The next chapter stage once this battle's result has unlocked it, else null. */

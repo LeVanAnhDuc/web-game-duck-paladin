@@ -4,7 +4,7 @@ import { svgDataUrl, unitTextureKey } from "../art/loadArt";
 import { TOKENS } from "../art/tokens";
 import type { ContentIndex } from "../core/types";
 import { t, tf } from "../i18n";
-import { GAME_H, GAME_W } from "../platform/device";
+import { GAME_H, GAME_W, prefersReducedMotion } from "../platform/device";
 import { clampText, compactLayout, keyBadge, NUMBER_CSS_MIN, textStyleFor } from "./hud/draw";
 import { iconTextureKey, portraitFrame } from "./hud/controlPanel";
 import { cardIcon, describeCard, type CardIcon } from "./cardText";
@@ -109,6 +109,11 @@ export class CardPick {
       );
     }
     this.root.setDepth(1100);
+    // a short fade-in shows why the cards are not pickable for an instant (grace period)
+    if (!prefersReducedMotion()) {
+      this.root.setAlpha(0);
+      s.tweens.add({ targets: this.root, alpha: 1, duration: 220 });
+    }
   }
 
   private card(
