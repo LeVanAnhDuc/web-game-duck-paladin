@@ -13,6 +13,7 @@ import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
 import { gearTier, unitTier } from "../tiers";
 import { DIFFICULTIES, equipInPrep, prepModel, stageByOrder, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
+import { drawEnemyStep } from "./enemyPanel";
 import { DIFFICULTY_COLOR } from "./stageMap";
 import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
 import { cellPlate, plusBadge, tap, tierPlate } from "./widgets";
@@ -32,7 +33,12 @@ export interface PrepState {
   error: string | null;
   /** Scroll offset of the owned gear list (FR-43); reset when the slot kind changes. */
   gearScroll: number;
+  /** "Quân địch" (the stage's enemy roster, FR-46) or "Trang bị" (hero and loadout). */
+  view: PrepView;
 }
+
+export const PREP_VIEWS = ["enemies", "loadout"] as const;
+export type PrepView = (typeof PREP_VIEWS)[number];
 
 const CELL = 88;
 const CELL_GAP = 12;
@@ -77,11 +83,33 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     fontSize: 22,
     onClick: () => ctx.goTab("map"),
   });
-  layer.add(
-    s.add
-      .text(area.x + area.w / 2, area.y + 16 + headH / 2, tf("ui.prep.title", { stage: t(stage.id), terrain: t(stage.terrain) }), textStyleFor(s, "display", 32, css.goLo))
-      .setOrigin(0.5),
-  );
+  // Quân địch · Trang bị: the two steps of prep, a segmented control at the header's right
+  const segW = Math.max(mt, Math.min(150, fontPx(s, 20) * 5.6));
+  const segLeft = area.x + area.w - 20 - PREP_VIEWS.length * (segW + 6) + 6;
+  PREP_VIEWS.forEach((v, i) => {
+    const on = state.view === v;
+    drawButton(s, layer, {
+      x: segLeft + segW / 2 + i * (segW + 6),
+      y: area.y + 16 + headH / 2,
+      w: segW,
+      h: headH,
+      minTouch: mt,
+      label: t(`ui.prep.tab.${v}`),
+      selected: on,
+      fontSize: 20,
+      onClick: () => {
+        if (on) return;
+        state.view = v;
+        state.error = null;
+        ctx.refresh();
+      },
+    });
+  });
+  const titleL = area.x + 20 + 160 + 12;
+  const titleText = s.add
+    .text((titleL + segLeft - 12) / 2, area.y + 16 + headH / 2, tf("ui.prep.title", { stage: t(stage.id), terrain: t(stage.terrain) }), textStyleFor(s, "display", 32, css.goLo))
+    .setOrigin(0.5);
+  layer.add(clampText(titleText, segLeft - 12 - titleL, 1));
 
   // what the terrain buff does here for the selected hero (or who would get it)
   const buffY = area.y + 16 + headH + 18;
@@ -103,6 +131,12 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   const label = (x: number, y: number, text: string): void => {
     layer.add(s.add.text(x, y, text, textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5));
   };
+
+  if (state.view === "enemies") {
+    drawEnemyStep(ctx, stage, state.difficulty, y0 - 10, area.y + area.h - 24 - Math.max(76, mt) / 2 - Math.max(60, mt) / 2 - 44);
+    footer();
+    return;
+  }
 
   // -- heroes
   const colA = area.x + 28;
@@ -275,70 +309,77 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
     layer.add(clampText(err, hintW, 2));
   }
 
-  // -- difficulty and start
-  const btnH = Math.max(60, mt);
-  const rowY = area.y + area.h - 24 - Math.max(76, mt) / 2;
-  label(colA, rowY - btnH / 2 - 16, t("ui.prep.difficulty"));
-  DIFFICULTIES.forEach((d, i) => {
-    drawButton(s, layer, {
-      x: colA + 75 + i * 162,
-      y: rowY + 6,
-      w: 150,
-      h: btnH,
-      minTouch: mt,
-      label: t(`ui.difficulty.${d}`),
-      selected: d === state.difficulty,
-      fontSize: 24,
-      onClick: () => {
-        state.difficulty = d;
-        ctx.refresh();
-      },
-    });
-    // a coloured underline keys each difficulty to the map's best-difficulty pills
-    const u = s.add.graphics();
-    u.fillStyle(DIFFICULTY_COLOR[d], 1);
-    u.fillRect(colA + 75 + i * 162 - 40, rowY + 6 + btnH / 2 - 9, 80, 4);
-    layer.add(u);
-  });
-  const startH = Math.max(76, mt);
-  // boss stage: what winning can drop, from core's drop table, between difficulty and start
-  const pool = dropTable(stage);
-  const poolText = describeDropPool(stage);
-  if (pool && poolText) {
-    const px = colA + 2 * 162 + 150 + 24;
-    const pw = area.x + area.w - 28 - 300 - 20 - px;
-    // on a phone the hint line above sits lower, so the plate starts nearer the buttons
-    const top = rowY - btnH / 2 - (compact ? 14 : 30);
-    const bottom = rowY + Math.max(btnH, mt) / 2 + 6;
-    const box = s.add.graphics();
-    cellPlate(box, px, top, pw, bottom - top, color.ngheHi, null);
-    layer.add(box);
-    const title = s.add.text(px + 12, top + 8, t("ui.drops.title"), textStyleFor(s, "display", 18, css.sonLo)).setOrigin(0, 0);
-    layer.add(clampText(title, pw - 24, 1));
-    let ty = title.y + title.height + 2;
-    if (!compact) {
-      // one small icon per piece in the pool, in table order
-      const icon = 22;
-      const step = Math.min(icon + 4, (pw - 24) / pool.entries.length);
-      pool.entries.forEach((e, i) => {
-        const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * step, ty + icon / 2, icon);
-        if (img) layer.add(img);
+  footer();
+
+  /** Difficulty, the boss drop pool and "Vào trận": the same on both steps. */
+  function footer(): void {
+    if (!stage) return;
+    const colA = area.x + 28;
+    // -- difficulty and start
+    const btnH = Math.max(60, mt);
+    const rowY = area.y + area.h - 24 - Math.max(76, mt) / 2;
+    label(colA, rowY - btnH / 2 - 16, t("ui.prep.difficulty"));
+    DIFFICULTIES.forEach((d, i) => {
+      drawButton(s, layer, {
+        x: colA + 75 + i * 162,
+        y: rowY + 6,
+        w: 150,
+        h: btnH,
+        minTouch: mt,
+        label: t(`ui.difficulty.${d}`),
+        selected: d === state.difficulty,
+        fontSize: 24,
+        onClick: () => {
+          state.difficulty = d;
+          ctx.refresh();
+        },
       });
-      ty += icon + 2;
+      // a coloured underline keys each difficulty to the map's best-difficulty pills
+      const u = s.add.graphics();
+      u.fillStyle(DIFFICULTY_COLOR[d], 1);
+      u.fillRect(colA + 75 + i * 162 - 40, rowY + 6 + btnH / 2 - 9, 80, 4);
+      layer.add(u);
+    });
+    const startH = Math.max(76, mt);
+    // boss stage: what winning can drop, from core's drop table, between difficulty and start
+    const pool = dropTable(stage);
+    const poolText = describeDropPool(stage);
+    if (pool && poolText) {
+      const px = colA + 2 * 162 + 150 + 24;
+      const pw = area.x + area.w - 28 - 300 - 20 - px;
+      // on a phone the hint line above sits lower, so the plate starts nearer the buttons
+      const top = rowY - btnH / 2 - (compact ? 14 : 30);
+      const bottom = rowY + Math.max(btnH, mt) / 2 + 6;
+      const box = s.add.graphics();
+      cellPlate(box, px, top, pw, bottom - top, color.ngheHi, null);
+      layer.add(box);
+      const title = s.add.text(px + 12, top + 8, t("ui.drops.title"), textStyleFor(s, "display", 18, css.sonLo)).setOrigin(0, 0);
+      layer.add(clampText(title, pw - 24, 1));
+      let ty = title.y + title.height + 2;
+      if (!compact) {
+        // one small icon per piece in the pool, in table order
+        const icon = 22;
+        const step = Math.min(icon + 4, (pw - 24) / pool.entries.length);
+        pool.entries.forEach((e, i) => {
+          const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * step, ty + icon / 2, icon);
+          if (img) layer.add(img);
+        });
+        ty += icon + 2;
+      }
+      const line = s.add.text(px + 12, ty, poolText, textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0);
+      layer.add(clampText(line, pw - 24, 2));
     }
-    const line = s.add.text(px + 12, ty, poolText, textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0);
-    layer.add(clampText(line, pw - 24, 2));
+    drawButton(s, layer, {
+      x: area.x + area.w - 28 - 150,
+      y: rowY,
+      w: 300,
+      h: startH,
+      minTouch: mt,
+      label: t("ui.prep.start"),
+      selected: true,
+      fontSize: 36,
+      onClick: () =>
+        ctx.startBattle({ stageOrder: state.stageOrder, heroId: model.heroId, difficulty: state.difficulty, preset: ctx.preset }),
+    });
   }
-  drawButton(s, layer, {
-    x: area.x + area.w - 28 - 150,
-    y: rowY,
-    w: 300,
-    h: startH,
-    minTouch: mt,
-    label: t("ui.prep.start"),
-    selected: true,
-    fontSize: 36,
-    onClick: () =>
-      ctx.startBattle({ stageOrder: state.stageOrder, heroId: model.heroId, difficulty: state.difficulty, preset: ctx.preset }),
-  });
 }

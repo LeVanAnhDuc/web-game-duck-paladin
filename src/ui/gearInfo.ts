@@ -12,6 +12,8 @@ export interface GearInfo {
   title: string;
   plus: number;
   tier: Tier;
+  /** Units and monsters use the unit tier style (no rose glow); absent = gear. */
+  tierKind?: "gear" | "unit";
   /** "Kỹ năng", "Kỹ năng ★" or "Vật phẩm". */
   type: string;
   /** What it does at the current level. */
