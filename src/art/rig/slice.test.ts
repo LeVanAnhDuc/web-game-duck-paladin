@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
-import { cropRgba, defaultAnchor, removeBackdrop, slicePartSheet, trimToContent, type Rgba } from "./slice";
+import { RIDER_SEAT, cropRgba, defaultAnchor, removeBackdrop, slicePartSheet, trimToContent, type Rgba } from "./slice";
 
 type RGB = [number, number, number];
 const WHITE: RGB = [255, 255, 255];
@@ -294,5 +294,34 @@ describe("slicePartSheet", () => {
     const parts = slicePartSheet({ width: back.width, height: back.height, data: new Uint8Array(back.data) }, "chariot");
     expect(parts[3]?.name).toBe("wheel");
     expect(parts).toHaveLength(12);
+  });
+
+  it("names a rider sheet's cells: mount and seated rider, the weapon arm, the four legs", () => {
+    const parts = slicePartSheet(sheet([7]), "rider");
+    expect(parts.map((p) => p.name)).toEqual([
+      "body", "head", "tail", "rider",
+      "upperArm", "forearm", "weapon",
+      "legFrontNear", "legFrontFar", "legBackNear", "legBackFar",
+    ]);
+  });
+
+  it("seats the rider at its hips and hangs the rider's arm and the mount's legs from their tops", () => {
+    const parts = slicePartSheet(sheet(), "rider");
+    const by = (n: string) => parts.find((p) => p.name === n)!;
+    expect(by("rider").anchor).toEqual(RIDER_SEAT);
+    for (const n of ["upperArm", "forearm", "legFrontNear", "legBackFar"]) expect(by(n).anchor[1], n).toBeLessThan(0.35);
+  });
+});
+
+describe("defaultAnchor (rider)", () => {
+  it("holds a flag by the butt of its pole, its lowest point", () => {
+    const b = blank(60, 80);
+    fill(b, 10, 8, 30, 16, INK); // the cloth, top left
+    for (let k = 0; k < 60; k++) fill(b, 20 + Math.floor(k / 3), 8 + k, 3, 1, INK); // the pole leaning right
+    const cut = trimToContent(removeBackdrop(b))!;
+    const [ax, ay] = defaultAnchor("rider", "accessory", cut);
+    expect(ay * cut.image.height).toBeGreaterThan(cut.content.y + cut.content.h * 0.9);
+    // under the butt of the pole (x ≈ 20 + 59/3 + 1.5 in the source), not the middle of the cloth
+    expect(ax * cut.image.width + (10 - cut.content.x)).toBeCloseTo(41, 0);
   });
 });

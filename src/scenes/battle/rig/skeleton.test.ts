@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RIG_MANIFEST } from "../../../art/manifest";
 import { TEMPLATE_PARTS, type RigTemplate } from "../../../art/rig/templates";
 import { skeletonFor } from "./config";
-import { DEFAULT_PARAMS, createPose, pose } from "./poses";
+import { BONES, DEFAULT_PARAMS, createPose, pose } from "./poses";
 import { CHIBI, LIMB_WIDTH, NECK_Y, buildSkeleton, weaponLengthOf, proportion, rigScale, solve, stretchFor, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
 
 /**
@@ -12,7 +12,7 @@ import { CHIBI, LIMB_WIDTH, NECK_Y, buildSkeleton, weaponLengthOf, proportion, r
 function synthetic(template: RigTemplate, over: Record<string, PartSpec> = {}): RigSpec {
   const parts: Record<string, PartSpec> = {};
   for (const name of TEMPLATE_PARTS[template]) {
-    const limb = /Arm|arm|thigh|shin|Upper|Lower|Leg|tail/.test(name);
+    const limb = /Arm|arm|thigh|shin|Upper|Lower|Leg|^leg|tail/.test(name);
     parts[name] = limb ? { w: 40, h: 100, anchor: [0.5, 0.15] } : { w: 120, h: 120, anchor: [0.5, 0.5] };
   }
   parts.head = { w: 100, h: 90, anchor: [0.5, 0.95] };
@@ -155,11 +155,92 @@ describe("buildSkeleton (beasts)", () => {
   });
 
   it("builds every imported rig", () => {
+    expect(Object.values(RIG_MANIFEST).some((r) => r.template === "rider")).toBe(true);
     for (const id of Object.keys(RIG_MANIFEST)) {
       const s = skeletonFor(id)!;
       expect(s.height, id).toBeGreaterThan(50);
       expect(s.draw.length, id).toBeGreaterThan(8);
     }
+  });
+});
+
+describe("buildSkeleton (rider)", () => {
+  // a mount body 240x170, a seated rider 160x200 seated at its hips, cell-sized arm parts
+  const spec = synthetic("rider", {
+    body: { w: 240, h: 170, anchor: [0.5, 0.5] },
+    head: { w: 120, h: 120, anchor: [0.12, 0.62] },
+    rider: { w: 160, h: 200, anchor: [0.5, 0.62] },
+    weapon: { w: 30, h: 200, anchor: [0.5, 0.7] },
+    accessory: { w: 120, h: 160, anchor: [0.6, 0.95] },
+  });
+  const s = buildSkeleton(spec, { trunk: true });
+  const xf = xforms(s);
+  solve(s, createPose("rider"), xf);
+  const order = s.draw.map((i) => s.bones[i]!.name);
+
+  it("has one bone per sheet part plus the root, parents first", () => {
+    expect(s.bones.map((b) => b.name).sort()).toEqual(["root", ...TEMPLATE_PARTS.rider].sort());
+    expect(s.bones.map((b) => b.name)).toEqual([...BONES.rider]);
+    s.bones.forEach((b, i) => expect(b.parent, b.name).toBeLessThan(i));
+    expect(s.trunk).toBe(true);
+    expect(buildSkeleton(spec).trunk).toBe(false);
+  });
+
+  it("stands the mount on its near feet and seats the rider on its back", () => {
+    const sole = along(at(s, xf, "legFrontNear"), s.thigh).y;
+    expect(sole).toBeCloseTo(0, 6);
+    const body = at(s, xf, "body");
+    expect(at(s, xf, "rider").y).toBeLessThan(body.y);
+    expect(at(s, xf, "head").x).toBeGreaterThan(body.x);
+    expect(at(s, xf, "tail").x).toBeLessThan(body.x);
+    // the rider and its flag count in the height (the painted hero is measured with them)
+    expect(s.height).toBeGreaterThan(-body.y + 170 / 2);
+  });
+
+  it("hangs the weapon arm from the rider and puts the weapon in its hand", () => {
+    expect(s.bones[s.index.upperArm!]!.parent).toBe(s.index.rider);
+    expect(s.bones[s.index.forearm!]!.parent).toBe(s.index.upperArm);
+    expect(s.bones[s.index.weapon!]!.parent).toBe(s.index.forearm);
+    expect(s.bones[s.index.weapon!]!.aim).toBe(true);
+    expect(s.bones[s.index.accessory!]!.parent).toBe(s.index.rider);
+  });
+
+  it("brings the cell-sized arm and weapon down to the rider's size", () => {
+    const p = proportion(spec);
+    expect(p.rider!.sx).toBeCloseTo(CHIBI.rider, 9);
+    expect(p.upperArm!.sx).toBeLessThan(1);
+    expect(p.upperArm!.sx).toBe(p.upperArm!.sy);
+    expect(Math.max(p.weapon!.w, p.weapon!.h)).toBeCloseTo(CHIBI.riderWeapon * p.rider!.h, 6);
+  });
+
+  it("draws the far legs first, the rider over the mount and the weapon arm over the rider", () => {
+    const pos = (n: string): number => order.indexOf(n);
+    expect(pos("legFrontFar")).toBeLessThan(pos("body"));
+    expect(pos("legBackFar")).toBeLessThan(pos("body"));
+    expect(pos("legFrontNear")).toBeGreaterThan(pos("body"));
+    expect(pos("rider")).toBeGreaterThan(pos("head"));
+    expect(pos("accessory")).toBeLessThan(pos("rider"));
+    expect(order.slice(-3)).toEqual(["weapon", "forearm", "upperArm"]);
+    expect(order).toHaveLength(12);
+  });
+
+  it("keeps the planted feet on the ground through the walk cycle", () => {
+    const p = createPose("rider");
+    for (let i = 0; i < 32; i++) {
+      pose("rider", "walk", i / 32, { ...DEFAULT_PARAMS, thigh: s.thigh }, p);
+      solve(s, p, xf);
+      const near = ["legFrontNear", "legBackNear"].map((n) => along(at(s, xf, n), s.thigh).y);
+      expect(Math.max(...near), `t=${i / 32}`).toBeCloseTo(0, 6);
+    }
+    expect(s.stride).toBeGreaterThan(0);
+  });
+
+  it("mirrors a mount drawn facing left and moves the attach points with it", () => {
+    const m = buildSkeleton(spec, { mirror: "all", shoulder: [0.2, 0.3] });
+    expect(m.bones.every((b) => !b.part || b.flip)).toBe(true);
+    const arm = m.bones[m.index.upperArm!]!;
+    // 0.2 of the rider image, measured from its (mirrored) seat at 0.5: left of the seat
+    expect(arm.x).toBeCloseTo((0.2 - 0.5) * 160 * CHIBI.rider, 6);
   });
 });
 

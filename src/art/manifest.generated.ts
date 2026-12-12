@@ -64,7 +64,7 @@ export interface GeneratedRigPart {
 }
 
 export interface GeneratedRig {
-  template: "humanoid" | "quadruped" | "chariot";
+  template: "humanoid" | "quadruped" | "chariot" | "rider";
   /** Every part packed into one image, under the site root. */
   atlas: string;
   parts: Record<string, GeneratedRigPart>;
@@ -183,6 +183,19 @@ export const RIG_MANIFEST: Record<string, GeneratedRig> = {
     thighBack: { x: 220, y: 255, w: 110, h: 186, anchor: [0.469, 0.213] },
     shinBack: { x: 110, y: 255, w: 108, h: 194, anchor: [0.385, 0.198] },
   } },
+  batrieu: { template: "rider", atlas: "art/parts/batrieu/atlas.png", parts: {
+    body: { x: 285, y: 480, w: 490, h: 370, anchor: [0.5, 0.5] },
+    head: { x: 0, y: 0, w: 478, h: 478, anchor: [0.12, 0.62] },
+    tail: { x: 650, y: 925, w: 305, h: 141, anchor: [0.9, 0.3], rot: 90 },
+    rider: { x: 480, y: 0, w: 467, h: 477, anchor: [0.5, 0.62] },
+    upperArm: { x: 508, y: 925, w: 140, h: 312, anchor: [0.634, 0.159] },
+    forearm: { x: 164, y: 925, w: 162, h: 347, anchor: [0.464, 0.14] },
+    weapon: { x: 0, y: 480, w: 109, h: 443, anchor: [0.439, 0.699] },
+    legFrontNear: { x: 111, y: 480, w: 172, h: 375, anchor: [0.505, 0.206] },
+    legFrontFar: { x: 777, y: 480, w: 164, h: 366, anchor: [0.487, 0.199] },
+    legBackNear: { x: 0, y: 925, w: 162, h: 354, anchor: [0.499, 0.206] },
+    legBackFar: { x: 328, y: 925, w: 178, h: 337, anchor: [0.433, 0.207] },
+  } },
   cung_no_nui: { template: "humanoid", atlas: "art/parts/cung_no_nui/atlas.png", parts: {
     head: { x: 0, y: 839, w: 424, h: 346, anchor: [0.662, 0.974] },
     torso: { x: 0, y: 0, w: 394, h: 437, anchor: [0.5, 0.5] },
@@ -264,6 +277,20 @@ export const RIG_MANIFEST: Record<string, GeneratedRig> = {
     thighBack: { x: 551, y: 0, w: 91, h: 203, anchor: [0.479, 0.197] },
     shinBack: { x: 352, y: 0, w: 102, h: 204, anchor: [0.419, 0.191] },
   } },
+  haibatrung: { template: "rider", atlas: "art/parts/haibatrung/atlas.png", parts: {
+    body: { x: 0, y: 926, w: 490, h: 370, anchor: [0.5, 0.5] },
+    head: { x: 0, y: 0, w: 477, h: 478, anchor: [0.12, 0.62] },
+    tail: { x: 321, y: 1298, w: 305, h: 142, anchor: [0.9, 0.3], rot: 90 },
+    rider: { x: 0, y: 480, w: 496, h: 444, anchor: [0.5, 0.62] },
+    upperArm: { x: 179, y: 1298, w: 140, h: 311, anchor: [0.632, 0.158] },
+    forearm: { x: 822, y: 926, w: 161, h: 347, anchor: [0.461, 0.138] },
+    weapon: { x: 498, y: 480, w: 109, h: 443, anchor: [0.441, 0.698] },
+    accessory: { x: 479, y: 0, w: 478, h: 461, anchor: [0.487, 0.952] },
+    legFrontNear: { x: 609, y: 480, w: 172, h: 375, anchor: [0.505, 0.206] },
+    legFrontFar: { x: 492, y: 926, w: 164, h: 366, anchor: [0.487, 0.199] },
+    legBackNear: { x: 658, y: 926, w: 162, h: 353, anchor: [0.5, 0.207] },
+    legBackFar: { x: 0, y: 1298, w: 177, h: 337, anchor: [0.436, 0.207] },
+  } },
   han_hieuuy: { template: "humanoid", atlas: "art/parts/han_hieuuy/atlas.png", parts: {
     head: { x: 104, y: 0, w: 397, h: 453, anchor: [0.596, 0.969] },
     torso: { x: 503, y: 0, w: 345, h: 451, anchor: [0.5, 0.5] },
@@ -304,6 +331,19 @@ export const RIG_MANIFEST: Record<string, GeneratedRig> = {
     shinFront: { x: 0, y: 533, w: 205, h: 339, anchor: [0.475, 0.207] },
     thighBack: { x: 0, y: 874, w: 209, h: 283, anchor: [0.456, 0.208] },
     shinBack: { x: 207, y: 533, w: 222, h: 335, anchor: [0.426, 0.207] },
+  } },
+  han_ky: { template: "rider", atlas: "art/parts/han_ky/atlas.png", parts: {
+    body: { x: 0, y: 550, w: 511, h: 387, anchor: [0.5, 0.5] },
+    head: { x: 0, y: 939, w: 396, h: 335, anchor: [0.85, 0.8] },
+    tail: { x: 561, y: 939, w: 304, h: 254, anchor: [0.12, 0.08] },
+    rider: { x: 50, y: 0, w: 228, h: 526, anchor: [0.5, 0.62], scale: 1.15 },
+    upperArm: { x: 398, y: 939, w: 161, h: 319, anchor: [0.394, 0.196] },
+    forearm: { x: 513, y: 550, w: 130, h: 341, anchor: [0.427, 0.144] },
+    weapon: { x: 0, y: 0, w: 48, h: 548, anchor: [0.5, 0.697] },
+    legFrontNear: { x: 630, y: 0, w: 148, h: 451, anchor: [0.492, 0.162], scale: 1.2 },
+    legFrontFar: { x: 780, y: 0, w: 117, h: 423, anchor: [0.472, 0.137], scale: 1.2 },
+    legBackNear: { x: 468, y: 0, w: 160, h: 469, anchor: [0.491, 0.165], scale: 1.2 },
+    legBackFar: { x: 280, y: 0, w: 186, h: 491, anchor: [0.449, 0.168], scale: 1.2 },
   } },
   han_no: { template: "humanoid", atlas: "art/parts/han_no/atlas.png", parts: {
     head: { x: 0, y: 510, w: 443, h: 422, anchor: [0.564, 0.979] },
@@ -482,5 +522,19 @@ export const RIG_MANIFEST: Record<string, GeneratedRig> = {
     backLowerNear: { x: 689, y: 0, w: 91, h: 189, anchor: [0.497, 0.213] },
     backUpperFar: { x: 870, y: 0, w: 96, h: 183, anchor: [0.485, 0.213] },
     backLowerFar: { x: 185, y: 245, w: 92, h: 171, anchor: [0.449, 0.214] },
+  } },
+  voi_me_linh: { template: "quadruped", atlas: "art/parts/voi_me_linh/atlas.png", parts: {
+    body: { x: 377, y: 479, w: 490, h: 370, anchor: [0.5, 0.5] },
+    head: { x: 0, y: 0, w: 477, h: 477, anchor: [0.12, 0.62] },
+    tail: { x: 179, y: 1228, w: 306, h: 142, anchor: [0.9, 0.3], rot: 90 },
+    accessory: { x: 479, y: 0, w: 450, h: 418, anchor: [0.5, 0.5] },
+    frontUpperNear: { x: 0, y: 479, w: 176, h: 376, anchor: [0.514, 0.206] },
+    frontLowerNear: { x: 175, y: 857, w: 163, h: 368, anchor: [0.488, 0.201] },
+    frontUpperFar: { x: 526, y: 857, w: 167, h: 352, anchor: [0.529, 0.207] },
+    frontLowerFar: { x: 695, y: 857, w: 179, h: 343, anchor: [0.436, 0.207] },
+    backUpperNear: { x: 178, y: 479, w: 197, h: 375, anchor: [0.486, 0.206] },
+    backLowerNear: { x: 0, y: 857, w: 173, h: 369, anchor: [0.499, 0.207] },
+    backUpperFar: { x: 340, y: 857, w: 184, h: 358, anchor: [0.484, 0.207] },
+    backLowerFar: { x: 0, y: 1228, w: 177, h: 334, anchor: [0.448, 0.207] },
   } },
 };

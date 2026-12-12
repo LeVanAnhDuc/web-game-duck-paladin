@@ -211,7 +211,7 @@ export interface GeneratedRigPart {
 }
 
 export interface GeneratedRig {
-  template: "humanoid" | "quadruped" | "chariot";
+  template: "humanoid" | "quadruped" | "chariot" | "rider";
   /** Every part packed into one image, under the site root. */
   atlas: string;
   parts: Record<string, GeneratedRigPart>;

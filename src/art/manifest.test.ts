@@ -69,11 +69,14 @@ describe("RIG_MANIFEST", () => {
     }
   });
 
-  it("assigns the beasts and the chariot their templates and everyone else humanoid", () => {
+  it("assigns the beasts, the chariot and the riders their templates and everyone else humanoid", () => {
     expect(RIG_TEMPLATE.ngua_sat).toBe("quadruped");
     expect(RIG_TEMPLATE.voi_chin_nga).toBe("quadruped");
+    // the war elephant: its sheet was sliced as a humanoid while it was missing here
+    expect(RIG_TEMPLATE.voi_me_linh).toBe("quadruped");
     expect(RIG_TEMPLATE.an_thuchien).toBe("quadruped");
     expect(RIG_TEMPLATE.an_chienxa).toBe("chariot");
+    for (const id of ["haibatrung", "batrieu", "han_ky"]) expect(RIG_TEMPLATE[id], id).toBe("rider");
     expect(RIG_TEMPLATE.giong).toBe("humanoid");
     expect(Object.keys(RIG_TEMPLATE).sort()).toEqual([...contentIds].sort());
   });

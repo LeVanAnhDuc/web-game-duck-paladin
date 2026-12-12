@@ -5,7 +5,7 @@
  */
 import { content } from "../../content";
 
-export type RigTemplate = "humanoid" | "quadruped" | "chariot";
+export type RigTemplate = "humanoid" | "quadruped" | "chariot" | "rider";
 
 export const SHEET_COLS = 4;
 export const SHEET_ROWS = 3;
@@ -27,16 +27,27 @@ export const TEMPLATE_PARTS: Record<RigTemplate, readonly string[]> = {
     "driverTorso", "driverHead", "driverArm", "weapon",
     "horseLegFrontNear", "horseLegFrontFar", "horseLegBackNear", "horseLegBackFar",
   ],
+  // a mount with one-piece legs and a seated rider drawn as ONE piece (no weapon arm); the
+  // weapon arm is two bones so the rider can strike
+  rider: [
+    "body", "head", "tail", "rider",
+    "upperArm", "forearm", "weapon", "accessory",
+    "legFrontNear", "legFrontFar", "legBackNear", "legBackFar",
+  ],
 };
 
 const NON_HUMANOID: Record<string, RigTemplate> = {
   ngua_sat: "quadruped",
   voi_chin_nga: "quadruped",
+  voi_me_linh: "quadruped",
   an_thuchien: "quadruped",
   an_chienxa: "chariot",
+  haibatrung: "rider",
+  batrieu: "rider",
+  han_ky: "rider",
 };
 
-/** Template for a content id: the beasts and the chariot are listed, everyone else is humanoid. */
+/** Template for a content id: the beasts, the chariot and the riders are listed, everyone else is humanoid. */
 export function rigTemplateFor(id: string): RigTemplate {
   return NON_HUMANOID[id] ?? "humanoid";
 }

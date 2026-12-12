@@ -9,7 +9,7 @@
  * flip the whole container.
  */
 import type { RigTemplate } from "../../../art/rig/templates";
-import { BONES, type Pose } from "./poses";
+import { BONES, RIDER_LEG_SWING, type Pose } from "./poses";
 
 export interface PartSpec {
   w: number;
@@ -44,7 +44,23 @@ export interface RigOptions {
    * without this the weapon keeps its sheet size.
    */
   weaponLength?: number;
+  /** Rider: the mount is an elephant (its trunk sways); default a horse. */
+  trunk?: boolean;
+  /**
+   * Rider: where the rider's seat (its anchor) sits on the mount's body, 0..1 of the body
+   * image in the rig's facing-right frame (after mirroring). Default RIDER_SEAT_ON_BODY.
+   */
+  seat?: readonly [number, number];
+  /** Rider: the weapon arm's shoulder on the rider image, 0..1, facing-right frame. */
+  shoulder?: readonly [number, number];
+  /** Rider: where the rider holds the accessory (a flag's pole), 0..1 of the rider image. */
+  hold?: readonly [number, number];
 }
+
+/** Default rider attach points (see RigOptions): on the top of the back, a little behind the middle. */
+export const RIDER_SEAT_ON_BODY: readonly [number, number] = [0.45, 0.1];
+export const RIDER_SHOULDER: readonly [number, number] = [0.55, 0.35];
+export const RIDER_HOLD: readonly [number, number] = [0.3, 0.55];
 
 export interface Bone {
   name: string;
@@ -85,7 +101,7 @@ export interface ScaledPart extends PartSpec {
  * the head grows up to 2x. Tuned in between the first pass (adult limbs, too long and thick)
  * and the second (head 1.7, legs 0.62: big body, tiny limbs). Per-id `scale` overrides apply last.
  */
-export const CHIBI = { head: 1.5, leg: 0.8, arm: 0.9, torsoWidth: 1.08, beastLeg: 0.95 } as const;
+export const CHIBI = { head: 1.5, leg: 0.8, arm: 0.9, torsoWidth: 1.08, beastLeg: 0.95, mountLeg: 0.6, rider: 1.15, riderArm: 0.4, riderWeapon: 0.6 } as const;
 /** Width of a shortened limb relative to the sheet's: a touch fuller, never thinner. */
 export const LIMB_WIDTH = 1.06;
 
@@ -96,6 +112,7 @@ const BEAST_LEGS = [
   "backUpperNear", "backLowerNear", "backUpperFar", "backLowerFar",
 ];
 const HORSE_LEGS = ["horseLegFrontNear", "horseLegFrontFar", "horseLegBackNear", "horseLegBackFar"];
+const MOUNT_LEGS = ["legFrontNear", "legFrontFar", "legBackNear", "legBackFar"];
 
 const clampN = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -138,6 +155,29 @@ export function proportion(spec: RigSpec, mirrored: (name: string) => boolean = 
       span(out.frontUpperNear, mirrored("frontUpperNear"), t.h * 0.5) +
       reach(out.frontLowerNear, mirrored("frontLowerNear"), t.h * 0.5);
     shrink(BEAST_LEGS, clampN((CHIBI.beastLeg * t.h) / Math.max(1, legNow), 0.35, 1));
+  } else if (spec.template === "rider") {
+    // a mount's one-piece legs are drawn as tall as its body; the painted mount stands on
+    // short, stout legs whose tops hide inside the belly
+    const legNow = reach(out.legFrontNear, mirrored("legFrontNear"), t.h);
+    shrink(MOUNT_LEGS, clampN((CHIBI.mountLeg * t.h) / Math.max(1, legNow), 0.35, 1));
+    const even = (names: readonly string[], f: number): void => {
+      for (const n of names) {
+        const p = out[n];
+        if (p) out[n] = { ...p, w: p.w * f, h: p.h * f, sx: p.sx * f, sy: p.sy * f };
+      }
+    };
+    // the painted rider sits large on the mount: a touch bigger than the sheet draws it
+    even(["rider"], CHIBI.rider);
+    // the weapon arm and the weapon are drawn cell-sized: bring the arm (shoulder to the
+    // middle of the hand) and the weapon (its long side) to their share of the rider
+    const r = out.rider;
+    if (r) {
+      const armNow =
+        span(out.upperArm, mirrored("upperArm"), r.h * 0.2) + handReach(out.forearm, mirrored("forearm"), r.h * 0.2);
+      even(["upperArm", "forearm"], clampN((CHIBI.riderArm * r.h) / Math.max(1, armNow), 0.2, 1));
+      const w = out.weapon;
+      if (w) even(["weapon"], clampN((CHIBI.riderWeapon * r.h) / Math.max(1, Math.max(w.w, w.h)), 0.2, 1));
+    }
   } else {
     const legNow = reach(out.horseLegFrontNear, mirrored("horseLegFrontNear"), t.h);
     shrink(HORSE_LEGS, clampN((CHIBI.beastLeg * t.h) / Math.max(1, legNow), 0.35, 1));
@@ -175,6 +215,8 @@ export interface Skeleton {
   weaponArm: "front" | "back";
   /** Humanoid: elbow to the middle of the far hand (a bow's string hand), native px. */
   handBack: number;
+  /** Rider on an elephant: the head (trunk) sways slow and wide. */
+  trunk: boolean;
 }
 
 export interface BoneXform {
@@ -450,6 +492,44 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     stride = 4 * (legU + legL) * Math.sin(BEAST_SWING * DEG);
     thigh = legU;
     shin = legL;
+  } else if (spec.template === "rider") {
+    const body = has("body") ?? { w: 240, h: 170, anchor: [0.5, 0.5] as const };
+    const rider = has("rider") ?? { w: 160, h: 180, anchor: [0.5, 0.62] as const };
+    const legReach = reach(has("legFrontNear"), mirrored("legFrontNear"), body.h * 0.7);
+    /** A point given 0..1 of a part image (facing right), relative to the part's pivot. */
+    const onPart = (name: string, p: PartSpec, at: readonly [number, number]): [number, number] => {
+      const ox = has(name) ? (mirrored(name) ? 1 - p.anchor[0] : p.anchor[0]) : 0.5;
+      return [(at[0] - ox) * p.w, (at[1] - p.anchor[1]) * p.h];
+    };
+    b.add("root", null, 0, 0);
+    b.add("body", "root", 0, 0);
+    // the head hangs on the chest, the tail on the rump; leg tops hide inside the belly, the
+    // far pair a little higher and further in (it stands on the far side)
+    b.add("head", "body", 0.36 * body.w, -0.08 * body.h);
+    b.add("tail", "body", -0.44 * body.w, -0.12 * body.h);
+    b.add("legFrontFar", "body", 0.2 * body.w, 0.14 * body.h);
+    b.add("legBackFar", "body", -0.3 * body.w, 0.14 * body.h);
+    b.add("legFrontNear", "body", 0.27 * body.w, 0.2 * body.h);
+    b.add("legBackNear", "body", -0.23 * body.w, 0.2 * body.h);
+    // the rider sits on the back (one piece), the weapon arm hangs from its shoulder
+    b.add("rider", "body", ...onPart("body", body, opts.seat ?? RIDER_SEAT_ON_BODY));
+    b.add("upperArm", "rider", ...onPart("rider", rider, opts.shoulder ?? RIDER_SHOULDER));
+    b.add("forearm", "upperArm", 0, span(has("upperArm"), mirrored("upperArm"), rider.h * 0.2));
+    b.add("weapon", "forearm", 0, handReach(has("forearm"), mirrored("forearm"), rider.h * 0.2), undefined, true);
+    b.add("accessory", "rider", ...onPart("rider", rider, opts.hold ?? RIDER_HOLD));
+    weaponAngle = weaponAngleOf(has("weapon"), mirrored("weapon"));
+    draw = [
+      "legFrontFar", "legBackFar",
+      "tail", "body",
+      "legBackNear", "legFrontNear",
+      "head",
+      "accessory",
+      "rider",
+      // the hand grips the weapon: the forearm is drawn over it, the upper arm over the elbow
+      "weapon", "forearm", "upperArm",
+    ];
+    stride = 4 * legReach * Math.sin(RIDER_LEG_SWING * DEG);
+    thigh = legReach;
   } else {
     const cart = has("chariotBody") ?? { w: 220, h: 110, anchor: [0.5, 0.5] as const };
     const wheel = has("wheel");
@@ -504,7 +584,8 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     weaponAngle,
     weaponArm,
     handBack,
-    fx: mount === "fx" && spec.template !== "chariot",
+    fx: mount === "fx" && (spec.template === "humanoid" || spec.template === "quadruped"),
+    trunk: spec.template === "rider" && opts.trunk === true,
   };
   // stand it on the ground: the lowest body part touches y = 0
   const box = restBounds(skel, parts);

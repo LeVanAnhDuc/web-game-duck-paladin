@@ -22,6 +22,8 @@ const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   an_phuthuy: 0.85,
   cungthu: 0.8,
   an_cung: 0.75,
+  // the Han horseman's lance reaches past the horse's head
+  han_ky: 0.85,
 };
 
 const MOUNTS: Readonly<Record<string, RigOptions>> = {
@@ -47,6 +49,11 @@ const MOUNTS: Readonly<Record<string, RigOptions>> = {
   // drawn facing left on their sheets
   an_thuchien: { mirror: "all" },
   an_chienxa: { mirror: ["chariotBody", "driverArm"] },
+  // riders: where each sits on the mount and holds its weapon arm (and the sisters' flag)
+  // (the sword in the front sister's hand, the flag in the back sister's)
+  haibatrung: { trunk: true, shoulder: [0.74, 0.47], hold: [0.3, 0.55] },
+  batrieu: { trunk: true, shoulder: [0.66, 0.47] },
+  han_ky: { mirror: "all", shoulder: [0.5, 0.33] },
 };
 
 /** Per-id rig options: the mount and mirroring above plus the weapon length. */

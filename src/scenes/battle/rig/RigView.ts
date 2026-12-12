@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { ensureRigFrames, rigAtlasKey } from "../../../art/loadArt";
 import { TOKENS } from "../../../art/tokens";
+import { prefersReducedMotion } from "../../../platform/device";
 import { FLASH_WHITE } from "../fx";
 import {
   ATTACK_HIT,
@@ -102,6 +103,9 @@ export class RigView {
       shin: skel.shin,
       fx: skel.fx,
       weaponArm: skel.weaponArm,
+      trunk: skel.trunk,
+      // decorative loops (a rider's flag, an elephant's trunk) stay small under reduced motion
+      calm: prefersReducedMotion(),
     };
   }
 
