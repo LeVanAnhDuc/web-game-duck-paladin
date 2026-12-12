@@ -2,15 +2,21 @@ import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { TERRAIN_BUFF_PCT } from "../core/balance";
 import {
-  compactTerrainBuff,
   describeTerrainBuff,
   favouredTerrain,
   favouredTerrainLabel,
+  heroTerrainBuffLabel,
+  mapTerrainBuff,
+  TERRAIN_PCT,
   terrainBuff,
   terrainHeroIds,
 } from "./terrainBuff";
 
-const PCT = Math.round(TERRAIN_BUFF_PCT * 100);
+const PCT = TERRAIN_PCT;
+
+it("TERRAIN_PCT is the core buff as a whole percent", () => {
+  expect(TERRAIN_PCT).toBe(Math.round(TERRAIN_BUFF_PCT * 100));
+});
 
 describe("terrainBuff", () => {
   it("is active only when the hero's affinity is the stage terrain, with the hero's ★ units", () => {
@@ -56,13 +62,24 @@ describe("describeTerrainBuff (prep panel)", () => {
   });
 });
 
-describe("compactTerrainBuff (battle HUD)", () => {
-  it("on-terrain: terrain, hero and ★ with the amounts", () => {
-    expect(compactTerrainBuff(content, "plain", "giong")).toBe(`Đồng bằng · Thánh Gióng và lính ★ +${PCT}% máu, công`);
+describe("heroTerrainBuffLabel (battle HUD)", () => {
+  it("on-terrain: hero and ★ with the amounts", () => {
+    expect(heroTerrainBuffLabel(content.heroes["giong"]!, "plain")).toBe(`Thánh Gióng và lính ★ +${PCT}% máu, công`);
   });
 
-  it("off-terrain: only the terrain name", () => {
-    expect(compactTerrainBuff(content, "village", "giong")).toBe("Làng");
+  it("off-terrain: none", () => {
+    expect(heroTerrainBuffLabel(content.heroes["giong"]!, "village")).toBeNull();
+  });
+});
+
+describe("mapTerrainBuff (chapter map)", () => {
+  it("names the favoured hero with the stat and the percent", () => {
+    expect(mapTerrainBuff(content, "plain")).toBe(`★ Thánh Gióng +${PCT}% máu, công`);
+    expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh +${PCT}% máu, công`);
+  });
+
+  it("is null on a terrain no hero favours", () => {
+    expect(mapTerrainBuff(content, "village")).toBeNull();
   });
 });
 

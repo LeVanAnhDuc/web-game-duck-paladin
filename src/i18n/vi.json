@@ -186,7 +186,7 @@
   "ui.terrain.lockedHero": "{hero} (chưa có) hợp {terrain}",
   "ui.terrain.compact": "{hero} và lính ★ +{pct}% máu, công",
   "ui.terrain.favoured": "Mạnh hơn ở {terrain}: +{pct}% máu, công",
-  "ui.terrain.mapHero": "★ {hero}",
+  "ui.terrain.mapHero": "★ {hero} +{pct}% máu, công",
   "ui.hud.distance": "{n} m",
   "ui.hud.mission": "Nhiệm vụ",
   "ui.hud.paused": "Tạm dừng",

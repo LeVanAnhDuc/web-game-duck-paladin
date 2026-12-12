@@ -2,6 +2,9 @@ import { TERRAIN_BUFF_PCT } from "../core/balance";
 import type { ContentIndex, HeroDef, TerrainId } from "../core/types";
 import { t, tf } from "../i18n";
 
+/** The terrain buff as a whole percent (hp and atk each), for every label. */
+export const TERRAIN_PCT = Math.round(TERRAIN_BUFF_PCT * 100);
+
 /**
  * What the terrain buff does on a stage, read from core data: core's rule (battle/hero.ts,
  * battle/step.ts) adds TERRAIN_BUFF_PCT to the hp and atk of the hero and of that hero's ★
@@ -23,7 +26,7 @@ export function terrainBuff(c: ContentIndex, terrain: TerrainId, heroId: string)
     terrain,
     heroId,
     active: hero !== undefined && hero.affinity === terrain,
-    pct: Math.round(TERRAIN_BUFF_PCT * 100),
+    pct: TERRAIN_PCT,
     starUnitIds: hero ? [...hero.uniqueUnitIds] : [],
   };
 }
@@ -61,14 +64,17 @@ export function describeTerrainBuff(c: ContentIndex, terrain: TerrainId, heroId:
 /** Who is buffed and by how much, short (battle HUD); null when `hero` is off-terrain. */
 export function heroTerrainBuffLabel(hero: HeroDef, terrain: TerrainId): string | null {
   if (hero.affinity !== terrain) return null;
-  return tf("ui.terrain.compact", { hero: t(hero.id), pct: Math.round(TERRAIN_BUFF_PCT * 100) });
+  return tf("ui.terrain.compact", { hero: t(hero.id), pct: TERRAIN_PCT });
 }
 
-/** The battle HUD label: the terrain, plus who is buffed and by how much when on-terrain. */
-export function compactTerrainBuff(c: ContentIndex, terrain: TerrainId, heroId: string): string {
-  const hero = c.heroes[heroId];
-  const buff = hero ? heroTerrainBuffLabel(hero, terrain) : null;
-  return buff === null ? t(terrain) : `${t(terrain)} · ${buff}`;
+/**
+ * The chapter map's node line: the hero(es) buffed on `terrain` with the stat and amount,
+ * e.g. "★ Thánh Gióng +15% máu, công"; null when no hero favours the terrain.
+ */
+export function mapTerrainBuff(c: ContentIndex, terrain: TerrainId): string | null {
+  const heroIds = terrainHeroIds(c, terrain);
+  if (heroIds.length === 0) return null;
+  return tf("ui.terrain.mapHero", { hero: heroIds.map((id) => t(id)).join(", "), pct: TERRAIN_PCT });
 }
 
 /** The terrain a hero, or a hero's ★ unit, is buffed on; null for a common unit. */
@@ -80,5 +86,5 @@ export function favouredTerrain(c: ContentIndex, id: string): TerrainId | null {
 /** Barracks line for a hero or ★ unit: where it is buffed and by how much; null otherwise. */
 export function favouredTerrainLabel(c: ContentIndex, id: string): string | null {
   const terrain = favouredTerrain(c, id);
-  return terrain === null ? null : tf("ui.terrain.favoured", { terrain: t(terrain), pct: Math.round(TERRAIN_BUFF_PCT * 100) });
+  return terrain === null ? null : tf("ui.terrain.favoured", { terrain: t(terrain), pct: TERRAIN_PCT });
 }
