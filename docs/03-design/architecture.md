@@ -49,8 +49,18 @@ graph TD
 
 ## 4. Luồng dữ liệu của đường đi quan trọng nhất
 
-<!-- TODO: một luồng, kể theo bước: request vào đâu -> qua tầng nào -> ghi gì -> trả gì.
-     Chỉ cần 1-2 luồng. Chọn luồng mà mọi thứ khác đi theo. -->
+**Các scene:** `Boot` (tải font, hình) → `Launcher` (màn tiêu đề, "Vào game") → `Hub` (tab Bản đồ / Cửa hàng / Doanh trại; chọn màn mở chuẩn bị trận) → `Battle` + `BattleHud` chạy song song (Battle vẽ thế giới, BattleHud vẽ HUD và nhận chạm; hai scene nói chuyện qua một bridge) → bảng kết quả → quay về `Hub`. Hub đọc lại hồ sơ từ localStorage mỗi lần vào, nên màn mở khóa và vàng luôn khớp với bản đã lưu.
+
+**Luồng một khung hình của trận đánh** (Phaser chỉ đọc, core mới là nơi đổi trạng thái, ADR-0001):
+
+1. Input (bàn phím, chạm) được `InputMapper` gom thành `Command[]`.
+2. `BattleScene.update(time, delta)` gọi `session.tick(delta, commands)`; session là lớp bọc quanh vòng lặp bước cố định `advance(state, delta, cmds)` của core.
+3. Core chạy 0..n bước cố định, trả về `BattleEvent[]` (đơn vị chết, rào sập, nhiệm vụ xong, kết thúc...).
+4. Scene đồng bộ sprite với `state.units` và xử lý events (hiệu ứng, rung màn hình).
+5. Khi một nhiệm vụ hoàn thành, session giữ vòng lặp lại và mở lời mời chọn thẻ; chọn xong thì lưu ngay và chạy tiếp. Khi trận kết thúc, session cộng kết quả vào hồ sơ đúng một lần (`applyStageResult`) và lưu.
+6. HUD đọc cùng `BattleState` để vẽ năng lượng, ô lính, minimap, nhiệm vụ.
+
+Core không biết Phaser, DOM hay localStorage; lưu trữ nằm ở `src/platform/storage.ts`. Bản dev có `window.__duck` (trạng thái trận, vòng lặp, session, `debug.win()`) và `window.__duckUi` (danh sách vùng chạm) cho smoke e2e; cả hai bị loại khỏi bản build.
 
 ## 5. Tech stack
 

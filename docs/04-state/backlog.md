@@ -22,14 +22,16 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 2 cần gọi đúng API lõi: bốc thẻ bằng `rollCardOffer(rng, c, cardOwnership(p, c))`, offer rỗng thì trả `CARD_FALLBACK_GOLD × stage.index` vàng; thẻ chọn giữa trận đưa `cardLevelDelta` vào `applyCardMidBattle`; `parseSave` trả `corrupt`/`tooNew` thì sao lưu chuỗi gốc trước khi ghi (với `tooNew` thì không ghi đè).
 
-**Tiếp theo:** chạy `design-bootstrap` để có `docs/design-system/duck-paladin/MASTER.md`, rồi viết và làm kế hoạch 2 (màn hình trận đánh, dùng lại `buildBattleConfig`).
+**Kế hoạch 2/4 (trận đánh chơi được trên Phaser) đã xong:** màn tiêu đề → Hub (bản đồ mở màn lần lượt, chuẩn bị trận, Cửa hàng, Doanh trại) → trận đánh + HUD (cảm ứng và bàn phím) → chọn thẻ giữa trận → bảng kết quả → về Hub. Có smoke e2e Playwright (`pnpm e2e`, cổng 5410: máy tính 1280×720 + Pixel 7 nằm ngang) và hướng dẫn chạy trong `README.md`.
+
+**Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi lò rèn cường hóa (FR-21) và phần còn lại của kế hoạch 3/4.
 
 ## Việc tiếp theo
 
 | Việc | Liên quan | Ưu tiên | Vì sao ưu tiên đó |
 | --- | --- | --- | --- |
-| Chạy design-bootstrap → MASTER.md | FR-15 | cao | phải có trước mọi UI |
-| Viết và làm kế hoạch 2 (màn hình trận đánh) | FR-01…FR-17 | cao | lõi đã xong, chưa chơi được |
+| Chơi thử kế hoạch 2 và ghi phản hồi | FR-01…FR-17 | cao | trận đánh đã chơi được; cần số liệu thật trước khi chỉnh cân bằng |
+| Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
 | Giai đoạn 2 hình: bộ hướng dẫn vẽ cho AI/họa sĩ | FR-15 · ADR-0002 | trung bình | sau khi chương 1 chơi được |
 | Lò rèn cường hóa +0…+10 (màn hình cho `src/core/forge.ts`) | FR-21 | trung bình | sau buổi chơi thử: Cửa hàng + Doanh trại đã có ở kế hoạch 2, cửa hàng chỉ bán món +0 |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
