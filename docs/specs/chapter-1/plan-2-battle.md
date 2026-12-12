@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Chạy `pnpm dev`, chọn màn/anh hùng/độ khó trên một màn hình khởi động gọn, và chơi trọn một trận chương 1 trên điện thoại (màn ngang, cảm ứng) lẫn máy tính (bàn phím), với hình SVG đã có + hình vector code cho phần còn thiếu.
+**Goal:** Chạy `pnpm dev`, vào Sảnh chính (bản đồ màn mở khóa theo thứ tự, Cửa hàng, Doanh trại, chuẩn bị trận), và chơi trọn một trận chương 1 trên điện thoại (màn ngang, cảm ứng) lẫn máy tính (bàn phím), với hình SVG đã có + hình vector code cho phần còn thiếu.
 
 **Architecture:** Phaser 4 chỉ đọc `BattleState` và gửi `Command[]` qua `advance()` (ADR-0001). Mỗi frame: gom lệnh từ input → `advance(state, delta, cmds)` → đồng bộ sprite với `state.units` → xử lý `state.events` (hiệu ứng, thẻ, kết thúc). Hình đi qua một **manifest** (id → file); thiếu file thì dùng hình vector code dựng sẵn (ADR-0002). Chuyển động nhân vật là **"rig nhẹ" theo thủ tục** trên một hình toàn thân (thở, nhún khi đi, lao khi đánh, chớp khi trúng, ngã khi chết) — bảng bộ phận để sau.
 
@@ -147,3 +147,36 @@ Luật: phe ta phải quay phải, phe địch quay trái khi vẽ — nếu `fa
 - [ ] Step 2: `pnpm exec playwright install chromium` rồi `pnpm e2e` → PASS (sửa cho tới khi xanh).
 - [ ] Step 3: `pnpm test && pnpm typecheck && pnpm build` → PASS.
 - [ ] Step 4: commit `test(e2e): smoke-test launcher, battle and controls` và `docs: how to run and play locally`.
+
+### Task 9: Sảnh chính — bản đồ mở khóa theo thứ tự, chuẩn bị trận
+
+**Files:**
+- Create: `src/ui/hub/hubModel.ts`, `src/ui/hub/stageMap.ts`, `src/ui/hub/prepPanel.ts`, `src/scenes/HubScene.ts`
+- Modify: `src/scenes/LauncherScene.ts` (chỉ còn là màn tiêu đề → "Vào game" mở Hub), `src/main.ts` (đăng ký HubScene), `src/scenes/battle/session.ts` (kết thúc trận → về Hub, màn vừa thắng mở màn sau)
+- Test: `src/ui/hub/hubModel.test.ts`
+
+**Interfaces:**
+- Produces: `stageUnlocked(profile, content, stageIndex): boolean` (màn 1 luôn mở; màn n mở khi `profile.stages[c1s(n-1)]` có giá trị — thắng ở bất kỳ độ khó nào, spec 5.7); `hubTabs = ['map','shop','barracks','prep']`; `prepModel(profile, content, heroId)` → anh hùng sở hữu, 3 ô skill + 2 ô item hiện tại, danh sách gear có thể gắn (dùng `equip` của core, hiển thị lỗi `invalid` như "skill này đã gắn ở ô khác").
+- Bản đồ chương: 10 nút màn theo đường đi ngang, biểu tượng địa hình, dấu đã thắng + độ khó cao nhất, màn khóa có ổ khóa và không bấm được. Chọn màn → bảng chuẩn bị (anh hùng, skill, item, độ khó) → "Vào trận".
+- "Hồ sơ thử nghiệm" (preset expected) **chỉ hiện khi `import.meta.env.DEV`**; bản build không có.
+- Thanh trên Hub: vàng hiện có (Baloo 2, số tabular), các tab Bản đồ / Cửa hàng / Doanh trại.
+
+- [ ] Step 1: test `stageUnlocked` (hồ sơ mới: chỉ màn 1; thắng màn 1 easy → màn 2 mở; màn 3 vẫn khóa), `prepModel` (equip qua core; skill trùng bị từ chối hiển thị lỗi).
+- [ ] Step 2: FAIL → Step 3: hiện thực → Step 4: PASS + `pnpm dev`: hồ sơ mới chỉ vào được màn 1; thắng (dùng hồ sơ thử nghiệm ở dev nếu cần) → màn 2 mở và lưu sau khi tải lại trang.
+- [ ] Step 5: commit `feat(game): add hub with sequential stage unlock and battle prep`.
+
+### Task 10: Cửa hàng + Doanh trại
+
+**Files:**
+- Create: `src/ui/hub/shopPanel.ts`, `src/ui/hub/barracksPanel.ts`, `src/ui/hub/shopModel.ts`
+- Test: `src/ui/hub/shopModel.test.ts`
+
+**Interfaces:**
+- Consumes: core `buyHero`, `unlockUnit`, `buyGear`, `levelHero`, `levelUnit`, `levelPrice`, `saveProfile` (Task 4).
+- Produces: `shopModel(profile, content)` → mục `heroes` (giá, đã sở hữu), `units` (lính chung: giá mở khóa / đã mở), `skills` + `items` (giá, mua sẵn +0; skill ★ không bán — core từ chối), mỗi mục `{ id, price, state: 'buy'|'owned'|'locked'|'poor', shortBy?: number }`; `barracksModel(profile, content)` → anh hùng + lính đã sở hữu với `{ level, nextPrice, maxed, statsNow, statsNext }` (chỉ số qua `resolveStats` với level hiện tại và kế tiếp).
+- UI: lưới thẻ hình (chân dung từ texture unit/hero, icon Task 3 cho skill/item) + giá; nút Mua/Nâng cấp ≥44 px; thiếu vàng → nút xám + "Còn thiếu X". Mỗi giao dịch: gọi core → nếu `ok` lưu ngay (`saveProfile`) và cập nhật vàng; nếu lỗi hiện thông báo theo `reason`. Chống bấm hai lần: khóa nút trong lúc xử lý (core đã thuần, nhưng UI không được gọi hai lần cho một chạm).
+- Lò rèn (cường hóa) **chưa làm** ở kế hoạch này — ghi vào backlog.
+
+- [ ] Step 1: test `shopModel` (hồ sơ mới: Dân binh owned, lính khác 'buy'/'poor' theo vàng; Sơn Tinh 'poor' khi thiếu vàng với `shortBy` đúng; skill ★ không có trong danh sách) và `barracksModel` (nextPrice = levelPrice; level 20 → maxed; statsNext > statsNow).
+- [ ] Step 2: FAIL → Step 3: hiện thực → Step 4: PASS + `pnpm dev`: thắng một màn có vàng → mua lính, nâng level, thấy lính mạnh hơn trong trận sau.
+- [ ] Step 5: commit `feat(game): add shop and barracks`.
