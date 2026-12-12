@@ -44,7 +44,20 @@ const POOLS: string[][] = [
 ];
 
 /** Enemy level per stage at Normal (ADR-0012), picking up after chapter 1's last stage. */
-const LEVELS = [11, 13, 14, 15, 16, 20, 21, 23, 23, 23];
+const LEVELS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+/**
+ * The fine dial (lần 5): the pool above three times over, plus these crossbows. Searched over
+ * seeds 1-200 (the balance gate) once the levels were spread one per stage.
+ */
+const NO = "han_no";
+const EXTRA: string[][] = [[], [NO, NO], [], [NO, NO], [NO, NO, NO, NO], [NO, NO], [NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO]];
+
+/** A stage's pool: POOLS three times, then EXTRA. */
+const poolAt = (i: number): string[] => {
+  const base = POOLS[i] as string[];
+  return [...base, ...base, ...base, ...(EXTRA[i] as string[])];
+};
 
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 5];
@@ -70,7 +83,7 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     rounds: roundsFor(index),
     quotaPerRound: 200 + (index - 1) * 20,
     boss: isBoss,
-    enemyPool: [...(POOLS[i] as string[])],
+    enemyPool: poolAt(i),
     eliteId: "han_hieuuy",
     ...(isBoss ? { bossId: "han_thaithu" } : {}),
     goldReward: GOLD[i] as number,
