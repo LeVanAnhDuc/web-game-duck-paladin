@@ -102,6 +102,19 @@ describe("loadProfile", () => {
     expect(f.data.size).toBe(0);
   });
 
+  it("writes a repaired save back at once (a chapter gift for an old save)", () => {
+    const f = fakeStorage();
+    vi.stubGlobal("window", { localStorage: f.api });
+    const old = newProfile(content);
+    for (let i = 1; i <= 10; i++) old.stages[`c1s${i}`] = "normal";
+    f.data.set("duck-paladin.save", serialize(old));
+    const r = loadProfile(content);
+    expect(r.status).toBe("migrated");
+    expect(JSON.parse(f.data.get("duck-paladin.save") as string).heroes.haibatrung).toBeDefined();
+    // the stored save is now current: the next read is plain ok
+    expect(loadProfile(content).status).toBe("ok");
+  });
+
   it("saveProfile then loadProfile reads it back as ok", () => {
     const f = fakeStorage();
     vi.stubGlobal("window", { localStorage: f.api });

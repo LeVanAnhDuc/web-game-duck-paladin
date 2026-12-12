@@ -60,8 +60,10 @@ export interface LoadedProfile {
 }
 
 /**
- * Reads the profile. For `corrupt` / `tooNew` the raw string is copied to `<key>.backup`
- * before anything else can overwrite it. An existing backup is never overwritten: the
+ * Reads the profile. A `migrated` profile (upgraded or repaired, e.g. a chapter gift granted
+ * to an old save) is written back at once, so what the game shows is what is stored. For
+ * `corrupt` / `tooNew` the raw string is copied to `<key>.backup` before anything else can
+ * overwrite it. An existing backup is never overwritten: the
  * first one is kept, and a different raw string goes to `<key>.backup.<timestamp>`.
  */
 export function loadProfile(
@@ -78,6 +80,7 @@ export function loadProfile(
     if (existing === null) first.save(raw);
     else if (existing !== raw) openBackup(`${SAVE_KEY}.backup.${now()}`).save(raw);
   }
+  if (result.status === "migrated") storage.save(serialize(result.profile));
   return result;
 }
 export function saveProfile(p: Profile, storage: SaveStorage = localSaveStorage()): void {
