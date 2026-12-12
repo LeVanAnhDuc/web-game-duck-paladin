@@ -6,7 +6,8 @@
  * Scans <ART_INCOMING>/{heroes,units,enemies,bases}/<id>_full.(svg|png) and
  * <ART_INCOMING>/backgrounds/<terrain>_far.(svg|png), copies each to
  * public/art/<group>/<id>.<ext> (SVGs lose their c2pa metadata, and every group but
- * backgrounds its paper background, on the way) and regenerates src/art/manifest.generated.ts.
+ * backgrounds its paper background, on the way; character PNGs lose their cream paper by\r
+ * colour and are scaled to at most 512 px) and regenerates src/art/manifest.generated.ts.
  *
  * Part sheets <ART_INCOMING>/parts/<id>_parts.png (4x3 grid, see src/art/rig/templates.ts)
  * are sliced and packed into public/art/parts/<id>/atlas.png (one image per unit) + rig.json
@@ -45,6 +46,10 @@ import { packAtlas } from "../src/art/rig/atlas";
 import { slicePartSheet } from "../src/art/rig/slice";
 import { TEMPLATE_PARTS } from "../src/art/rig/templates";
 import { stripBackground } from "../src/art/stripBackground";
+import { downscale, stripPaperPng } from "../src/art/stripPaperPng";
+
+/** Longest side of an imported character PNG; the battle draws heroes ~150 px, bosses ~190. */
+const PNG_MAX_SIDE = 512;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GROUPS = ALL_GROUPS;
@@ -94,6 +99,14 @@ for (const e of plan.entries) {
       .replace(/^﻿/, "");
     const out = shouldStripBackground(e.group) ? stripBackground(text) : text;
     writeFileSync(to, out.trimEnd() + "\n");
+  } else if (shouldStripBackground(e.group)) {
+    // AI PNGs come on opaque cream paper and at ~1250 px: clear the paper, and keep the
+    // file near the size the battle draws it at (src/art/stripPaperPng)
+    const png = PNG.sync.read(readFileSync(from));
+    const cut = downscale(stripPaperPng({ width: png.width, height: png.height, data: new Uint8Array(png.data) }), PNG_MAX_SIDE);
+    const out = new PNG({ width: cut.width, height: cut.height });
+    out.data.set(cut.data);
+    writeFileSync(to, PNG.sync.write(out));
   } else {
     copyFileSync(from, to);
   }
