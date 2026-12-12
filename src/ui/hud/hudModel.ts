@@ -1,6 +1,7 @@
 import type { SkillSlot } from "../../core/battle/skills";
 import type { BattleEvent, BattleState, MissionState } from "../../core/battle/state";
 import { t, tf } from "../../i18n";
+import { heroTerrainBuffLabel } from "../terrainBuff";
 
 export interface HudUnitCell {
   rosterIndex: number;
@@ -39,7 +40,7 @@ export interface HudModel {
   units: HudUnitCell[];
   skills: HudSkillButton[];
   terrain: string;
-  /** Set only when the hero's affinity matches the stage terrain. */
+  /** Who is buffed and by how much; set only when the hero's affinity matches the stage terrain. */
   terrainBuff: string | null;
   mission: { text: string; progress: string; done: boolean } | null;
   /** The player base took a hit this frame while it was off-screen. */
@@ -125,8 +126,7 @@ export function hudModel(s: BattleState, ctx: HudContext = {}): HudModel {
     units,
     skills,
     terrain: t(cfg.stage.terrain),
-    terrainBuff:
-      heroDef.affinity === cfg.stage.terrain ? tf("ui.hud.terrainBuff", { hero: t(heroDef.id) }) : null,
+    terrainBuff: heroTerrainBuffLabel(heroDef, cfg.stage.terrain),
     mission: open ? missionLine(s, open) : null,
     edgeAlert: playerHit && view !== undefined && view.left > bases.player.x + BASE_VISIBLE_MARGIN,
     enemyBase: {

@@ -4,8 +4,9 @@ import type { Profile } from "../../core/profile";
 import type { Difficulty } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
-import { clampText, compactLayout, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
+import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
+import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
 import { DIFFICULTIES, equipInPrep, prepModel, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
 import { paginate } from "./shopModel";
@@ -78,7 +79,23 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       .setOrigin(0.5),
   );
 
-  const y0 = area.y + 28 + headH + 16;
+  // what the terrain buff does here for the selected hero (or who would get it)
+  const buffY = area.y + 16 + headH + 18;
+  const buffActive = terrainBuff(content, stage.terrain, model.heroId).active;
+  const buffText = s.add
+    .text(area.x + 40, buffY, describeTerrainBuff(content, stage.terrain, model.heroId, model.heroIds), textStyleFor(s, "body", 16, buffActive ? css.lucLo : css.goLo, "700"))
+    .setOrigin(0, 0.5);
+  clampText(buffText, area.w - 68, 1);
+  if (buffActive) {
+    // a nghe stripe marks the buff, as on the battle HUD's terrain label (gold = value, MASTER §2)
+    const stripe = s.add.graphics();
+    stripe.fillStyle(color.nghe, 1);
+    stripe.fillRect(area.x + 28, buffY - 9, 4, 18);
+    layer.add(stripe);
+  }
+  layer.add(buffText);
+
+  const y0 = buffY + Math.max(26, fontPx(s, 16) / 2 + 18);
   const label = (x: number, y: number, text: string): void => {
     layer.add(s.add.text(x, y, text, textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5));
   };

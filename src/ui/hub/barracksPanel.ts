@@ -6,6 +6,7 @@ import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
 import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
+import { favouredTerrainLabel } from "../terrainBuff";
 import type { HubContext } from "./panel";
 import { barracksLevel, barracksModel, paginate, type BarracksEntry } from "./shopModel";
 import { drawMessage, type PanelMessage } from "./shopPanel";
@@ -166,9 +167,19 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
             : "";
     const sub = s.add.text(tx, name.y + name.height, subText, textStyleFor(s, "body", 15, css.goLo, "700")).setOrigin(0, 0);
     layer.add(clampText(sub, tw, 1));
+    // a hero and its ★ units are buffed on the hero's affinity terrain
+    let underSub = sub.y + sub.height;
+    const favoured = favouredTerrainLabel(content, sel.id);
+    if (favoured !== null) {
+      const fav = s.add
+        .text(tx, underSub + 2, favoured, textStyleFor(s, "body", 14, css.lucLo, "700"))
+        .setOrigin(0, 0);
+      layer.add(clampText(fav, tw, 1));
+      underSub = fav.y + fav.height;
+    }
     const levelText = sel.maxed ? tf("ui.barracks.maxHint", { n: sel.level }) : tf("ui.barracks.levelUp", { from: sel.level, to: sel.level + 1 });
     const lv = s.add
-      .text(tx, sub.y + sub.height + 4, levelText, textStyleFor(s, "display", sel.maxed ? 18 : 26, sel.maxed ? css.lucLo : css.son))
+      .text(tx, underSub + 4, levelText, textStyleFor(s, "display", sel.maxed ? 18 : 26, sel.maxed ? css.lucLo : css.son))
       .setOrigin(0, 0);
     layer.add(clampText(lv, tw, 2));
 

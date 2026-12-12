@@ -2,9 +2,11 @@ import Phaser from "phaser";
 import { svgDataUrl } from "../../art/loadArt";
 import { terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
+import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
-import { t } from "../../i18n";
+import { t, tf } from "../../i18n";
 import { clampText, fontPx, paperPlate, textStyleFor } from "../hud/draw";
+import { terrainHeroIds } from "../terrainBuff";
 import type { StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
@@ -154,6 +156,11 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
     if (!n.unlocked) padlock(top, x, y);
     if (n.best !== null) checkBadge(top, bx + NODE_W - 4, by + 2);
     layer.add(top);
+    // the terrain, named on an ink strip along the thumbnail's foot
+    const terrainName = s.add
+      .text(x, by + NODE_H - 3, t(n.terrain), { ...textStyleFor(s, "body", 12, css.paper, "700"), backgroundColor: css.ink, padding: { x: 6, y: 1 } })
+      .setOrigin(0.5, 1);
+    layer.add(clampText(terrainName, NODE_W - 6, 1));
 
     if (n.boss) {
       layer.add(
@@ -164,9 +171,19 @@ export function drawStageMap(ctx: HubContext, nodes: readonly StageNode[]): void
     }
     const labelY = by + NODE_H + 20;
     layer.add(s.add.text(x, labelY, `1-${n.index}`, textStyleFor(s, "display", 24, n.unlocked ? css.ink : css.goLo)).setOrigin(0.5));
+    // the hero buffed on this terrain, if any (hp/atk +TERRAIN_BUFF_PCT, see ui/terrainBuff)
+    let pillY = labelY + 14 + fontPx(s, 14) / 2 + 4;
+    const heroIds = terrainHeroIds(content, n.terrain);
+    if (heroIds.length > 0) {
+      const heroLine = s.add
+        .text(x, labelY + 14, tf("ui.terrain.mapHero", { hero: heroIds.map((id) => t(id)).join(", ") }), textStyleFor(s, "body", 13, css.ngheLo, "700"))
+        .setOrigin(0.5, 0);
+      layer.add(clampText(heroLine, SPACING - 6, 1));
+      pillY = heroLine.y + heroLine.height + fontPx(s, 14) / 2 + 6;
+    }
     if (n.best !== null) {
       const pill = s.add
-        .text(x, labelY + 14 + fontPx(s, 14) / 2 + 4, t(`ui.difficulty.${n.best}`), {
+        .text(x, pillY, t(`ui.difficulty.${n.best}`), {
           ...textStyleFor(s, "body", 14, css.paper, "700"),
           backgroundColor: DIFFICULTY_CSS[n.best],
           padding: { x: 8, y: 2 },
