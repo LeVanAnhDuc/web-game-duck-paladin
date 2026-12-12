@@ -3,7 +3,7 @@ import { RIG_MANIFEST } from "../../../art/manifest";
 import { TEMPLATE_PARTS, type RigTemplate } from "../../../art/rig/templates";
 import { skeletonFor } from "./config";
 import { DEFAULT_PARAMS, createPose, pose } from "./poses";
-import { CHIBI, LIMB_WIDTH, buildSkeleton, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
+import { CHIBI, LIMB_WIDTH, NECK_Y, buildSkeleton, weaponLengthOf, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
 
 /**
  * A synthetic sheet: limbs 40x100 with the joint 15 px under the top, the rest centred. The
@@ -92,7 +92,9 @@ describe("buildSkeleton (humanoid)", () => {
     expect(shield.bones[shield.index.weapon!]!.parent).toBe(shield.index.forearmBack);
     expect(shield.weaponArm).toBe("back");
     const order = shield.draw.map((i) => shield.bones[i]!.name);
-    expect(order.slice(-2)).toEqual(["accessory", "weapon"]);
+    // the far hand grips the weapon over the shield: forearm drawn over the weapon
+    expect(order.slice(-3)).toEqual(["accessory", "weapon", "forearmBack"]);
+    expect(order.indexOf("upperArmBack")).toBeLessThan(order.indexOf("torso"));
     const drum = buildSkeleton(synthetic("humanoid"), { mount: "chest" });
     expect(drum.bones[drum.index.accessory!]!.parent).toBe(drum.index.torso);
     const cape = buildSkeleton(synthetic("humanoid"), { mount: "back" });
@@ -232,5 +234,41 @@ describe("weaponAngleOf", () => {
     expect(weaponAngleOf({ w: 40, h: 200, anchor: [0.5, 0.7] })).toBeCloseTo(-Math.PI / 2, 6);
     // a gourd held at its centre has no axis: upright
     expect(weaponAngleOf({ w: 80, h: 90, anchor: [0.5, 0.5] })).toBeCloseTo(-Math.PI / 2, 6);
+  });
+});
+
+describe("weapon length and neck", () => {
+  it("lengthens a weapon about its grip to its painted share of the body height, not thicker", () => {
+    const spec = synthetic("humanoid", { weapon: { w: 20, h: 108, anchor: [0.5, 0.8] } });
+    const plain = buildSkeleton(spec);
+    const long = buildSkeleton(spec, { weaponLength: 1.2 });
+    const bone = long.bones[long.index.weapon!]!;
+    const w = spec.parts.weapon!;
+    expect(weaponLengthOf({ ...w, h: w.h * bone.sy })).toBeCloseTo(1.2 * long.height, 3);
+    expect(bone.sx).toBe(1);
+    // a sideways weapon stretches along x instead
+    const side = synthetic("humanoid", { weapon: { w: 108, h: 20, anchor: [0.2, 0.5] } });
+    const sb = buildSkeleton(side, { weaponLength: 1.2 });
+    expect(sb.bones[sb.index.weapon!]!.sy).toBe(1);
+    expect(sb.bones[sb.index.weapon!]!.sx).toBeGreaterThan(1);
+    // the body and the grip do not move
+    expect(long.height).toBeCloseTo(plain.height, 9);
+    expect(bone.origin).toEqual(plain.bones[plain.index.weapon!]!.origin);
+  });
+
+  it("measures a diagonal weapon along its axis", () => {
+    // grip at the bottom-left corner, tip at the top-right: about the diagonal
+    expect(weaponLengthOf({ w: 108, h: 108, anchor: [0, 1] })).toBeCloseTo(Math.hypot(108, 108) - 8, 0);
+    expect(weaponLengthOf({ w: 30, h: 208, anchor: [0.5, 0.5] })).toBe(200);
+  });
+
+  it("seats the head low on the torso (no neck gap)", () => {
+    expect(NECK_Y).toBeGreaterThan(0.1);
+    const s = buildSkeleton(synthetic("humanoid"));
+    const torso = s.bones[s.index.torso!]!;
+    const head = s.bones[s.index.head!]!;
+    expect(torso.x).toBe(0);
+    // torso origin at the pelvis (85%): the neck is NECK_Y of the height below the top
+    expect(head.y).toBeCloseTo((NECK_Y - 0.85) * 400, 6);
   });
 });

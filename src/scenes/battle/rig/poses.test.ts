@@ -223,7 +223,9 @@ describe("attackStyleFor", () => {
     expect(attackStyleFor("thaylang", "support", "heal", "humanoid")).toBe("heal");
     expect(attackStyleFor("giaobinh", "spear", undefined, "humanoid")).toBe("thrust");
     expect(attackStyleFor("cungthu", "archer", undefined, "humanoid")).toBe("bow");
-    expect(attackStyleFor("danbinh", "infantry", undefined, "humanoid")).toBe("slash");
+    // danbinh holds a spear in his art: thrust by id; other infantry slash by class
+    expect(attackStyleFor("danbinh", "infantry", undefined, "humanoid")).toBe("thrust");
+    expect(attackStyleFor("an_giao_like", "infantry", undefined, "humanoid")).toBe("slash");
     expect(attackStyleFor("ngua_sat", "cavalry", "charge", "quadruped")).toBe("bite");
     expect(attackStyleFor("voi_chin_nga", "cavalry", "charge", "quadruped")).toBe("ram");
     expect(attackStyleFor("an_chienxa", "cavalry", "charge", "chariot")).toBe("thrust");

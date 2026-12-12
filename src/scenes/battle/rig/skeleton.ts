@@ -38,6 +38,12 @@ export interface RigOptions {
   mount?: AccessoryMount;
   /** Parts drawn facing left on the sheet, mirrored on load ("all" for a whole sheet). */
   mirror?: readonly string[] | "all";
+  /**
+   * Weapon length, butt to tip, as a share of the body height — what the full-body art shows.
+   * Part sheets draw weapons to fit their cell, so a spear comes out as short as a dagger;
+   * without this the weapon keeps its sheet size.
+   */
+  weaponLength?: number;
 }
 
 export interface Bone {
@@ -167,6 +173,8 @@ export interface Skeleton {
   fx: boolean;
   /** Which arm holds the weapon: the far one when the near arm carries a shield. */
   weaponArm: "front" | "back";
+  /** Humanoid: elbow to the middle of the far hand (a bow's string hand), native px. */
+  handBack: number;
 }
 
 export interface BoneXform {
@@ -178,6 +186,11 @@ export interface BoneXform {
 const DEG = Math.PI / 180;
 /** Transparent margin the slicer leaves around every part. */
 const PAD = 4;
+/**
+ * Neck joint, as a share of the torso height from its top. Chibi heads sit almost on the
+ * shoulders: the head's chin overlaps the top of the torso (drawn over it) so no neck shows.
+ */
+export const NECK_Y = 0.15;
 /** Walk swing amplitudes (degrees): thighs and beast legs. */
 export const THIGH_SWING = 28;
 export const BEAST_SWING = 24;
@@ -226,6 +239,39 @@ function handReach(p: PartSpec | undefined, flip: boolean, fallback: number): nu
 /** Pivot to the far end (sole, hoof) of a lower limb. */
 function reach(p: PartSpec | undefined, flip: boolean, fallback: number): number {
   return p ? axisOf(p, flip).reach : fallback;
+}
+
+/**
+ * Drawn length of a weapon part, butt to tip: along its grip-to-tip axis when the grip is off
+ * centre (a diagonal spear), never less than the image's long side.
+ */
+export function weaponLengthOf(p: PartSpec, flip = false): number {
+  const a = weaponAngleOf(p, flip);
+  const ax = flip ? 1 - p.anchor[0] : p.anchor[0];
+  const ay = p.anchor[1];
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  const toEdge = (sx: number, sy: number): number => {
+    let t = Infinity;
+    if (sx > 1e-6) t = Math.min(t, ((1 - ax) * p.w) / sx);
+    if (sx < -1e-6) t = Math.min(t, (ax * p.w) / -sx);
+    if (sy > 1e-6) t = Math.min(t, ((1 - ay) * p.h) / sy);
+    if (sy < -1e-6) t = Math.min(t, (ay * p.h) / -sy);
+    return t === Infinity ? 0 : t;
+  };
+  return Math.max(p.w, p.h, toEdge(dx, dy) + toEdge(-dx, -dy)) - 2 * PAD;
+}
+
+/** Stretch of a weapon's long image side that makes its drawn length `target`. */
+export function stretchFor(p: PartSpec, flip: boolean, target: number): number {
+  const tall = p.h >= p.w;
+  let f = 1;
+  // the length grows a little less than the side for a diagonal weapon: settle it
+  for (let i = 0; i < 6; i++) {
+    const len = weaponLengthOf(tall ? { ...p, h: p.h * f } : { ...p, w: p.w * f }, flip);
+    f *= target / Math.max(1, len);
+  }
+  return f;
 }
 
 /** Image-space angle from a weapon's grip towards its tip; straight up when it has no axis. */
@@ -294,6 +340,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
   let wheelRadius = 0;
   let weaponAngle = -Math.PI / 2;
   let weaponArm: "front" | "back" = "front";
+  let handBack = 0;
   const mount = opts.mount ?? defaultMount(spec.template);
 
   if (spec.template === "humanoid") {
@@ -307,6 +354,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     const armSpanB = span(has("upperArmBack"), mirrored("upperArmBack"), armSpan);
     const hand = handReach(has("forearmFront"), mirrored("forearmFront"), t.h * 0.4);
     const handB = handReach(has("forearmBack"), mirrored("forearmBack"), hand);
+    handBack = handB;
     const thighB = span(has("thighBack"), mirrored("thighBack"), thigh);
     // a shield bearer holds the shield on the near arm and the weapon in the far hand
     weaponArm = mount === "shield" ? "back" : "front";
@@ -314,7 +362,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     b.add("root", null, 0, 0);
     b.add("hip", "root", 0, 0);
     b.add("torso", "hip", 0, 0, [tx / t.w, 0.85]);
-    b.add("head", "torso", ...at(0.03, 0.08));
+    b.add("head", "torso", ...at(0.03, NECK_Y));
     b.add("upperArmBack", "torso", ...at(-0.1, 0.2));
     b.add("forearmBack", "upperArmBack", 0, armSpanB);
     b.add("upperArmFront", "torso", ...at(0.06, 0.2));
@@ -341,9 +389,12 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     const mid = mount === "waist" || mount === "hip" || mount === "chest" ? ["accessory"] : [];
     const top = mount === "head" ? ["accessory"] : [];
     const onArm = mount === "shield" ? ["accessory"] : [];
+    // the hand that grips the weapon is drawn over it: the far forearm comes to the front
+    // when it holds the weapon (a shield bearer), else the near forearm already is
     draw = [
       ...back,
-      "forearmBack", "upperArmBack",
+      ...(onArm.length ? [] : ["forearmBack"]),
+      "upperArmBack",
       "shinBack", "thighBack",
       "shinFront", "thighFront",
       "torso",
@@ -354,7 +405,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
       ...(onArm.length ? [] : ["weapon"]),
       "forearmFront", "upperArmFront",
       ...onArm,
-      ...(onArm.length ? ["weapon"] : []),
+      ...(onArm.length ? ["weapon", "forearmBack"] : []),
     ];
     stride = 4 * (thigh + shin) * Math.sin(THIGH_SWING * DEG);
   } else if (spec.template === "quadruped") {
@@ -449,6 +500,7 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
     wheelRadius,
     weaponAngle,
     weaponArm,
+    handBack,
     fx: mount === "fx" && spec.template !== "chariot",
   };
   // stand it on the ground: the lowest body part touches y = 0
@@ -456,6 +508,18 @@ export function buildSkeleton(spec: RigSpec, opts: RigOptions = {}): Skeleton {
   if (spec.template !== "chariot") bones[index[spec.template === "humanoid" ? "hip" : "body"]!]!.y = -box.bottom;
   skel.height = box.bottom - box.top;
   skel.width = box.width;
+  const weapon = parts.weapon;
+  if (opts.weaponLength && weapon && skel.height > 0) {
+    const f = stretchFor(weapon, mirrored("weapon"), opts.weaponLength * skel.height);
+    const bone = bones[index.weapon!]!;
+    // longer, not bigger: only the image's long side stretches (the shaft keeps its
+    // thickness), about the grip (its origin), so the hand keeps holding the same spot
+    if (weapon.h >= weapon.w) bone.sy *= f;
+    else bone.sx *= f;
+    const long = weapon.h >= weapon.w ? { ...weapon, h: weapon.h * f } : { ...weapon, w: weapon.w * f };
+    // a diagonal weapon's tip direction changes as it stretches: aim with the new one
+    skel.weaponAngle = weaponAngleOf(long, mirrored("weapon"));
+  }
   return skel;
 }
 

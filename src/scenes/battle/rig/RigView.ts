@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { ensureRigFrames, rigAtlasKey } from "../../../art/loadArt";
+import { TOKENS } from "../../../art/tokens";
 import { FLASH_WHITE } from "../fx";
 import {
+  ATTACK_HIT,
   DEFAULT_PARAMS,
   LEG_BONES,
   addPose,
@@ -57,6 +59,8 @@ export class RigView {
   private readonly layer: Pose;
   private readonly deathFrom: Pose;
   private readonly params: PoseParams;
+  /** A bow's arrow, nocked from the string hand through the grip while the bow is drawn. */
+  private readonly arrow?: Phaser.GameObjects.Graphics;
 
   constructor(
     scene: Phaser.Scene,
@@ -79,6 +83,12 @@ export class RigView {
       img.setScale(bone.sx, bone.sy);
       this.images[i] = img;
       this.container.add(img);
+    }
+    if (style === "bow" && skel.template === "humanoid" && skel.index.weapon !== undefined) {
+      // under the near forearm, so the bow hand closes over the arrow too
+      const front = this.images[skel.index.forearmFront!];
+      this.arrow = scene.add.graphics();
+      this.container.addAt(this.arrow, front ? this.container.getIndex(front) : this.container.length);
     }
     this.xf = skel.bones.map(() => ({ x: 0, y: 0, rot: 0 }));
     this.base = createPose(skel.template);
@@ -146,6 +156,38 @@ export class RigView {
       img.setRotation(x.rot + bone.imageRot);
       img.setScale(bone.sx * s, bone.sy * s);
     }
+    if (this.arrow) this.drawArrow(f);
+  }
+
+  /** The nocked arrow: drawn from the wind-up until the release (ATTACK_HIT). */
+  private drawArrow(f: RigFrame): void {
+    const g = this.arrow!;
+    g.clear();
+    const drawing = f.die === null && f.attack !== null && f.attack > 0.06 && f.attack < ATTACK_HIT.bow && f.attackW > 0.2;
+    if (!drawing) return;
+    const skel = this.skel;
+    const fb = this.xf[skel.index.forearmBack!]!;
+    const grip = this.xf[skel.index.weapon!]!;
+    const hx = fb.x - Math.sin(fb.rot) * skel.handBack;
+    const hy = fb.y + Math.cos(fb.rot) * skel.handBack;
+    const dx = grip.x - hx;
+    const dy = grip.y - hy;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const ux = dx / len;
+    const uy = dy / len;
+    // shaft past the bow by a third of the draw, then the head
+    const u = 1 / this.scale;
+    const tipX = grip.x + ux * (len * 0.35 + 6 * u);
+    const tipY = grip.y + uy * (len * 0.35 + 6 * u);
+    const { color } = TOKENS;
+    g.lineStyle(4 * u, color.ink, 1);
+    g.lineBetween(hx, hy, tipX, tipY);
+    g.lineStyle(2 * u, color.paper, 1);
+    g.lineBetween(hx + ux * 2 * u, hy + uy * 2 * u, tipX - ux * 3 * u, tipY - uy * 3 * u);
+    const hs = 5 * u;
+    g.fillStyle(color.ink, 1);
+    g.fillTriangle(tipX + ux * hs, tipY + uy * hs, tipX - uy * hs * 0.8, tipY + ux * hs * 0.8, tipX + uy * hs * 0.8, tipY - ux * hs * 0.8);
   }
 
   /** White hit flash on every part (MASTER.md §7), or back to normal. */
@@ -155,5 +197,6 @@ export class RigView {
       if (on) img.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
       else img.clearTint();
     }
+    this.arrow?.setVisible(!on);
   }
 }

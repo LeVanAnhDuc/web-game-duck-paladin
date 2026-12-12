@@ -566,6 +566,8 @@ export function attackWeight(t: number): number {
 
 const STYLE_BY_ID: Readonly<Record<string, AttackStyle>> = {
   giong: "slash",
+  // a spearman by his art, though his class is infantry
+  danbinh: "thrust",
   sontinh: "staff",
   trongdong: "drum",
   an_giao: "thrust",

@@ -6,7 +6,25 @@
 import { RIG_MANIFEST, type RigEntry } from "../../../art/manifest";
 import { buildSkeleton, type RigOptions, type Skeleton } from "./skeleton";
 
-export const RIG_OPTIONS: Readonly<Record<string, RigOptions>> = {
+/**
+ * Weapon length (butt to tip) as a share of body height, read off each id's full-body art:
+ * long spears, halberds, the bamboo, staffs and bows keep their painted reach. Swords, axes,
+ * sticks and the gourd keep their sheet size.
+ */
+const WEAPON_LENGTH: Readonly<Record<string, number>> = {
+  an_giao: 1.25,
+  giaobinh: 1.15,
+  giong: 1.05,
+  danbinh: 1,
+  doi_tre: 0.95,
+  an_tinhnhue: 0.9,
+  sontinh: 0.9,
+  an_phuthuy: 0.85,
+  cungthu: 0.8,
+  an_cung: 0.75,
+};
+
+const MOUNTS: Readonly<Record<string, RigOptions>> = {
   // capes and quivers
   giong: { mount: "back" },
   cungthu: { mount: "back" },
@@ -30,6 +48,14 @@ export const RIG_OPTIONS: Readonly<Record<string, RigOptions>> = {
   an_thuchien: { mirror: "all" },
   an_chienxa: { mirror: ["chariotBody", "driverArm"] },
 };
+
+/** Per-id rig options: the mount and mirroring above plus the weapon length. */
+export const RIG_OPTIONS: Readonly<Record<string, RigOptions>> = Object.fromEntries(
+  [...new Set([...Object.keys(MOUNTS), ...Object.keys(WEAPON_LENGTH)])].map((id) => [
+    id,
+    { ...MOUNTS[id], ...(WEAPON_LENGTH[id] ? { weaponLength: WEAPON_LENGTH[id] } : {}) },
+  ]),
+);
 
 const cache = new Map<string, Skeleton>();
 
