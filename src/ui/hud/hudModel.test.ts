@@ -66,6 +66,13 @@ describe("hudModel — units", () => {
     expect(hudModel(fresh()).units.map((u) => u.star)).toEqual([false, false, true]);
   });
 
+  it("tints each cell by the unit's level tier (FR-41)", () => {
+    const s = fresh();
+    s.cfg.roster[0]!.level = 12;
+    s.cfg.roster[1]!.level = 20;
+    expect(hudModel(s).units.map((u) => u.tier).slice(0, 2)).toEqual(["blue", "gold"]);
+  });
+
   it("gives keys 1..9,0 to the first ten cells and no key from the 11th", () => {
     const s = createBattle(makeConfig({ roster: rosterOf(12) }));
     const keys = hudModel(s).units.map((u) => u.key);

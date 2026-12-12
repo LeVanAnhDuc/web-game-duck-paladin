@@ -6,6 +6,8 @@ import { isNewDrop } from "../core/drops";
 import { tf } from "../i18n";
 import { GAME_W, isTouch, minTouchLogical, prefersReducedMotion } from "../platform/device";
 import { CardPick, queueCardArt } from "../ui/cardPick";
+import { describeGear } from "../ui/gearInfo";
+import { Popover } from "../ui/popover";
 import { ControlPanel, queueControlPanelArt } from "../ui/hud/controlPanel";
 import { textStyle } from "../ui/hud/draw";
 import { hudModel } from "../ui/hud/hudModel";
@@ -123,7 +125,19 @@ export class BattleHudScene extends Phaser.Scene {
     this.clear();
     const b = this.bridge;
     const model = hudModel(b.state);
-    this.panel = new ControlPanel(this, { mt, touch, mapper: b.mapper, model });
+    const cfg = b.state.cfg;
+    this.panel = new ControlPanel(this, {
+      mt,
+      touch,
+      mapper: b.mapper,
+      model,
+      // the numbers this battle really uses: slot plus, power cards and cooldown cards
+      skillInfo: (k) => {
+        if (k.skillId === null) return null;
+        const plus = k.slot === "sig" ? 0 : (cfg.skills.slots[k.slot]?.plus ?? 0);
+        return describeGear(content, { kind: "skill", defId: k.skillId, plus }, cfg.mods);
+      },
+    });
     this.topBar = new TopBar(this, {
       mt,
       touch,
@@ -166,6 +180,8 @@ export class BattleHudScene extends Phaser.Scene {
     this.syncRice(view);
     const mt = minTouchLogical(this);
     const touch = isTouch();
+    // a skill popover never stays over the pause menu, a card offer or the result
+    if (b.menuOpen() || b.session.offer || b.session.outcome) Popover.for(this).hide();
     this.syncPause(mt, touch, false);
     this.syncCardPick(mt, touch);
     this.syncEnd(mt, touch);

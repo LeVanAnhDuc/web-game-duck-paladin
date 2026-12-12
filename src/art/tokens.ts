@@ -25,6 +25,16 @@ const HEX = {
   daLo: "#E9B384",
   manaA: "#4A63A3",
   manaB: "#7FA0E6",
+  // tier tints (MASTER §2b): cell fills and inner edges for gear +N and unit levels
+  tierGreen: "#DDEBC6",
+  tierBlue: "#D6E0F3",
+  tierRose: "#EFC6D6",
+  tierRoseEdge: "#B3476F",
+  tierGold: "#F9E6A6",
+  tierGoldEdge: "#9A6A08",
+  // scroll lists (MASTER §6): the thumb is go on a paper-dot track
+  scrollThumb: "#7A3A22",
+  scrollTrack: "#D9BF8C",
 } as const;
 
 type ColorKey = keyof typeof HEX;

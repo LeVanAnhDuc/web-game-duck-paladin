@@ -6,8 +6,10 @@ import type { GearInstance } from "../../core/profile";
 import { createRng, type Rng } from "../../core/rng";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
+import { describeGear } from "../gearInfo";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
+import { gearTier } from "../tiers";
 import type { ForgeFx, ForgeFxAnchor } from "./forgeFx";
 import {
   cleanSelection,
@@ -23,9 +25,9 @@ import {
   type ForgeSelection,
 } from "./forgeModel";
 import type { HubContext } from "./panel";
-import { paginate } from "./shopModel";
 import type { PanelMessage } from "./shopPanel";
-import { cellPlate, drawPager, priceTag, tap } from "./widgets";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { cellPlate, plusBadge, priceTag, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke, radius } = TOKENS;
 
@@ -39,7 +41,8 @@ declare global {
 /** Forge choices that outlive a re-render; owned by the Hub scene. */
 export interface ForgeUiState {
   sel: ForgeSelection;
-  page: number;
+  /** Inventory scroll offset (FR-43), kept across re-renders, reset on tab change. */
+  scroll: number;
   message: PanelMessage | null;
   /** Scene time from which `message` shows (a result waits for the hammer). */
   messageAt: number;
@@ -47,7 +50,7 @@ export interface ForgeUiState {
   busy: boolean;
 }
 
-export const newForgeUiState = (): ForgeUiState => ({ sel: emptySelection(), page: 0, message: null, messageAt: 0, busy: false });
+export const newForgeUiState = (): ForgeUiState => ({ sel: emptySelection(), scroll: 0, message: null, messageAt: 0, busy: false });
 
 /** Inventory grid per layout: on a phone fewer, larger cells keep names at the 12 px floor. */
 const GRID = {
@@ -68,11 +71,6 @@ function forgeRng(): Rng {
   return rng;
 }
 
-/** "+N" on an ink tag at a cell's top-left (nothing at +0). */
-export function plusBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: number, y: number, plus: number, size = 15): void {
-  if (plus <= 0) return;
-  layer.add(s.add.text(x, y, `+${plus}`, { ...textStyleFor(s, "display", size, css.ngheHi, undefined, NUMBER_CSS_MIN), backgroundColor: css.ink, padding: { x: 4, y: 0 } }));
-}
 
 /** An anvil drawn in code under the target cell: the forge's signature shape. */
 function anvil(g: Phaser.GameObjects.Graphics, cx: number, top: number, w: number): void {
@@ -139,24 +137,24 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
   const gridW = grid.cols * grid.cell + (grid.cols - 1) * grid.gap;
   const y0 = area.y + 34;
   label(colA, y0, t("ui.forge.inventory"));
-  const paged = paginate(list, state.page, grid.cols * grid.rows);
-  state.page = paged.page;
-  drawPager(ctx, colA + gridW, y0, paged.page, paged.pages, (page) => {
-    state.page = page;
-    ctx.refresh();
-  });
   const gridTop = y0 + Math.max(34, mt / 2 + 8);
   if (list.length === 0) {
     const empty = s.add.text(colA, gridTop, t("ui.forge.empty"), { ...textStyleFor(s, "body", 16, css.ink, "500"), wordWrap: { width: gridW } }).setOrigin(0, 0);
     layer.add(empty);
   }
-  paged.items.forEach((o, i) => {
+  // the whole inventory scrolls in a viewport down to the panel's bottom (FR-43)
+  const view = { x: colA - LIST_PAD, y: gridTop - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - 16 - (gridTop - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  const rowsN = Math.ceil(list.length / grid.cols);
+  scroller.setContentHeight(LIST_PAD + rowsN * (grid.cell + grid.gap) - grid.gap + LIST_PAD);
+  const pickTap = scroller.guard(pick);
+  list.forEach((o, i) => {
+    const layer = scroller.layer;
     const x = colA + (i % grid.cols) * (grid.cell + grid.gap);
     const y = gridTop + Math.floor(i / grid.cols) * (grid.cell + grid.gap);
     const c = grid.cell;
     const g = s.add.graphics();
-    const fill = o.role === "target" ? color.ngheHi : o.role === "material" ? color.paperDot : color.da;
-    cellPlate(g, x, y, c, c, fill, o.role === "target" ? color.son : o.role === "material" ? color.cham : null);
+    tierPlate(g, x, y, c, c, gearTier(o.gear.plus), "gear", o.role === "target" ? color.son : o.role === "material" ? color.cham : null);
     layer.add(g);
     const img = iconImage(s, { kind: "icon", id: o.gear.defId }, x + c / 2, y + c * 0.41, c * 0.6);
     if (img) layer.add(img);
@@ -173,7 +171,7 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
         .setOrigin(1, 1);
       layer.add(clampText(tagText, c - 8, 1));
     }
-    tap(s, layer, x, y, c, c, mt, () => pick(o.gear.uid));
+    tap(s, layer, x, y, c, c, mt, () => pickTap(o.gear.uid), () => describeGear(content, o.gear));
   });
 
   // -- centre: the piece on the anvil, the five material slots
@@ -187,13 +185,14 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
   const targetAnchor: ForgeFxAnchor = { x: cx, y: tTop + TARGET / 2, size: TARGET };
   const tg = s.add.graphics();
   anvil(tg, cx, tTop + TARGET + 6, TARGET + 40);
-  cellPlate(tg, cx - TARGET / 2, tTop, TARGET, TARGET, target ? color.paper : color.paperDot, target ? color.son : null);
+  if (target) tierPlate(tg, cx - TARGET / 2, tTop, TARGET, TARGET, gearTier(target.plus), "gear", color.son);
+  else cellPlate(tg, cx - TARGET / 2, tTop, TARGET, TARGET, color.paperDot, null);
   layer.add(tg);
   if (target) {
     const img = iconImage(s, { kind: "icon", id: target.defId }, cx, tTop + TARGET / 2, TARGET * 0.8);
     if (img) layer.add(img);
     plusBadge(s, layer, cx - TARGET / 2 + 5, tTop + 4, target.plus, 18);
-    tap(s, layer, cx - TARGET / 2, tTop, TARGET, TARGET, mt, () => pick(target.uid));
+    tap(s, layer, cx - TARGET / 2, tTop, TARGET, TARGET, mt, () => pick(target.uid), () => describeGear(content, target));
   } else {
     const hint = s.add.text(cx, tTop + TARGET / 2, t("ui.prep.empty"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0.5);
     layer.add(hint);
@@ -215,14 +214,15 @@ export function drawForgePanel(ctx: HubContext, state: ForgeUiState, fx: ForgeFx
     const uid = state.sel.materialUids[i];
     const m: GearInstance | undefined = uid === undefined ? undefined : profile.gear.find((g) => g.uid === uid);
     const g = s.add.graphics();
-    cellPlate(g, x, matTop, matSize, matSize, m ? color.paper : color.paperDot, null);
+    if (m) tierPlate(g, x, matTop, matSize, matSize, gearTier(m.plus), "gear", null);
+    else cellPlate(g, x, matTop, matSize, matSize, color.paperDot, null);
     layer.add(g);
     if (m) {
       const img = iconImage(s, { kind: "icon", id: m.defId }, x + matSize / 2, matTop + matSize / 2, matSize * 0.78);
       if (img) layer.add(img);
       plusBadge(s, layer, x + 3, matTop + 2, m.plus, 13);
       matAnchors.push({ x: x + matSize / 2, y: matTop + matSize / 2, size: matSize, defId: m.defId });
-      tap(s, layer, x, matTop, matSize, matSize, mt, () => pick(m.uid));
+      tap(s, layer, x, matTop, matSize, matSize, mt, () => pick(m.uid), () => describeGear(content, m));
     }
   }
   const hintY = matTop + matSize + 14;

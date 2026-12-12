@@ -28,6 +28,8 @@ import { drawSettingsPanel, newSettingsUiState, type SettingsUiState } from "../
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
+import { installScrollCamera } from "../ui/hub/scrollList";
+import { ignoreOnOverlay, installOverlayCamera, Popover } from "../ui/popover";
 import type { Ambient } from "./ambient/ambient";
 import { buildBackdrop } from "./ambient/backdrop";
 
@@ -76,6 +78,8 @@ export class HubScene extends Phaser.Scene {
   };
   private layer?: Phaser.GameObjects.Container;
   private pending = false;
+  /** A re-render waiting for every pointer to be up (see refresh). */
+  private deferred = false;
 
   constructor() {
     super(HUB_SCENE);
@@ -85,6 +89,7 @@ export class HubScene extends Phaser.Scene {
     this.tab = data?.tab ?? "map";
     this.layer = undefined;
     this.pending = false;
+    this.deferred = false;
     this.shop = newShopUiState();
     this.barracks = newBarracksUiState();
     this.forge = newForgeUiState();
@@ -111,7 +116,7 @@ export class HubScene extends Phaser.Scene {
       difficulty: difficulty && DIFFICULTIES.includes(difficulty) ? difficulty : "normal",
       slot: { kind: "skill", index: 0 },
       error: null,
-      gearPage: 0,
+      gearScroll: 0,
     };
     // read live, so a change on the settings tab applies to the next forge at once
     this.forgeFx = new ForgeFx(this, prefersReducedMotion);
@@ -124,6 +129,11 @@ export class HubScene extends Phaser.Scene {
       sunY: 165,
       hillsAlpha: 0.4,
     });
+    // scroll lists see their rows through a camera of their own; the popover's overlay
+    // camera is added after it so a popover always draws above a list. Both ignore what is
+    // on stage now (the sky above), so install them after the backdrop and before render.
+    installScrollCamera(this);
+    installOverlayCamera(this);
     this.render();
 
     const onResize = (): void => {
@@ -143,17 +153,37 @@ export class HubScene extends Phaser.Scene {
   update(time: number): void {
     this.forgeFx.update(time);
     this.backdrop.update(time, 0);
+    // a re-render held back while a pointer was down (see refresh) lands once it is up
+    if (this.deferred && !this.pointerDown()) {
+      this.deferred = false;
+      this.pending = false;
+      this.render();
+    }
+  }
+
+  /** True while any finger or mouse button is down on the canvas. */
+  private pointerDown(): boolean {
+    return this.input.manager.pointers.some((p) => p.isDown);
   }
 
   private get preset(): Preset {
     return this.registry.get(HUB_REGISTRY.preset) === "expected" ? "expected" : "save";
   }
 
-  /** Re-render on the next frame, so a click handler never destroys the object dispatching it. */
+  /**
+   * Re-render on the next frame, so a click handler never destroys the object dispatching
+   * it. While a pointer is down the re-render waits for its release: a render rebuilds every
+   * zone and scroll list, and would drop a press, a long press or a drag in progress (the
+   * forge's timed refreshes and a resize can land mid-press).
+   */
   private refresh(): void {
     if (this.pending) return;
     this.pending = true;
     this.time.delayedCall(0, () => {
+      if (this.pointerDown()) {
+        this.deferred = true;
+        return;
+      }
       this.pending = false;
       this.render();
     });
@@ -165,6 +195,11 @@ export class HubScene extends Phaser.Scene {
     this.shop.message = null;
     this.barracks.message = null;
     this.forge.message = null;
+    // a tab change starts every list at its top again (FR-43)
+    this.shop.scroll = 0;
+    this.barracks.scroll = 0;
+    this.forge.scroll = 0;
+    this.prep.gearScroll = 0;
     // leaving the tab disarms a pending "Xóa dữ liệu"
     this.settings.reset = "idle";
     this.forgeFx.clear();
@@ -191,9 +226,13 @@ export class HubScene extends Phaser.Scene {
   private render(): void {
     // every change re-renders, so a reduced-motion change on the settings tab lands here
     this.backdrop.setReduced(prefersReducedMotion());
+    Popover.for(this).hide();
     this.layer?.destroy();
     const layer = this.add.container(0, 0);
     this.layer = layer;
+    // the panel is the main camera's alone; the list and overlay cameras only show bands
+    installScrollCamera(this).ignore(layer);
+    ignoreOnOverlay(this, layer);
     const mt = minTouchLogical(this);
     const barH = this.drawTopBar(layer, mt);
     const top = barH + 10;

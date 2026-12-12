@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { inCameraBand, worldToScreen } from "../ui/screenSpace";
 import { GAME_W } from "./device";
 
 export interface DevZone {
@@ -26,6 +27,16 @@ function flatten(list: Phaser.GameObjects.GameObject[], out: Phaser.GameObjects.
   }
 }
 
+/**
+ * Where an object's centre shows on screen (game px). Objects in a camera band (scroll
+ * lists, the popover overlay) are mapped through the camera that shows them, or are not
+ * on screen at all (null); everything else keeps its world position, as before.
+ */
+function onScreen(scene: Phaser.Scene, b: Phaser.Geom.Rectangle): { x: number; y: number } | null {
+  if (!inCameraBand(b.centerY)) return { x: b.centerX, y: b.centerY };
+  return worldToScreen(scene, b.centerX, b.centerY);
+}
+
 /** Canvas-drawn UI has no DOM: this lists the interactive zones with the texts inside them. */
 export function installDevHooks(game: Phaser.Game): void {
   window.__duckUi = {
@@ -34,7 +45,7 @@ export function installDevHooks(game: Phaser.Game): void {
       for (const scene of game.scene.getScenes(true)) {
         const all: Phaser.GameObjects.GameObject[] = [];
         flatten(scene.children.list, all);
-        for (const o of all) if (o instanceof Phaser.GameObjects.Text) out.push(o.text);
+        for (const o of all) if (o instanceof Phaser.GameObjects.Text && onScreen(scene, o.getBounds()) !== null) out.push(o.text);
       }
       return out;
     },
@@ -49,6 +60,9 @@ export function installDevHooks(game: Phaser.Game): void {
         for (const o of all) {
           if (!(o instanceof Phaser.GameObjects.Zone) || !o.input?.enabled) continue;
           const b = o.getBounds();
+          const at = onScreen(scene, b);
+          // a list row scrolled out of view can neither be seen nor tapped
+          if (at === null) continue;
           const inside = texts
             .filter((tx) => {
               const tb = tx.getBounds();
@@ -58,7 +72,7 @@ export function installDevHooks(game: Phaser.Game): void {
             })
             .sort((a, c) => a.getBounds().centerY - c.getBounds().centerY)
             .map((tx) => tx.text);
-          result.push({ texts: inside, x: rect.left + b.centerX * k, y: rect.top + b.centerY * k, w: b.width * k, h: b.height * k });
+          result.push({ texts: inside, x: rect.left + at.x * k, y: rect.top + at.y * k, w: b.width * k, h: b.height * k });
         }
       }
       return result;

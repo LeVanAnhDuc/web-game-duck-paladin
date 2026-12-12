@@ -6,6 +6,9 @@ import type { SkillSlot } from "../../core/battle/skills";
 import { GAME_H, GAME_W, prefersReducedMotion } from "../../platform/device";
 import type { InputMapper } from "../../scenes/battle/input";
 import { PANEL_H } from "../../scenes/battle/layout";
+import type { GearInfo } from "../gearInfo";
+import { bindInfo } from "../popover";
+import { tierStyle } from "../tiers";
 import { Bar, fontPx, greyFilter, keyBadge, NUMBER_CSS_MIN, textStyle, textStyleFor } from "./draw";
 import type { HudModel, HudSkillButton, HudUnitCell } from "./hudModel";
 
@@ -109,6 +112,8 @@ export interface ControlPanelOptions {
   touch: boolean;
   mapper: InputMapper;
   model: HudModel;
+  /** The popover text for a skill button (hover / long press); none when absent. */
+  skillInfo?: (skill: HudSkillButton) => GearInfo | null;
 }
 
 /**
@@ -277,11 +282,18 @@ export class ControlPanel {
     const hh = h / 2;
     const strip = Math.max(22, fontPx(s, 17, NUMBER_CSS_MIN) + 6);
     const bg = s.add.graphics();
+    // level tier (FR-41): a ★ cell keeps its nghe face and shows the tier by edge and glow
+    const tier = tierStyle(cell.tier, "unit");
+    if (tier.glow !== null) {
+      bg.fillStyle(tier.glow, 1);
+      bg.fillRoundedRect(-hw - 4, -hh - 4, w + 8, h + 11, radius.cell + 3);
+    }
     bg.fillStyle(color.ink, 1);
     bg.fillRoundedRect(-hw, -hh + 3, w, h, radius.cell);
-    bg.fillStyle(cell.star ? color.nghe : color.paper, 1);
+    const plain = cell.tier === "plain";
+    bg.fillStyle(cell.star ? color.nghe : plain ? color.paper : tier.fill, 1);
     bg.fillRoundedRect(-hw, -hh, w, h, radius.cell);
-    bg.fillStyle(cell.star ? color.ngheHi : color.da, 1);
+    bg.fillStyle(cell.star ? color.ngheHi : plain ? color.da : color.paper, cell.star || plain ? 1 : 0.4);
     bg.fillRoundedRect(-hw, -hh, w, (h - strip) * 0.45, { tl: radius.cell, tr: radius.cell, bl: 0, br: 0 });
     const parts: Phaser.GameObjects.GameObject[] = [bg];
 
@@ -309,6 +321,10 @@ export class ControlPanel {
     const frameG = s.add.graphics();
     frameG.lineStyle(stroke.main, color.ink, 1);
     frameG.strokeRoundedRect(-hw, -hh, w, h, radius.cell);
+    if (!plain) {
+      frameG.lineStyle(stroke.small, tier.border, 1);
+      frameG.strokeRoundedRect(-hw + 4, -hh + 4, w - 8, h - strip - 6, Math.max(2, radius.cell - 3));
+    }
     parts.push(frameG);
     if (!this.opts.touch && cell.key !== undefined) parts.push(keyBadge(s, hw - 3, -hh + 3, cell.key));
 
@@ -434,9 +450,23 @@ export class ControlPanel {
       const zone = s.add.zone(0, 0, Math.max(d, this.opts.mt), Math.max(d, this.opts.mt));
       zone.setInteractive({ useHandCursor: true });
       root.add(zone);
-      zone.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      const cast = (p: Phaser.Input.Pointer): void => {
         this.opts.mapper.pointer(p.id, { type: "down", target: { type: "cast", slot: skill.slot as SkillSlot } });
-        this.press(root, y);
+      };
+      // mouse: hover shows the popover, a press casts at once (as before). Touch: the button
+      // dips at touch-down; the release casts unless a hold opened the popover, and a finger
+      // rolling on the button does not cancel it (FR-40, ADR-0010)
+      bindInfo(s, zone, () => this.opts.skillInfo?.(skill) ?? null, {
+        mode: "actUnlessOpened",
+        onMouseDown: (p) => {
+          cast(p);
+          this.press(root, y);
+        },
+        onTouchDown: () => this.press(root, y),
+        onTap: (p) => {
+          if (p.wasTouch) cast(p);
+        },
+        anchor: () => ({ x: x - Math.max(d, this.opts.mt) / 2, y: y - Math.max(d, this.opts.mt) / 2, w: Math.max(d, this.opts.mt), h: Math.max(d, this.opts.mt) }),
       });
     }
     return { skill, root, cooldown, grey, r, lastCd: -1, lastAffordable: null };

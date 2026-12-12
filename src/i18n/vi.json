@@ -324,5 +324,13 @@
   "ui.result.replay": "Chơi lại",
   "ui.result.next": "Màn tiếp",
   "ui.result.home": "Về",
-  "ui.result.testProfile": "Hồ sơ thử nghiệm: kết quả không được lưu"
+  "ui.result.testProfile": "Hồ sơ thử nghiệm: kết quả không được lưu",
+  "ui.gear.type.skill": "Kỹ năng",
+  "ui.gear.type.signature": "Kỹ năng ★",
+  "ui.gear.type.item": "Vật phẩm",
+  "ui.gear.next": "+{to}: {effect}",
+  "ui.gear.cost": "{n} năng lượng · hồi chiêu {s} giây",
+  "ui.barracks.filter.all": "Tất cả",
+  "ui.barracks.filter.heroes": "Anh hùng",
+  "ui.barracks.filter.units": "Lính"
 }

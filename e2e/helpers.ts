@@ -2,6 +2,25 @@ import { expect, type Page } from "@playwright/test";
 
 export const SAVE_KEY = "duck-paladin.save";
 
+/** A save with both heroes, levelled units and forged gear across the tiers (FR-40..42). */
+export const tierSave = (): Record<string, unknown> => ({
+  version: 1,
+  gold: 5000,
+  heroes: { giong: { level: 7 }, sontinh: { level: 20 } },
+  units: { danbinh: { level: 3 }, giaobinh: { level: 12 }, cungthu: { level: 17 }, ngua_sat: { level: 20 } },
+  loadouts: {},
+  cards: {},
+  stages: {},
+  settings: { volume: 1 },
+  gear: [
+    { uid: "g1", kind: "item", defId: "kiem_dong", plus: 0 },
+    { uid: "g2", kind: "item", defId: "giap_sat", plus: 4 },
+    { uid: "g3", kind: "skill", defId: "mua_ten", plus: 7 },
+    { uid: "g4", kind: "skill", defId: "hoi_mau", plus: 10 },
+  ],
+  nextUid: 5,
+});
+
 interface Zone {
   texts: string[];
   x: number;

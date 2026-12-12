@@ -3,7 +3,7 @@ import { content } from "../../content";
 import { LEVEL } from "../../core/balance";
 import { buyGear, newProfile, type Profile } from "../../core/profile";
 import { levelPrice } from "../../core/stats";
-import { barracksLevel, barracksModel, entryLine, paginate, shopBuy, shopModel, type ShopEntry } from "./shopModel";
+import { barracksLevel, barracksModel, entryLine, filterBarracks, pickInList, shopBuy, shopModel, type ShopEntry } from "./shopModel";
 
 const fresh = (gold = 0): Profile => ({ ...newProfile(content), gold });
 const find = (list: ShopEntry[], id: string): ShopEntry => {
@@ -132,12 +132,27 @@ describe("barracksLevel", () => {
   });
 });
 
-describe("paginate", () => {
-  it("clamps the page and slices", () => {
-    const list = [1, 2, 3, 4, 5];
-    expect(paginate(list, 0, 2)).toEqual({ items: [1, 2], page: 0, pages: 3 });
-    expect(paginate(list, 9, 2)).toEqual({ items: [5], page: 2, pages: 3 });
-    expect(paginate([], 3, 2)).toEqual({ items: [], page: 0, pages: 1 });
+describe("filterBarracks (FR-42)", () => {
+  const owned = (): Profile => {
+    const p = fresh(0);
+    p.heroes = { giong: { level: 1 }, sontinh: { level: 7 } };
+    p.units = { danbinh: { level: 1 }, giaobinh: { level: 12 }, ngua_sat: { level: 1 } };
+    return p;
+  };
+
+  it("all = heroes then units; heroes and units alone", () => {
+    const m = barracksModel(owned(), content);
+    expect(filterBarracks(m, "all").map((e) => e.id)).toEqual([...m.heroes, ...m.units].map((e) => e.id));
+    expect(filterBarracks(m, "heroes").map((e) => e.id)).toEqual(["giong", "sontinh"]);
+    expect(filterBarracks(m, "units").every((e) => e.kind === "unit")).toBe(true);
+    expect(filterBarracks(m, "units").map((e) => e.id)).toContain("ngua_sat");
+  });
+
+  it("keeps the selection when it is in the list, else falls back to the first", () => {
+    const units = filterBarracks(barracksModel(owned(), content), "units");
+    expect(pickInList(units, { kind: "unit", id: "giaobinh" })?.id).toBe("giaobinh");
+    expect(pickInList(units, { kind: "hero", id: "giong" })?.id).toBe(units[0]?.id);
+    expect(pickInList([], null)).toBeNull();
   });
 });
 

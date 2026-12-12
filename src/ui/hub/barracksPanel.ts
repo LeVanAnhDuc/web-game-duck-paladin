@@ -8,22 +8,35 @@ import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../h
 import { drawButton } from "../launcher";
 import { favouredTerrainLabel } from "../terrainBuff";
 import type { HubContext } from "./panel";
-import { barracksLevel, barracksModel, paginate, type BarracksEntry } from "./shopModel";
+import { unitTier } from "../tiers";
+import {
+  BARRACKS_FILTERS,
+  barracksLevel,
+  barracksModel,
+  filterBarracks,
+  pickInList,
+  type BarracksEntry,
+  type BarracksFilter,
+} from "./shopModel";
 import { drawMessage, type PanelMessage } from "./shopPanel";
-import { cellPlate, drawPager, priceTag, tap } from "./widgets";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { cellPlate, priceTag, tap, tierPlate } from "./widgets";
 
 const { color, css, stroke } = TOKENS;
 
 /** Barracks choices that outlive a re-render; owned by the Hub scene. */
 export interface BarracksUiState {
   selected: { kind: "hero" | "unit"; id: string } | null;
-  page: number;
+  /** Tất cả / Anh hùng / Lính (FR-42); kept across tab changes while the Hub is open. */
+  filter: BarracksFilter;
+  /** Grid scroll offset (FR-43). */
+  scroll: number;
   message: PanelMessage | null;
   /** True between a tap and the re-render it causes: a second tap is ignored. */
   busy: boolean;
 }
 
-export const newBarracksUiState = (): BarracksUiState => ({ selected: null, page: 0, message: null, busy: false });
+export const newBarracksUiState = (): BarracksUiState => ({ selected: null, filter: "all", scroll: 0, message: null, busy: false });
 
 /** Grid shape per layout: the phone grid has fewer, larger cells for the 12 px text floor. */
 const GRID = {
@@ -77,7 +90,7 @@ function kindBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: numb
 }
 
 /**
- * The barracks: owned heroes and units (★ included) in a paged grid; the selected one
+ * The barracks: owned heroes and units (★ included) in a scrolling grid (FR-43) under a Tất cả / Anh hùng / Lính filter (FR-42); the selected one
  * shows its level, stats now → next and the price of the next level, with "Nâng cấp"
  * (core levelHero / levelUnit, then `ctx.commit`). Level 20 shows "Tối đa". Every size
  * below is a floor-raised font size, so rows grow with the text on a phone.
@@ -88,9 +101,8 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const readonly = ctx.preset !== "save";
   const grid = compactLayout(s) ? GRID.compact : GRID.wide;
   const model = barracksModel(ctx.profile, content);
-  const all: BarracksEntry[] = [...model.heroes, ...model.units];
-  const sel =
-    all.find((e) => state.selected && e.kind === state.selected.kind && e.id === state.selected.id) ?? all[0] ?? null;
+  const all: BarracksEntry[] = filterBarracks(model, state.filter);
+  const sel = pickInList(all, state.selected);
   if (sel) state.selected = { kind: sel.kind, id: sel.id };
 
   const plate = s.add.graphics();
@@ -102,22 +114,42 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const gridW = grid.cols * grid.w + (grid.cols - 1) * grid.gap;
   const headH = Math.max(48, mt);
   const headY = area.y + 16 + headH / 2;
-  const paged = paginate(all, state.page, grid.cols * grid.rows);
-  state.page = paged.page;
-  const pagerW = paged.pages > 1 ? 2 * Math.max(56, mt) + 86 : 0;
-  const hint = s.add.text(left, headY, t("ui.barracks.pick"), textStyleFor(s, "body", 18, css.goLo, "700")).setOrigin(0, 0.5);
-  layer.add(clampText(hint, gridW - pagerW - 12, 1));
-  drawPager(ctx, left + gridW, headY, paged.page, paged.pages, (page) => {
-    state.page = page;
-    ctx.refresh();
+  // Tất cả · Anh hùng · Lính: a segmented control, each segment a full touch target
+  const segH = Math.max(48, mt);
+  const segW = Math.max(mt, Math.min(132, fontPx(s, 20) * 5.2));
+  BARRACKS_FILTERS.forEach((f, i) => {
+    const on = state.filter === f;
+    drawButton(s, layer, {
+      x: left + segW / 2 + i * (segW + 6),
+      y: headY,
+      w: segW,
+      h: segH,
+      minTouch: mt,
+      label: t(`ui.barracks.filter.${f}`),
+      selected: on,
+      fontSize: 20,
+      onClick: () => {
+        if (on) return;
+        state.filter = f;
+        state.scroll = 0;
+        state.message = null;
+        ctx.refresh();
+      },
+    });
   });
   const top = headY + headH / 2 + 18;
-  paged.items.forEach((e, i) => {
+  // the grid scrolls down to the message line (FR-43)
+  const msgRoom = Math.max(44, fontPx(s, 18) + 16) + 8;
+  const view = { x: left - LIST_PAD, y: top - LIST_PAD, w: gridW + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - msgRoom - (top - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  scroller.setContentHeight(LIST_PAD + Math.ceil(all.length / grid.cols) * (grid.h + grid.gap) - grid.gap + LIST_PAD);
+  all.forEach((e, i) => {
+    const layer = scroller.layer;
     const x = left + (i % grid.cols) * (grid.w + grid.gap);
     const y = top + Math.floor(i / grid.cols) * (grid.h + grid.gap);
     const selected = sel !== null && e.kind === sel.kind && e.id === sel.id;
     const g = s.add.graphics();
-    cellPlate(g, x, y, grid.w, grid.h, selected ? color.ngheHi : color.da, selected ? color.son : null);
+    tierPlate(g, x, y, grid.w, grid.h, unitTier(e.level), "unit", selected ? color.son : null);
     layer.add(g);
     const pic = iconImage(s, { kind: "unit", id: e.id }, x + grid.w / 2, y + 8 + grid.pic / 2, grid.pic);
     if (pic) layer.add(pic);
@@ -131,11 +163,20 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
     layer.add(clampText(name, grid.w - 8, 1));
     kindBadge(s, layer, x + 14, y + 14, e);
     if (!selected) {
-      tap(s, layer, x, y, grid.w, grid.h, mt, () => {
-        state.selected = { kind: e.kind, id: e.id };
-        state.message = null;
-        ctx.refresh();
-      });
+      tap(
+        s,
+        layer,
+        x,
+        y,
+        grid.w,
+        grid.h,
+        mt,
+        scroller.guard(() => {
+          state.selected = { kind: e.kind, id: e.id };
+          state.message = null;
+          ctx.refresh();
+        }),
+      );
     }
   });
 
@@ -146,7 +187,8 @@ export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void
   const dy = area.y + 16;
   const dh = area.h - 32 - msgH;
   const g = s.add.graphics();
-  cellPlate(g, dx, dy, dw, dh, color.da, null);
+  if (sel) tierPlate(g, dx, dy, dw, dh, unitTier(sel.level), "unit", null);
+  else cellPlate(g, dx, dy, dw, dh, color.da, null);
   layer.add(g);
   if (sel) {
     const picSize = grid === GRID.compact ? 100 : 120;

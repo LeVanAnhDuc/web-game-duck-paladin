@@ -2,13 +2,16 @@ import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
+import { describeGear } from "../gearInfo";
+import { gearTier, unitTier } from "../tiers";
 import { clampText, compactLayout, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import type { HubContext } from "./panel";
-import { entryLine, paginate, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
-import { cellPlate, drawPager, priceTag } from "./widgets";
+import { entryLine, SHOP_SECTIONS, shopBuy, shopModel, type ShopEntry, type ShopSection } from "./shopModel";
+import { LIST_BAR, LIST_PAD, ScrollList } from "./scrollList";
+import { priceTag, tap, tierPlate } from "./widgets";
 
-const { color, css } = TOKENS;
+const { css } = TOKENS;
 
 /** A line under a panel after a transaction: what happened, or why it was refused. */
 export interface PanelMessage {
@@ -19,13 +22,14 @@ export interface PanelMessage {
 /** Shop choices that outlive a re-render; owned by the Hub scene. */
 export interface ShopUiState {
   section: ShopSection;
-  page: number;
+  /** Card grid scroll offset (FR-43). */
+  scroll: number;
   message: PanelMessage | null;
   /** True between a tap and the re-render it causes: a second tap is ignored. */
   busy: boolean;
 }
 
-export const newShopUiState = (): ShopUiState => ({ section: "heroes", page: 0, message: null, busy: false });
+export const newShopUiState = (): ShopUiState => ({ section: "heroes", scroll: 0, message: null, busy: false });
 
 const GAP = 16;
 const PIC = 88;
@@ -52,7 +56,7 @@ function buttonLabel(e: ShopEntry): string {
 }
 
 /**
- * The shop: section tabs (Anh hùng · Lính · Kỹ năng · Vật phẩm) over a paged grid of
+ * The shop: section tabs (Anh hùng · Lính · Kỹ năng · Vật phẩm) over a scrolling grid of
  * cards — picture, name, a short line, price, and Mua / Đã có / Thiếu X vàng. Every buy
  * goes through core, then `ctx.commit` saves and re-renders the gold. Read-only under
  * the dev expected preset. On a phone the grid drops to 2×2 so the text can stay at the
@@ -71,7 +75,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   paperPlate(plate, area.x, area.y, area.w, area.h);
   layer.add(plate);
 
-  // section tabs, pager on the right
+  // section tabs
   const tabH = Math.max(52, mt);
   const tabY = area.y + 16 + tabH / 2;
   const tabW = 176;
@@ -89,7 +93,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       onClick: () => {
         if (selected) return;
         state.section = sec;
-        state.page = 0;
+        state.scroll = 0;
         state.message = null;
         ctx.refresh();
       },
@@ -100,13 +104,11 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
   const msgH = 40;
   const cardW = (area.w - 48 - (cols - 1) * GAP) / cols;
   const cardH = (area.y + area.h - msgH - top - (rows - 1) * GAP - 6) / rows;
-  const paged = paginate(model[state.section], state.page, cols * rows);
-  state.page = paged.page;
-  drawPager(ctx, area.x + area.w - 24, tabY, paged.page, paged.pages, (page) => {
-    state.page = page;
-    state.message = null;
-    ctx.refresh();
-  });
+  // two rows of cards in view, the rest scrolls (FR-43)
+  const items = model[state.section];
+  const view = { x: area.x + 24 - LIST_PAD, y: top - LIST_PAD, w: area.w - 48 + 2 * LIST_PAD + LIST_BAR, h: area.y + area.h - msgH + 2 - (top - LIST_PAD) };
+  const scroller = new ScrollList(ctx, view, state);
+  scroller.setContentHeight(LIST_PAD + Math.ceil(items.length / cols) * (cardH + GAP) - GAP + LIST_PAD);
 
   const buy = (e: ShopEntry): void => {
     if (state.busy || readonly) return;
@@ -121,11 +123,19 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
     }
   };
 
-  paged.items.forEach((e, i) => {
+  const buyTap = scroller.guard(buy);
+  items.forEach((e, i) => {
+    const layer = scroller.layer;
     const x = area.x + 24 + (i % cols) * (cardW + GAP);
     const y = top + Math.floor(i / cols) * (cardH + GAP);
     const g = s.add.graphics();
-    cellPlate(g, x, y, cardW, cardH, e.state === "owned" ? color.paperDot : color.da, null);
+    const tier =
+      e.kind === "hero"
+        ? unitTier(ctx.profile.heroes[e.id]?.level ?? 1)
+        : e.kind === "unit"
+          ? unitTier(ctx.profile.units[e.id]?.level ?? 1)
+          : gearTier(e.bestPlus ?? 0);
+    tierPlate(g, x, y, cardW, cardH, tier, e.kind === "hero" || e.kind === "unit" ? "unit" : "gear", null);
     layer.add(g);
 
     // bottom up: the button, then (desktop) the price row above it, then the picture in
@@ -167,6 +177,12 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       const owned = s.add.text(ox, priceY, count, style).setOrigin(compact ? 0 : 1, 0.5);
       layer.add(compact ? clampText(owned, btnX - btnW / 2 - 8 - ox, 1) : owned);
     }
+    // skills and items: hover / hold the card above its button for the full numbers
+    if (e.kind === "skill" || e.kind === "item") {
+      const kind = e.kind;
+      const infoH = (compact ? btnY - btnH / 2 - 4 : priceY - 14) - y;
+      tap(s, layer, x, y, cardW, infoH, 0, null, () => describeGear(content, { kind, defId: e.id, plus: 0 }));
+    }
     drawButton(s, layer, {
       x: btnX,
       y: btnY,
@@ -177,7 +193,7 @@ export function drawShopPanel(ctx: HubContext, state: ShopUiState): void {
       selected: e.state === "buy" && !readonly,
       enabled: e.state === "buy" && !readonly,
       fontSize: e.state === "poor" ? 20 : 24,
-      onClick: () => buy(e),
+      onClick: () => buyTap(e),
     });
   });
 
