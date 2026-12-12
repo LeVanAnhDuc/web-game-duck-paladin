@@ -31,7 +31,7 @@ function withGear(kinds: ["skill" | "item", string][]): Profile {
 
 describe("hubTabs", () => {
   it("lists the map, shop, barracks, forge and prep views", () => {
-    expect(hubTabs).toEqual(["map", "shop", "barracks", "forge", "prep"]);
+    expect(hubTabs).toEqual(["map", "shop", "barracks", "forge", "settings", "prep"]);
   });
 });
 

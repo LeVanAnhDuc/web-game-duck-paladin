@@ -63,9 +63,14 @@ export class ForgeFx {
   /** The hammer head's four corners as x,y pairs, rewritten each frame. */
   private readonly corners = [0, 0, 0, 0, 0, 0, 0, 0];
 
+  /** Read on every frame when a function, so a settings change applies without a rebuild. */
+  private get reduced(): boolean {
+    return typeof this.reducedMotion === "function" ? this.reducedMotion() : this.reducedMotion;
+  }
+
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly reduced: boolean,
+    private readonly reducedMotion: boolean | (() => boolean),
     depth = 50,
   ) {
     this.plate = scene.add.graphics().setDepth(depth);

@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { TOKENS } from "../art/tokens";
+import { resolveReducedMotion, type MotionPref } from "../core/settings";
 
 export const GAME_W = 1280;
 export const GAME_H = 720;
@@ -55,7 +56,25 @@ export function isTouch(): boolean {
   return typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 && "ontouchstart" in window;
 }
 
-export function prefersReducedMotion(): boolean {
+/** The player's reduced-motion choice (settings), applied by every prefersReducedMotion() call. */
+let motionPref: MotionPref = "auto";
+
+/** Applies the saved choice. Call whenever the profile is (re)loaded or the setting changes. */
+export function setMotionPreference(pref: MotionPref): void {
+  motionPref = pref;
+}
+
+export function motionPreference(): MotionPref {
+  return motionPref;
+}
+
+/** The device's own `prefers-reduced-motion: reduce`. */
+export function deviceReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Whether to reduce motion: the device's preference under "Tự động", else the player's choice. */
+export function prefersReducedMotion(): boolean {
+  return resolveReducedMotion(motionPref, deviceReducedMotion());
 }

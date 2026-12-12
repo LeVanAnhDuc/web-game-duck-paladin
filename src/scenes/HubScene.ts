@@ -5,7 +5,7 @@ import { content } from "../content";
 import type { Profile } from "../core/profile";
 import type { Difficulty } from "../core/types";
 import { t } from "../i18n";
-import { GAME_H, GAME_W, isTouch, minTouchLogical, prefersReducedMotion } from "../platform/device";
+import { GAME_H, GAME_W, isTouch, minTouchLogical, prefersReducedMotion, setMotionPreference } from "../platform/device";
 import { loadProfile, saveProfile } from "../platform/storage";
 import { glyphTextureKey, queueCardArt } from "../ui/cardPick";
 import { textStyleFor } from "../ui/hud/draw";
@@ -24,6 +24,7 @@ import { ForgeFx } from "../ui/hub/forgeFx";
 import { drawForgePanel, newForgeUiState, type ForgeUiState } from "../ui/hub/forgePanel";
 import type { HubContext, HubPanel } from "../ui/hub/panel";
 import { drawPrepPanel, type PrepState } from "../ui/hub/prepPanel";
+import { drawSettingsPanel, newSettingsUiState, type SettingsUiState } from "../ui/hub/settingsPanel";
 import { drawShopPanel, newShopUiState, type ShopUiState } from "../ui/hub/shopPanel";
 import { drawStageMap, queueStageMapArt } from "../ui/hub/stageMap";
 import { drawButton } from "../ui/launcher";
@@ -44,10 +45,10 @@ export interface HubStartData {
 }
 
 /** The tabs with a button in the top bar, in order. `prep` opens from the map instead. */
-const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks", "forge"];
+const TAB_BUTTONS: readonly Exclude<HubTab, "prep">[] = ["map", "shop", "barracks", "forge", "settings"];
 
 /**
- * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại / Lò rèn tabs over one
+ * The Hub: a top bar with the gold and the Bản đồ / Cửa hàng / Doanh trại / Lò rèn / Cài đặt tabs over one
  * panel. Picking an open stage on the map opens battle prep, whose "Vào trận" starts the
  * battle. Everything is rebuilt from the profile on each change and on resize.
  */
@@ -58,6 +59,7 @@ export class HubScene extends Phaser.Scene {
   private shop: ShopUiState = newShopUiState();
   private barracks: BarracksUiState = newBarracksUiState();
   private forge: ForgeUiState = newForgeUiState();
+  private settings: SettingsUiState = newSettingsUiState();
   /** The forge's result effect: on the scene, so it outlives the panel's re-render. */
   private forgeFx!: ForgeFx;
   /** One panel per tab button; shop, barracks and forge keep their UI state on the scene. */
@@ -66,6 +68,7 @@ export class HubScene extends Phaser.Scene {
     shop: (ctx) => drawShopPanel(ctx, this.shop),
     barracks: (ctx) => drawBarracksPanel(ctx, this.barracks),
     forge: (ctx) => drawForgePanel(ctx, this.forge, this.forgeFx),
+    settings: (ctx) => drawSettingsPanel(ctx, this.settings),
   };
   private layer?: Phaser.GameObjects.Container;
   private pending = false;
@@ -81,6 +84,7 @@ export class HubScene extends Phaser.Scene {
     this.shop = newShopUiState();
     this.barracks = newBarracksUiState();
     this.forge = newForgeUiState();
+    this.settings = newSettingsUiState();
   }
 
   preload(): void {
@@ -94,6 +98,7 @@ export class HubScene extends Phaser.Scene {
   create(): void {
     // read the save fresh: a battle that just ended wrote to it
     this.saved = loadProfile(content).profile;
+    setMotionPreference(this.saved.settings.reducedMotion);
     const heroId = (this.registry.get(HUB_REGISTRY.heroId) as string | undefined) ?? "";
     const difficulty = this.registry.get(HUB_REGISTRY.difficulty) as Difficulty | undefined;
     this.prep = {
@@ -104,7 +109,8 @@ export class HubScene extends Phaser.Scene {
       error: null,
       gearPage: 0,
     };
-    this.forgeFx = new ForgeFx(this, prefersReducedMotion());
+    // read live, so a change on the settings tab applies to the next forge at once
+    this.forgeFx = new ForgeFx(this, prefersReducedMotion);
     this.render();
 
     const onResize = (): void => {
@@ -145,6 +151,8 @@ export class HubScene extends Phaser.Scene {
     this.shop.message = null;
     this.barracks.message = null;
     this.forge.message = null;
+    // leaving the tab disarms a pending "Xóa dữ liệu"
+    this.settings.reset = "idle";
     this.forgeFx.clear();
     this.refresh();
   }
@@ -235,11 +243,11 @@ export class HubScene extends Phaser.Scene {
       );
     }
 
-    // four tabs between the title button (and the dev profile tag) and the gold
-    const tabW = 158;
-    const gap = 10;
+    // five tabs between the title button (and the dev profile tag) and the gold
+    const tabW = 144;
+    const gap = 8;
     // nudged right of centre: the left side also holds the dev profile tag
-    const start = GAME_W / 2 + 16 - ((TAB_BUTTONS.length - 1) * (tabW + gap)) / 2;
+    const start = GAME_W / 2 + 36 - ((TAB_BUTTONS.length - 1) * (tabW + gap)) / 2;
     TAB_BUTTONS.forEach((tab, i) => {
       const active = this.tab === tab || (tab === "map" && this.tab === "prep");
       drawButton(this, layer, {

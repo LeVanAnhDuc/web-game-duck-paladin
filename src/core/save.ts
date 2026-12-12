@@ -2,6 +2,7 @@ import { ENHANCE, ITEM_SLOTS, LEVEL, SKILL_SLOTS } from "./balance";
 import type { GearInstance, HeroLoadout, Profile } from "./profile";
 import { newProfile } from "./profile";
 import { Bad, clampInt, clampNum, dict, type Dict, isDict, list, num, type Tracker } from "./saveGuards";
+import { defaultSettings, isMotionPref, type Settings } from "./settings";
 import type { ContentIndex, Difficulty } from "./types";
 
 export type SaveStatus = "ok" | "new" | "migrated" | "corrupt" | "tooNew";
@@ -11,12 +12,32 @@ export interface SaveStorage {
   save(data: string): void;
 }
 
-const CURRENT_VERSION = 1;
+const CURRENT_VERSION = 2;
 const DIFFICULTIES: readonly string[] = ["easy", "normal", "hard"];
 const UID_PATTERN = /^g(\d+)$/;
 
-/** Upgrades a save from version N to N + 1. Empty until a v2 exists. */
-export const MIGRATIONS: Record<number, (old: unknown) => unknown> = {};
+/**
+ * Upgrades a save from version N to N + 1. Each step is pure and only reshapes: `build`
+ * still validates every value afterwards.
+ */
+export const MIGRATIONS: Record<number, (old: unknown) => unknown> = {
+  // v2 adds settings.reducedMotion; a v1 player had no choice, so they follow the device
+  1: (old) => {
+    if (!isDict(old)) return old;
+    const settings = isDict(old.settings) ? { ...old.settings, reducedMotion: "auto" } : old.settings;
+    return { ...old, version: 2, settings };
+  },
+};
+
+function parseSettings(raw: unknown, t: Tracker): Settings {
+  const s = dict(raw);
+  const motion = s.reducedMotion;
+  if (!isMotionPref(motion)) t.changed = true;
+  return {
+    volume: clampNum(s.volume, 0, 1, t),
+    reducedMotion: isMotionPref(motion) ? motion : defaultSettings().reducedMotion,
+  };
+}
 
 export function serialize(p: Profile): string {
   return JSON.stringify(p);
@@ -198,7 +219,7 @@ function build(data: Dict, c: ContentIndex): { profile: Profile; migrated: boole
     loadouts: parseLoadouts(data.loadouts, heroes, gear, t),
     cards: parseCards(data.cards, c, t),
     stages: parseStages(data.stages, c, t),
-    settings: { volume: clampNum(dict(data.settings).volume, 0, 1, t) },
+    settings: parseSettings(data.settings, t),
     nextUid: clampInt(data.nextUid, 0, Number.MAX_SAFE_INTEGER, t),
   };
   ensureGifts(profile, c, t);
