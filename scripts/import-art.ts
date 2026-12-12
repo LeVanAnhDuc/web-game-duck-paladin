@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { content } from "../src/content";
-import { planImport } from "../src/art/importPlan";
+import { manifestFromFiles, planImport, staleFiles } from "../src/art/importPlan";
 import { stripBackground } from "../src/art/stripBackground";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,10 +46,13 @@ const ids = [...Object.keys(content.units), ...Object.keys(content.heroes)];
 const plan = planImport(files, ids);
 
 const outRoot = join(ROOT, "public", "art");
-for (const g of GROUPS) {
-  rmSync(join(outRoot, g), { recursive: true, force: true });
-  mkdirSync(join(outRoot, g), { recursive: true });
-}
+const listPresent = (): string[] =>
+  GROUPS.flatMap((g) =>
+    existsSync(join(outRoot, g)) ? readdirSync(join(outRoot, g)).map((f) => `${g}/${f}`) : [],
+  );
+for (const g of GROUPS) mkdirSync(join(outRoot, g), { recursive: true });
+// Non-destructive: only files this import writes are touched, plus an id's old extension.
+for (const stale of staleFiles(listPresent(), plan.entries)) rmSync(join(outRoot, stale));
 
 for (const e of plan.entries) {
   const from = join(incoming, e.source);
@@ -64,7 +67,7 @@ for (const e of plan.entries) {
   }
 }
 
-const body = plan.entries
+const body = manifestFromFiles(listPresent(), ids)
   .map(
     (e) =>
       `  ${e.id}: { file: "art/${e.dest}", ext: "${e.ext}", facing: "${e.facing}" },`,

@@ -21,7 +21,7 @@ export function artRequestFor(id: string): ArtRequest {
   const svg = unit
     ? placeholderSvg(id, unit.side, unit.unitClass)
     : placeholderSvg(id, "player", content.heroes[id] ? "hero" : "infantry");
-  return { kind: "placeholder", url: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` };
+  return { kind: "placeholder", url: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` };
 }
 
 /**

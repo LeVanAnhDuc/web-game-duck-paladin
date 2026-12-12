@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planImport } from "./importPlan";
+import { manifestFromFiles, planImport, staleFiles } from "./importPlan";
 
 const IDS = ["giong", "danbinh", "an_giao"];
 
@@ -35,5 +35,24 @@ describe("planImport", () => {
   it("accepts windows separators", () => {
     const plan = planImport(["units\\danbinh_full.svg"], IDS);
     expect(plan.entries[0]?.dest).toBe("units/danbinh.svg");
+  });
+});
+
+describe("merge with existing art", () => {
+  it("keeps an existing svg when incoming does not have it", () => {
+    const entries = manifestFromFiles(["units/danbinh.svg", "heroes/giong.svg"], IDS);
+    expect(entries.map((e) => e.dest).sort()).toEqual(["heroes/giong.svg", "units/danbinh.svg"]);
+  });
+
+  it("png replaces svg for the same id, and the old svg is reported stale", () => {
+    const present = ["units/danbinh.svg", "units/danbinh.png"];
+    expect(manifestFromFiles(present, IDS)[0]?.ext).toBe("png");
+    const imported = planImport(["units/danbinh_full.png"], IDS).entries;
+    expect(staleFiles(["units/danbinh.svg"], imported)).toEqual(["units/danbinh.svg"]);
+    expect(staleFiles(["units/danbinh.png", "heroes/giong.svg"], imported)).toEqual([]);
+  });
+
+  it("ignores unknown ids and stray files", () => {
+    expect(manifestFromFiles(["units/ghost.svg", "units/readme.txt"], IDS)).toEqual([]);
   });
 });

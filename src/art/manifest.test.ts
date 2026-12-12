@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { ART_MANIFEST, artFacing } from "./manifest";
-import { artRequestFor } from "./loadArt";
+import { artRequestFor, queueUnitArt } from "./loadArt";
+import { placeholderSvg } from "./placeholder";
+import type Phaser from "phaser";
 
 const contentIds = new Set([
   ...Object.keys(content.units),
@@ -40,12 +42,54 @@ describe("ART_MANIFEST", () => {
         expect(req.kind, id).toBe("file");
       } else {
         expect(req.kind, id).toBe("placeholder");
-        if (req.kind === "placeholder") expect(req.url.startsWith("data:image/svg+xml")).toBe(true);
+        if (req.kind === "placeholder") expect(req.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
       }
     }
   });
 
   it("does not throw for an unknown id", () => {
     expect(artRequestFor("nope").kind).toBe("placeholder");
+  });
+});
+
+describe("placeholder url", () => {
+  it("round-trips through base64 back to the svg", () => {
+    const req = artRequestFor("an_cung");
+    expect(req.kind).toBe("placeholder");
+    const b64 = req.url.split(";base64,").pop() as string;
+    const svg = decodeURIComponent(escape(atob(b64)));
+    const unit = content.units["an_cung"];
+    expect(unit).toBeDefined();
+    expect(svg).toBe(placeholderSvg("an_cung", unit!.side, unit!.unitClass));
+  });
+});
+
+describe("queueUnitArt", () => {
+  function fakeScene(cached: string[] = []) {
+    const calls: Array<{ fn: string; key: string; url: string; cfg?: unknown }> = [];
+    const scene = {
+      textures: { exists: (k: string) => cached.includes(k) },
+      load: {
+        svg: (key: string, url: string, cfg?: unknown) => calls.push({ fn: "svg", key, url, cfg }),
+        image: (key: string, url: string) => calls.push({ fn: "image", key, url }),
+      },
+    } as unknown as Phaser.Scene;
+    return { scene, calls };
+  }
+
+  it("loads files from the manifest and placeholders for the rest, once per id", () => {
+    const { scene, calls } = fakeScene();
+    queueUnitArt(scene, ["danbinh", "an_cung", "danbinh"]);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ fn: "svg", key: "unit:danbinh", cfg: { width: 256, height: 256 } });
+    expect(calls[0]?.url).toMatch(/art\/units\/danbinh\.svg$/);
+    expect(calls[1]).toMatchObject({ fn: "svg", key: "unit:an_cung" });
+    expect(calls[1]?.url.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  });
+
+  it("skips textures already cached", () => {
+    const { scene, calls } = fakeScene(["unit:danbinh"]);
+    queueUnitArt(scene, ["danbinh"]);
+    expect(calls).toEqual([]);
   });
 });

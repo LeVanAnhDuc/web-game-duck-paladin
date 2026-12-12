@@ -55,7 +55,7 @@ function body(unitClass: UnitClass | "hero", fill: string, fillLo: string): stri
  * stroke, side colour. Players face right, enemies left. 256x256.
  */
 export function placeholderSvg(
-  id: string,
+  _id: string,
   side: "player" | "enemy",
   unitClass: UnitClass | "hero",
 ): string {
@@ -67,5 +67,5 @@ export function placeholderSvg(
     weapon(unitClass);
   // Enemies are mirrored so the placeholder faces left, matching artFacing() for no-file ids.
   const drawn = side === "enemy" ? `<g transform="translate(256,0) scale(-1,1)">${art}</g>` : art;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" data-id="${id}">${drawn}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">${drawn}</svg>`;
 }
