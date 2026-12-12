@@ -73,12 +73,15 @@ export interface ScaledPart extends PartSpec {
 
 /**
  * Chibi proportion targets of a humanoid, relative to the torso's visible height (neck to
- * hips): the full-body art has a big head, a short torso and short legs (about 50 / 30 / 20%
- * of the height); AI part sheets draw limbs at adult length. Limbs are shortened along their
- * length (and a little in width) to meet the targets, never lengthened; the head grows up to
- * 2x; the torso is drawn a little broader. Per-id `scale` overrides apply last.
+ * hips): the full-body art has a big head and short limbs; AI part sheets draw limbs at adult
+ * length. Limbs are shortened along their length to meet the targets, never lengthened, and
+ * keep (slightly more than) the sheet's width so they read as solid chibi limbs, not sticks;
+ * the head grows up to 2x. Tuned in between the first pass (adult limbs, too long and thick)
+ * and the second (head 1.7, legs 0.62: big body, tiny limbs). Per-id `scale` overrides apply last.
  */
-export const CHIBI = { head: 1.7, leg: 0.62, arm: 0.75, torsoWidth: 1.12, beastLeg: 0.95 } as const;
+export const CHIBI = { head: 1.5, leg: 0.8, arm: 0.9, torsoWidth: 1.08, beastLeg: 0.95 } as const;
+/** Width of a shortened limb relative to the sheet's: a touch fuller, never thinner. */
+export const LIMB_WIDTH = 1.06;
 
 const HUMAN_LEGS = ["thighFront", "shinFront", "thighBack", "shinBack"];
 const HUMAN_ARMS = ["upperArmFront", "forearmFront", "upperArmBack", "forearmBack"];
@@ -94,14 +97,14 @@ const clampN = (v: number, lo: number, hi: number): number => Math.min(hi, Math.
 export function proportion(spec: RigSpec, mirrored: (name: string) => boolean = () => false): Record<string, ScaledPart> {
   const out: Record<string, ScaledPart> = {};
   for (const [name, p] of Object.entries(spec.parts)) if (p) out[name] = { ...p, sx: 1, sy: 1 };
-  /** Shrinks a group of limbs along their length by f (width by sqrt f, so they read stubby). */
+  /** Shrinks a group of limbs along their length by f, keeping them LIMB_WIDTH wide. */
   const shrink = (names: readonly string[], f: number): void => {
     for (const n of names) {
       const p = out[n];
       if (!p || f >= 1) continue;
       // a part drawn turned (rot) has its length on the other image axis: scale it evenly
       const along = f;
-      const across = p.rot ? f : Math.sqrt(f);
+      const across = p.rot ? f : LIMB_WIDTH;
       out[n] = { ...p, w: p.w * across, h: p.h * along, sx: p.sx * across, sy: p.sy * along };
     }
   };

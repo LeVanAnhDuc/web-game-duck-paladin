@@ -3,7 +3,7 @@ import { RIG_MANIFEST } from "../../../art/manifest";
 import { TEMPLATE_PARTS, type RigTemplate } from "../../../art/rig/templates";
 import { skeletonFor } from "./config";
 import { DEFAULT_PARAMS, createPose, pose } from "./poses";
-import { CHIBI, buildSkeleton, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
+import { CHIBI, LIMB_WIDTH, buildSkeleton, proportion, rigScale, solve, weaponAngleOf, type BoneXform, type PartSpec, type RigSpec, type Skeleton } from "./skeleton";
 
 /**
  * A synthetic sheet: limbs 40x100 with the joint 15 px under the top, the rest centred. The
@@ -179,6 +179,10 @@ describe("proportion (chibi targets)", () => {
     const thigh = s.bones[s.index.thighFront!]!;
     expect(thigh.sy).toBeLessThan(1);
     expect(thigh.sx).toBeGreaterThan(thigh.sy);
+    // solid limbs: the sheet's width or a little more, never thinned
+    expect(thigh.sx).toBe(LIMB_WIDTH);
+    expect(LIMB_WIDTH).toBeGreaterThanOrEqual(1);
+    expect(LIMB_WIDTH).toBeLessThanOrEqual(1.1);
   });
 
   it("enlarges the head towards the chibi head size, within limits", () => {
