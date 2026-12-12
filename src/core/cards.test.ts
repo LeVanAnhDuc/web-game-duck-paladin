@@ -1,17 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "./rng";
-import { applyCardMidBattle, cardModifiers, rollCardOffer } from "./cards";
+import { applyCardMidBattle, cardModifiers, cardOwnership, rollCardOffer } from "./cards";
 import { step } from "./battle/step";
 import { addCombatant, createBattle, type BattleState } from "./battle/state";
+import { buyGear, newProfile } from "./profile";
 import { makeConfig, testContent } from "./testFixtures";
-import type { SpecialBonus, UnitDef } from "./types";
+import type { ContentIndex, SpecialBonus, UnitClass, UnitDef } from "./types";
 
 const owned = (over: Partial<Parameters<typeof rollCardOffer>[2]> = {}) => ({
   cards: {},
   heroes: ["giong"],
   units: ["militia", "ironHorse"],
+  skills: ["ironWhip"],
+  unitClasses: ["infantry", "cavalry"] as UnitClass[],
   ...over,
 });
+
+/** testContent plus a common-skill card and a class card. */
+const withSkillAndClassCards: ContentIndex = {
+  ...testContent,
+  cards: {
+    ...testContent.cards,
+    fireRainCard: {
+      id: "fireRainCard",
+      maxLevel: 4,
+      perLevel: { target: { skillId: "fireRain" }, stat: "power", pct: 0.05 },
+      maxBonus: { kind: "repeatSkill", skillId: "fireRain" },
+      requires: { skillId: "fireRain" },
+    },
+    archerDrill: {
+      id: "archerDrill",
+      maxLevel: 5,
+      perLevel: { target: { unitClass: "archer" }, stat: "atk", pct: 0.04 },
+      maxBonus: { target: { unitClass: "archer" }, stat: "hp", pct: 0.08 },
+      requires: { unitClass: "archer" },
+    },
+  },
+};
 
 describe("cardModifiers", () => {
   it("level 3/5 scales perLevel by 3 and has no max bonus", () => {
@@ -72,6 +97,34 @@ describe("rollCardOffer", () => {
     expect(withSon).toContain("mountainWard");
   });
 
+  it("skips skill cards for skills the player does not own", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const o = rollCardOffer(createRng(seed), withSkillAndClassCards, owned(), 9);
+      expect(o).not.toContain("fireRainCard");
+    }
+    const withRain = rollCardOffer(
+      createRng(1),
+      withSkillAndClassCards,
+      owned({ skills: ["ironWhip", "fireRain"] }),
+      9,
+    );
+    expect(withRain).toContain("fireRainCard");
+  });
+
+  it("skips class cards when no owned unit has that class", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const o = rollCardOffer(createRng(seed), withSkillAndClassCards, owned(), 9);
+      expect(o).not.toContain("archerDrill");
+    }
+    const withArcher = rollCardOffer(
+      createRng(1),
+      withSkillAndClassCards,
+      owned({ unitClasses: ["infantry", "archer"] }),
+      9,
+    );
+    expect(withArcher).toContain("archerDrill");
+  });
+
   it("returns fewer than count, and [] when every card is maxed", () => {
     const some = rollCardOffer(createRng(1), testContent, owned({ cards: { drill: 5, granary: 5 } }));
     expect(some).toEqual(["ironStable"]);
@@ -87,6 +140,22 @@ describe("rollCardOffer", () => {
     expect(rollCardOffer(createRng(7), testContent, owned(), 2)).toEqual(
       rollCardOffer(createRng(7), testContent, owned(), 2),
     );
+  });
+});
+
+describe("cardOwnership", () => {
+  it("collects heroes, units, gear skills + signatures and owned unit classes", () => {
+    let p = newProfile(testContent);
+    p.gold = 10_000;
+    const bought = buyGear(p, testContent, "skill", "fireRain");
+    if (!bought.ok) throw new Error("buyGear failed");
+    p = bought.profile;
+    const o = cardOwnership(p, testContent);
+    expect(o.heroes).toEqual(["giong"]);
+    expect([...o.units].sort()).toEqual(["ironHorse", "militia"]);
+    expect([...o.skills].sort()).toEqual(["fireRain", "ironWhip"]);
+    expect([...o.unitClasses].sort()).toEqual(["cavalry", "infantry"]);
+    expect(o.cards).toBe(p.cards);
   });
 });
 

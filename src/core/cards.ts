@@ -2,7 +2,8 @@ import { sumPct } from "./stats";
 import type { Rng } from "./rng";
 import { heroStats } from "./battle/hero";
 import { skillRegenPerSec, unitRegenPerSec, type BattleState } from "./battle/state";
-import type { ContentIndex, Modifier, SpecialBonus } from "./types";
+import type { Profile } from "./profile";
+import type { CardDef, ContentIndex, Modifier, SpecialBonus, UnitClass } from "./types";
 
 /** Level-scaled modifiers and specials of the owned cards (level 0 and unknown ids are ignored). */
 export function cardModifiers(
@@ -24,22 +25,60 @@ export function cardModifiers(
   return { mods, specials };
 }
 
+/** What the player has, as far as card offers care (spec 5.10). */
+export interface CardOwnership {
+  cards: Record<string, number>;
+  heroes: string[];
+  units: string[];
+  /** Skill def ids: owned skill gear plus the owned heroes' signature skills. */
+  skills: string[];
+  /** Classes of the owned player units, ★ units included. */
+  unitClasses: UnitClass[];
+}
+
+/** The ownership a profile gives for card offers. `cards` is the profile's own record. */
+export function cardOwnership(p: Profile, content: ContentIndex): CardOwnership {
+  const heroes = Object.keys(p.heroes);
+  const units = Object.keys(p.units);
+  const skills = new Set<string>();
+  for (const g of p.gear) if (g.kind === "skill") skills.add(g.defId);
+  for (const id of heroes) {
+    const sig = content.heroes[id]?.signatureSkillId;
+    if (sig) skills.add(sig);
+  }
+  const unitClasses = new Set<UnitClass>();
+  for (const id of units) {
+    const def = content.units[id];
+    if (def && def.side === "player") unitClasses.add(def.unitClass);
+  }
+  return { cards: p.cards, heroes, units, skills: [...skills], unitClasses: [...unitClasses] };
+}
+
+/** True when every `requires` field of the card is met (maxed cards are not checked here). */
+export function meetsCardRequires(card: CardDef, owned: Omit<CardOwnership, "cards">): boolean {
+  const req = card.requires;
+  if (!req) return true;
+  if (req.heroId !== undefined && !owned.heroes.includes(req.heroId)) return false;
+  if (req.unitId !== undefined && !owned.units.includes(req.unitId)) return false;
+  if (req.skillId !== undefined && !owned.skills.includes(req.skillId)) return false;
+  if (req.unitClass !== undefined && !owned.unitClasses.includes(req.unitClass)) return false;
+  return true;
+}
+
 /**
- * Up to `count` distinct cards the player may be offered: not maxed, and any `requires`
- * hero / unit owned. Fewer than `count` when fewer qualify; [] means "gold instead".
+ * Up to `count` distinct cards the player may be offered: not maxed, and every `requires`
+ * field owned. Fewer than `count` when fewer qualify; [] means "gold instead"
+ * (`CARD_FALLBACK_GOLD`).
  */
 export function rollCardOffer(
   rng: Rng,
   content: ContentIndex,
-  owned: { cards: Record<string, number>; heroes: string[]; units: string[] },
+  owned: CardOwnership,
   count = 3,
 ): string[] {
-  const pool = Object.values(content.cards).filter((c) => {
-    if ((owned.cards[c.id] ?? 0) >= c.maxLevel) return false;
-    if (c.requires?.heroId && !owned.heroes.includes(c.requires.heroId)) return false;
-    if (c.requires?.unitId && !owned.units.includes(c.requires.unitId)) return false;
-    return true;
-  });
+  const pool = Object.values(content.cards).filter(
+    (c) => (owned.cards[c.id] ?? 0) < c.maxLevel && meetsCardRequires(c, owned),
+  );
   const out: string[] = [];
   while (out.length < count && pool.length > 0) {
     const card = pool.splice(rng.int(0, pool.length - 1), 1)[0];

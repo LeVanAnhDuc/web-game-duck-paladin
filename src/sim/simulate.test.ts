@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { buildBattleConfig } from "../core/battle/config";
-import type { StageDef } from "../core/types";
+import { cardOwnership, meetsCardRequires } from "../core/cards";
+import type { CardDef, StageDef } from "../core/types";
 import { expectedProfileAt, SIM_HERO_ID } from "./expectedProfile";
 import { simulateStage } from "./simulate";
 
@@ -31,18 +32,19 @@ describe("expectedProfileAt", () => {
     }
   });
 
-  it("spends 2 * (stage - 1) card levels evenly, only on cards whose hero is owned", () => {
+  it("spends 2 * (stage - 1) card levels evenly, only on cards the profile may be offered", () => {
     for (let i = 1; i <= content.stages.length; i++) {
       const p = expectedProfileAt(content, i);
       const levels = Object.values(p.cards);
       expect(levels.reduce((a, b) => a + b, 0), `stage ${i}`).toBe(2 * (i - 1));
       if (levels.length > 0) expect(Math.max(...levels) - Math.min(...levels)).toBeLessThanOrEqual(1);
+      const owned = cardOwnership(p, content);
       for (const id of Object.keys(p.cards)) {
-        const req = content.cards[id]?.requires;
-        if (req?.heroId) expect(p.heroes[req.heroId], id).toBeDefined();
-        if (req?.unitId) expect(p.units[req.unitId], id).toBeDefined();
+        expect(meetsCardRequires(content.cards[id] as CardDef, owned), `${id} at stage ${i}`).toBe(true);
       }
     }
+    // no gear: common-skill cards are never picked
+    expect(Object.keys(expectedProfileAt(content, 10).cards)).not.toContain("card_hoi_mau");
   });
 });
 

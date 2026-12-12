@@ -1,4 +1,5 @@
 import { LEVEL } from "../core/balance";
+import { cardOwnership, meetsCardRequires } from "../core/cards";
 import { newProfile, type Profile } from "../core/profile";
 import type { ContentIndex } from "../core/types";
 
@@ -24,7 +25,8 @@ export function goldBefore(c: ContentIndex, stageIndex: number): number {
  * The "normal player" profile on arrival at a stage: hero and every owned unit at
  * 1 + floor(1.5 * (stage - 1)); every common unit whose unlock price fits the gold
  * earned so far; 2 * (stage - 1) card levels spread round-robin (content order) over
- * the cards whose `requires` the profile meets. No gear.
+ * the cards whose `requires` the profile meets (`meetsCardRequires`, the rule card offers
+ * use). No gear, so common-skill cards are never picked.
  */
 export function expectedProfileAt(c: ContentIndex, stageIndex: number): Profile {
   const p = newProfile(c);
@@ -39,12 +41,8 @@ export function expectedProfileAt(c: ContentIndex, stageIndex: number): Profile 
   for (const h of Object.values(p.heroes)) h.level = level;
   for (const u of Object.values(p.units)) u.level = level;
 
-  const eligible = Object.values(c.cards).filter((card) => {
-    const req = card.requires;
-    if (req?.heroId && !p.heroes[req.heroId]) return false;
-    if (req?.unitId && !p.units[req.unitId]) return false;
-    return true;
-  });
+  const owned = cardOwnership(p, c);
+  const eligible = Object.values(c.cards).filter((card) => meetsCardRequires(card, owned));
   let left = CARD_LEVELS_PER_STAGE * cleared;
   while (left > 0) {
     let placed = false;

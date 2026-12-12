@@ -9,26 +9,29 @@ const unitClassCards = (): CardDef[] =>
       maxLevel: 5,
       perLevel: { target: { unitClass: c }, stat: "atk", pct: 0.04 },
       maxBonus: { target: { unitClass: c }, stat: "hp", pct: 0.08 },
+      requires: { unitClass: c },
     },
     {
       id: `card_${c}_hp`,
       maxLevel: 5,
       perLevel: { target: { unitClass: c }, stat: "hp", pct: 0.04 },
       maxBonus: { target: { unitClass: c }, stat: "atk", pct: 0.08 },
+      requires: { unitClass: c },
     },
   ]);
 
+/** Common skills need the skill owned; signature skills need their hero. */
 const skillCard = (
   id: string,
   skillId: string,
   maxLevel: number,
-  requires?: { heroId: string },
+  requires: CardDef["requires"] = { skillId },
 ): CardDef => ({
   id,
   maxLevel,
   perLevel: { target: { skillId }, stat: "power", pct: 0.05 },
   maxBonus: { kind: "repeatSkill", skillId },
-  ...(requires ? { requires } : {}),
+  requires,
 });
 
 const starCard = (

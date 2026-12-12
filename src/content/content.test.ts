@@ -142,6 +142,22 @@ describe("chapter 1 content: cards", () => {
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");
     expect(content.cards.card_voi_chin_nga?.requires?.heroId).toBe("sontinh");
   });
+
+  it("gates common-skill cards on the skill and class cards on the class (spec 5.10)", () => {
+    for (const c of Object.values(content.cards)) {
+      const t = c.perLevel.target;
+      if (typeof t !== "object") continue;
+      if ("skillId" in t && !content.skills[t.skillId]?.signature) {
+        expect(c.requires?.skillId, c.id).toBe(t.skillId);
+      }
+      if ("unitClass" in t) expect(c.requires?.unitClass, c.id).toBe(t.unitClass);
+    }
+    expect(Object.values(content.cards).filter((c) => c.requires?.skillId)).toHaveLength(6);
+    expect(Object.values(content.cards).filter((c) => c.requires?.unitClass)).toHaveLength(12);
+    for (const c of Object.values(content.cards)) {
+      if (c.requires?.skillId) expect(content.skills[c.requires.skillId], c.id).toBeDefined();
+    }
+  });
 });
 
 describe("chapter 1 content: modifiers the core reads", () => {

@@ -106,7 +106,8 @@ export interface CardDef {
   maxLevel: number;
   perLevel: Modifier;
   maxBonus: Modifier | SpecialBonus;
-  requires?: { heroId?: string; unitId?: string };
+  /** Spec 5.10: a card is only offered for things the player has. Every field must hold. */
+  requires?: { heroId?: string; unitId?: string; skillId?: string; unitClass?: UnitClass };
 }
 
 export type MissionKind = "kill" | "summon" | "cast" | "holdBase";
