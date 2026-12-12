@@ -1,0 +1,78 @@
+import type { SkillDef } from "../../core/types";
+
+export const skills: SkillDef[] = [
+  // signature skills (come with the hero, never sold)
+  {
+    id: "nho_tre",
+    cost: 40,
+    cooldownMs: 9000,
+    effect: { kind: "damage", amount: 120, radius: 70, offset: 50 },
+    plusPct: 0.06,
+    price: 0,
+    signature: true,
+  },
+  {
+    id: "doi_non",
+    cost: 45,
+    cooldownMs: 12000,
+    effect: { kind: "wall", hp: 500, damage: 40, radius: 60, durationMs: 8000 },
+    plusPct: 0.06,
+    price: 0,
+    signature: true,
+  },
+  // common skills
+  {
+    id: "hoi_mau",
+    cost: 30,
+    cooldownMs: 8000,
+    effect: { kind: "heal", amount: 150 },
+    plusPct: 0.05,
+    price: 300,
+    signature: false,
+  },
+  {
+    id: "mua_ten",
+    cost: 35,
+    cooldownMs: 8000,
+    effect: { kind: "damage", amount: 70, radius: 90, offset: 150 },
+    plusPct: 0.05,
+    price: 400,
+    signature: false,
+  },
+  {
+    id: "khien",
+    cost: 30,
+    cooldownMs: 10000,
+    effect: { kind: "shield", amount: 200, durationMs: 6000 },
+    plusPct: 0.05,
+    price: 350,
+    signature: false,
+  },
+  {
+    id: "com_nam",
+    cost: 20,
+    cooldownMs: 14000,
+    effect: { kind: "unitEnergy", amount: 40 },
+    plusPct: 0.05,
+    price: 500,
+    signature: false,
+  },
+  {
+    id: "sam_set",
+    cost: 60,
+    cooldownMs: 16000,
+    effect: { kind: "damage", amount: 220, radius: 100, offset: 200 },
+    plusPct: 0.06,
+    price: 800,
+    signature: false,
+  },
+  {
+    id: "trong_tran",
+    cost: 40,
+    cooldownMs: 15000,
+    effect: { kind: "haste", pct: 0.3, durationMs: 7000 },
+    plusPct: 0.05,
+    price: 600,
+    signature: false,
+  },
+];

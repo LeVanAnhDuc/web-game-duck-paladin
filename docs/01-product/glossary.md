@@ -1,7 +1,7 @@
 # Thuật ngữ
 
 > **Trả lời:** Khái niệm này gọi là gì trong code, và hiện ra sao trên UI?
-> **Trạng thái:** ⚪ chưa áp dụng
+> **Trạng thái:** 🟡 một phần
 > **Cập nhật:** — · commit —
 > **Cập nhật khi:** xuất hiện một khái niệm nghiệp vụ mới trong code hoặc UI
 
@@ -18,7 +18,46 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 
 | Thuật ngữ | Định nghĩa một câu | Tên trong code | Tên trên UI (VI) | Tên trên UI (EN) |
 | --- | --- | --- | --- | --- |
-| <!-- ví dụ --> Task | Một việc cần làm, có người phụ trách và hạn | `Task` | Công việc | Task |
-| <!-- TODO --> | | | | |
+| Trống đồng | Lính hỗ trợ tăng công đồng đội | `trongdong` | Trống đồng | |
+| Nhổ tre | Kỹ năng riêng của Gióng, gây sát thương diện rộng | `nho_tre` | Nhổ tre | |
+| Giáp sắt | Trang bị tăng máu anh hùng | `giap_sat` | Giáp sắt | |
+| Cung dài | Trang bị tăng công cung thủ | `cung_dai` | Cung dài | |
+| Sấm sét | Kỹ năng chung, sát thương lớn | `sam_set` | Sấm sét | |
+| Sơn binh | Lính ★ của Sơn Tinh, lính khiên | `son_binh` | Sơn binh | |
+| Giặc Ân cung | Quái cung tầm xa | `an_cung` | Giặc Ân cung | |
+| Thánh Gióng | Anh hùng khởi đầu, hợp địa hình đồng bằng, được tặng sẵn | `giong` | Thánh Gióng | |
+| Sơn Tinh | Anh hùng mở khóa bằng vàng, hợp địa hình núi | `sontinh` | Sơn Tinh | |
+| Chiến xa Ân | Quái kỵ binh xung phong | `an_chienxa` | Chiến xa Ân | |
+| Khiên mây | Lính khiên, máu cao công thấp | `khienmay` | Khiên mây | |
+| Bao gạo | Trang bị tăng hồi năng lượng lính | `bao_gao` | Bao gạo | |
+| Giáo binh | Lính giáo, khắc kỵ binh | `giaobinh` | Giáo binh | |
+| Giặc Ân giáo | Quái bộ binh cơ bản | `an_giao` | Giặc Ân giáo | |
+| Bùa hộ mệnh | Trang bị tăng máu nhà | `bua_ho_menh` | Bùa hộ mệnh | |
+| Thực hiện Ân | Quái giáo | `an_thuchien` | Thực hiện Ân | |
+| Dời non | Kỹ năng riêng của Sơn Tinh, dựng tường chắn gây sát thương | `doi_non` | Dời non | |
+| Dân binh | Lính bộ binh rẻ, có sẵn từ đầu | `danbinh` | Dân binh | |
+| Tinh nhuệ Ân | Quái tinh nhuệ xuất hiện khi hạ rào chắn | `an_tinhnhue` | Tinh nhuệ Ân | |
+| Đồng bằng | Địa hình đồng bằng | `plain` | Đồng bằng | |
+| Cơm nắm | Kỹ năng chung, cộng năng lượng lính | `com_nam` | Cơm nắm | |
+| Tướng giặc Ân | Boss cuối chương 1 | `an_tuong` | Tướng giặc Ân | |
+| Kiếm đồng | Trang bị tăng công anh hùng | `kiem_dong` | Kiếm đồng | |
+| Hồi máu | Kỹ năng chung, hồi máu anh hùng | `hoi_mau` | Hồi máu | |
+| Đội tre | Lính ★ của Gióng, giáo rẻ đánh theo bầy | `doi_tre` | Đội tre | |
+| Sông | Địa hình sông | `river` | Sông | |
+| Rừng tre | Địa hình rừng tre | `bamboo` | Rừng tre | |
+| Núi | Địa hình núi | `mountain` | Núi | |
+| Phù thủy Ân | Quái hỗ trợ tăng công | `an_phuthuy` | Phù thủy Ân | |
+| Làng | Địa hình làng | `village` | Làng | |
+| Voi chín ngà | Lính ★ của Sơn Tinh, kỵ binh xung phong hạng nặng | `voi_chin_nga` | Voi chín ngà | |
+| Khiên | Kỹ năng chung, tạo lá chắn | `khien` | Khiên | |
+| Ngựa sắt | Lính ★ của Gióng, kỵ binh xung phong | `ngua_sat` | Ngựa sắt | |
+| Mưa tên | Kỹ năng chung, sát thương diện rộng ở xa | `mua_ten` | Mưa tên | |
+| Cung thủ | Lính cung tầm xa, máu thấp | `cungthu` | Cung thủ | |
+| Thầy lang | Lính hỗ trợ hồi máu đồng đội | `thaylang` | Thầy lang | |
+| Ngọc trai | Trang bị tăng hồi năng lượng kỹ năng | `ngoc_trai` | Ngọc trai | |
+| Giặc Ân khiên | Quái khiên trâu máu | `an_khien` | Giặc Ân khiên | |
+| Trống trận | Kỹ năng chung, tăng tốc độ quân ta | `trong_tran` | Trống trận | |
+| Thẻ | Thẻ nâng cấp nhặt trong trận, id dạng `card_*` (30 thẻ) | `CardDef` | Thẻ | Card |
+| Màn | Một màn chơi chương 1, id `c1s1` đến `c1s10` | `StageDef` | Màn 1-1 … Màn 1-10 | Stage |
 
 **Tên bị cấm:** <!-- TODO: những từ đồng nghĩa đã loại, để không ai dùng lại. Ví dụ: dùng `Task`, không dùng `Todo`/`Item`/`Job`. -->

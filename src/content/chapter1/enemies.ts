@@ -1,0 +1,73 @@
+import type { UnitDef } from "../../core/types";
+
+/** Monsters. Their cost is what the enemy AI pays from its own energy pool. */
+export const enemyUnits: UnitDef[] = [
+  {
+    id: "an_giao",
+    side: "enemy",
+    unitClass: "infantry",
+    cost: 15,
+    cooldownMs: 0,
+    stats: { hp: 80, atk: 8, atkIntervalMs: 1000, range: 30, speed: 45, size: 1 },
+  },
+  {
+    id: "an_cung",
+    side: "enemy",
+    unitClass: "archer",
+    cost: 20,
+    cooldownMs: 0,
+    stats: { hp: 50, atk: 14, atkIntervalMs: 1000, range: 150, speed: 40, size: 1 },
+  },
+  {
+    id: "an_khien",
+    side: "enemy",
+    unitClass: "shield",
+    cost: 30,
+    cooldownMs: 0,
+    stats: { hp: 200, atk: 6, atkIntervalMs: 1000, range: 30, speed: 35, size: 1.1 },
+  },
+  {
+    id: "an_chienxa",
+    side: "enemy",
+    unitClass: "cavalry",
+    cost: 35,
+    cooldownMs: 0,
+    ability: { kind: "charge", bonusPct: 0.4 },
+    stats: { hp: 150, atk: 10, atkIntervalMs: 800, range: 35, speed: 85, size: 1.3 },
+  },
+  {
+    id: "an_phuthuy",
+    side: "enemy",
+    unitClass: "support",
+    cost: 30,
+    cooldownMs: 0,
+    ability: { kind: "aura", stat: "atk", pct: 0.15, radius: 140 },
+    stats: { hp: 90, atk: 6, atkIntervalMs: 1000, range: 60, speed: 40, size: 1 },
+  },
+  {
+    id: "an_thuchien",
+    side: "enemy",
+    unitClass: "spear",
+    cost: 30,
+    cooldownMs: 0,
+    stats: { hp: 110, atk: 13, atkIntervalMs: 1000, range: 45, speed: 45, size: 1 },
+  },
+  {
+    id: "an_tinhnhue",
+    side: "enemy",
+    unitClass: "shield",
+    cost: 60,
+    cooldownMs: 0,
+    elite: true,
+    stats: { hp: 500, atk: 18, atkIntervalMs: 1000, range: 35, speed: 40, size: 1.6 },
+  },
+  {
+    id: "an_tuong",
+    side: "enemy",
+    unitClass: "infantry",
+    cost: 90,
+    cooldownMs: 0,
+    boss: true,
+    stats: { hp: 2200, atk: 45, atkIntervalMs: 1200, range: 45, speed: 35, size: 2.4 },
+  },
+];
