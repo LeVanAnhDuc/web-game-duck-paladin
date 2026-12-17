@@ -45,6 +45,14 @@ export const ROLES = {
 
 export const TERRAIN_BUFF_PCT = 0.15;
 
+/** Drops on every won stage (ADR-0016, FR-60). Boss stages always drop; chance applies to the rest. */
+export const DROPS = {
+  chance: { easy: 0.1, normal: 0.2, hard: 0.3 },
+  /** pool weight of the current chapter's gear vs older chapters' */
+  newestWeight: 3,
+  olderWeight: 1,
+};
+
 export const ENHANCE = {
   maxPlus: 10,
   maxRate: [1, 0.9, 0.8, 0.65, 0.5, 0.35, 0.25, 0.15, 0.08, 0.04],

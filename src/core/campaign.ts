@@ -24,7 +24,9 @@ export function stageOrder(c: ContentIndex, stageId: string): number {
 /** The chapters, chapter 1 implied when content declares none. Sorted by id. */
 export function chapterList(c: ContentIndex): ChapterDef[] {
   if (c.chapters && c.chapters.length > 0) return [...c.chapters].sort((a, b) => a.id - b.id);
-  return [{ id: 1, heroIds: Object.keys(c.heroes), giftHeroIds: [...c.giftHeroIds] }];
+  // implied chapter 1 (tests, tiny content): every non-signature skill and every item can drop
+  const dropIds = [...Object.values(c.skills).filter((k) => !k.signature).map((k) => k.id), ...Object.keys(c.items)];
+  return [{ id: 1, heroIds: Object.keys(c.heroes), giftHeroIds: [...c.giftHeroIds], dropIds }];
 }
 
 /**

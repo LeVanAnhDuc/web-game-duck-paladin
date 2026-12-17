@@ -1,56 +1,72 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
-import { isNewDrop, dropTable } from "./drops";
+import { dropPlusRange, dropTable, isNewDrop } from "./drops";
 import { applyStageResult, newProfile } from "./profile";
 import { createRng } from "./rng";
 import { bossStage, testContent as c } from "./testFixtures";
 
-describe("dropTable", () => {
-  it("is empty for a stage without drops", () => {
-    expect(dropTable(c.stages[0]!)).toBeNull();
-  });
+const stageOf = (id: string) => content.stages.find((s) => s.id === id)!;
 
-  it("lists each entry with its chance from the weights and the overall plus range", () => {
-    const table = dropTable(bossStage)!;
-    expect(table.entries).toEqual([
-      { kind: "item", defId: "bronzeHelm", plus: [1, 3], chance: 0.25 },
-      { kind: "skill", defId: "fireRain", plus: [2, 4], chance: 0.75 },
-    ]);
-    expect(table.plus).toEqual([1, 4]);
-    expect(table.skills).toBe(1);
-    expect(table.items).toBe(1);
-  });
-
-  it("is null for a drop table on a non-boss stage (core never rolls it)", () => {
-    expect(dropTable({ ...bossStage, boss: false })).toBeNull();
-  });
-
-  it("chapter 1: only the boss stage drops, 6 skills + 6 items at +0…+2, chances summing to 1", () => {
-    const tables = content.stages.map((s) => dropTable(s));
-    expect(tables.slice(0, 9).every((t) => t === null)).toBe(true);
-    const boss = tables[9]!;
-    expect(boss.skills).toBe(6);
-    expect(boss.items).toBe(6);
-    expect(boss.plus).toEqual([0, 2]);
-    expect(boss.entries.reduce((s, e) => s + e.chance, 0)).toBeCloseTo(1, 9);
+describe("dropPlusRange (ADR-0016)", () => {
+  it("scales with the chapter: normal [N-1, N], boss [N, N+1], clamped to the enhance cap", () => {
+    expect(dropPlusRange(1, false)).toEqual([0, 1]);
+    expect(dropPlusRange(1, true)).toEqual([1, 2]);
+    expect(dropPlusRange(3, false)).toEqual([2, 3]);
+    expect(dropPlusRange(3, true)).toEqual([3, 4]);
+    expect(dropPlusRange(12, true)).toEqual([10, 10]);
   });
 });
 
-describe("boss drop roll", () => {
+describe("dropTable", () => {
+  it("a normal stage: chance follows difficulty, 12 chapter 1 pieces at +0..+1, chances sum to 1", () => {
+    const s = stageOf("c1s3");
+    const t = dropTable(content, s, "normal")!;
+    expect(t.chance).toBe(0.2);
+    expect(dropTable(content, s, "easy")!.chance).toBe(0.1);
+    expect(dropTable(content, s, "hard")!.chance).toBe(0.3);
+    expect(t.entries).toHaveLength(12);
+    expect(t.skills).toBe(6);
+    expect(t.items).toBe(6);
+    expect(t.plus).toEqual([0, 1]);
+    expect(t.entries.every((e) => e.plus[0] === 0 && e.plus[1] === 1)).toBe(true);
+    expect(t.entries.reduce((a, e) => a + e.chance, 0)).toBeCloseTo(1, 9);
+  });
+
+  it("a boss stage always drops, from the whole chapter 1+2 pool, chapter 2 gear weighted 3x", () => {
+    const t = dropTable(content, stageOf("c2s10"), "easy")!;
+    expect(t.chance).toBe(1);
+    expect(t.entries).toHaveLength(16);
+    expect(t.plus).toEqual([2, 3]);
+    const new2 = t.entries.find((e) => e.defId === "hoa_cong")!;
+    const old1 = t.entries.find((e) => e.defId === "hoi_mau")!;
+    expect(new2.chance).toBeCloseTo(3 * old1.chance, 9);
+  });
+
+  it("replaying a chapter 1 stage lists only chapter 1 gear, even with chapter 2 present", () => {
+    const t = dropTable(content, stageOf("c1s4"), "normal")!;
+    expect(t.entries.map((e) => e.defId).sort()).toEqual(content.chapters![0]!.dropIds.slice().sort());
+  });
+
+  it("works on the test fixture content too", () => {
+    expect(dropTable(c, bossStage, "normal")!.chance).toBe(1);
+  });
+});
+
+describe("drop roll", () => {
   it("is fixed by the seed", () => {
     const roll = (seed: number) => applyStageResult(newProfile(c), c, bossStage, "normal", true, createRng(seed), 0).drop;
     for (let seed = 1; seed <= 10; seed++) expect(roll(seed)).toEqual(roll(seed));
   });
 
-  it("reaches both ends of the plus range and every entry over many seeds", () => {
+  it("a chapter 1 boss reaches every plus in +1..+2 and every entry over many seeds", () => {
     const pluses = new Set<number>();
     const ids = new Set<string>();
     for (let seed = 1; seed <= 400; seed++) {
-      const d = applyStageResult(newProfile(content), content, content.stages[9]!, "normal", true, createRng(seed), 0).drop!;
+      const d = applyStageResult(newProfile(content), content, stageOf("c1s10"), "normal", true, createRng(seed), 0).drop!;
       pluses.add(d.plus);
       ids.add(d.defId);
     }
-    expect([...pluses].sort()).toEqual([0, 1, 2]);
+    expect([...pluses].sort()).toEqual([1, 2]);
     expect(ids.size).toBe(12);
   });
 });

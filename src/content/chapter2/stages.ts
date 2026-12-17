@@ -1,5 +1,4 @@
-import { BOSS_DROPS as CHAPTER1_DROPS } from "../chapter1/stages";
-import type { DropEntry, StageDef, TerrainId } from "../../core/types";
+import type { StageDef, TerrainId } from "../../core/types";
 
 /**
  * Village, plain, mountain and river (chapters-2-5 design §2). Hai Ba Trung (plain) and
@@ -65,12 +64,6 @@ function roundsFor(index: number): [number, number] {
   return [4, 6];
 }
 
-const BOSS_DROPS: DropEntry[] = [
-  ...CHAPTER1_DROPS,
-  ...["hoa_cong", "khi_the"].map((defId): DropEntry => ({ kind: "skill", defId, plus: [0, 2], weight: 1 })),
-  ...["khien_lim", "vong_ngoc"].map((defId): DropEntry => ({ kind: "item", defId, plus: [0, 2], weight: 1 })),
-];
-
 export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
   const index = i + 1;
   const isBoss = index === 10;
@@ -89,6 +82,5 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
     enemyLevel: LEVELS[i] as number,
-    ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

@@ -19,15 +19,14 @@ const ch2Cards = ["card_hich_me_linh", "card_voi_xung_tran", "card_voi_me_linh",
 const WITH_ART = [...ch2Heroes, ...ch2Stars, ...ch2Enemies];
 
 describe("chapter 2 content (chapters-2-5 design §2)", () => {
-  it("has 10 stages, the 10th a boss stage with 2 missions and drops", () => {
+  it("has 10 stages, the 10th a boss stage with 2 missions", () => {
     expect(ch2Stages.map((s) => s.id)).toEqual(Array.from({ length: 10 }, (_, i) => `c2s${i + 1}`));
     expect(ch2Stages.map((s) => s.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const boss = ch2Stages[9]!;
     expect(boss.boss).toBe(true);
     expect(boss.bossId).toBe("han_thaithu");
     expect(boss.missions).toBe(2);
-    expect(boss.drops?.length).toBeGreaterThan(0);
-    expect(ch2Stages.slice(0, 9).every((s) => !s.boss && s.missions === 1 && s.drops === undefined)).toBe(true);
+    expect(ch2Stages.slice(0, 9).every((s) => !s.boss && s.missions === 1)).toBe(true);
   });
 
   it("uses the design's terrains (village, plain, mountain, river), river included", () => {

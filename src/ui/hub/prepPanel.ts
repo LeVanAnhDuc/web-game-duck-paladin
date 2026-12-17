@@ -350,9 +350,9 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       layer.add(u);
     });
     const startH = Math.max(76, mt);
-    // boss stage: what winning can drop, from core's drop table, between difficulty and start
-    const pool = dropTable(stage);
-    const poolText = describeDropPool(stage);
+    // what winning can drop, from core's drop table for the picked difficulty (the picker refreshes the panel)
+    const pool = dropTable(content, stage, state.difficulty);
+    const poolText = describeDropPool(content, stage, state.difficulty);
     if (pool && poolText) {
       const px = colA + 2 * 162 + 150 + 24;
       const pw = area.x + area.w - 28 - 300 - 20 - px;

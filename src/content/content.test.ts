@@ -48,7 +48,6 @@ describe("chapter 1 content: counts", () => {
     expect(last?.boss).toBe(true);
     expect(last?.bossId).toBe("an_tuong");
     expect(last?.missions).toBe(2);
-    expect(last?.drops?.length).toBeGreaterThan(0);
     expect(content.stages.slice(0, 9).every((s) => s.missions === 1 && !s.boss)).toBe(true);
     const lengths = ch1Stages.map((s) => s.length);
     expect(lengths[0]).toBe(2400);
@@ -95,9 +94,11 @@ describe("chapter 1 content: references", () => {
       }
       expect(content.units[s.eliteId]?.elite, s.id).toBe(true);
       if (s.bossId) expect(content.units[s.bossId]?.boss, s.id).toBe(true);
-      for (const d of s.drops ?? []) {
-        expect(d.kind === "skill" ? has.skill(d.defId) : has.item(d.defId), d.defId).toBe(true);
-        if (d.kind === "skill") expect(content.skills[d.defId]?.signature).toBe(false);
+    }
+    for (const ch of content.chapters ?? []) {
+      for (const id of ch.dropIds) {
+        expect(has.skill(id) || has.item(id), id).toBe(true);
+        if (has.skill(id)) expect(content.skills[id]?.signature).toBe(false);
       }
     }
     for (const c of Object.values(content.cards)) {

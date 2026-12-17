@@ -1,4 +1,4 @@
-import type { DropEntry, StageDef, TerrainId } from "../../core/types";
+import type { StageDef, TerrainId } from "../../core/types";
 
 const TERRAINS: TerrainId[] = [
   "village",
@@ -73,15 +73,6 @@ function roundsFor(index: number): [number, number] {
   return [4, 6];
 }
 
-export const BOSS_DROPS: DropEntry[] = [
-  ...["hoi_mau", "mua_ten", "khien", "com_nam", "sam_set", "trong_tran"].map(
-    (defId): DropEntry => ({ kind: "skill", defId, plus: [0, 2], weight: 1 }),
-  ),
-  ...["giap_sat", "kiem_dong", "ngoc_trai", "bao_gao", "bua_ho_menh", "cung_dai"].map(
-    (defId): DropEntry => ({ kind: "item", defId, plus: [0, 2], weight: 1 }),
-  ),
-];
-
 export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
   const index = i + 1;
   const isBoss = index === 10;
@@ -100,6 +91,5 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
     enemyLevel: LEVELS[i] as number,
-    ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

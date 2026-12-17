@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { content } from "../content";
 import { LEVEL } from "./balance";
 import { createRng } from "./rng";
 import {
@@ -18,6 +19,7 @@ import {
 } from "./profile";
 import { bossStage, testContent as c } from "./testFixtures";
 import { levelPrice } from "./stats";
+import type { StageDef } from "./types";
 
 const rich = (gold = 100000): Profile => ({ ...newProfile(c), gold });
 
@@ -191,16 +193,70 @@ describe("stage rewards", () => {
     expect(r.drop).toBeNull();
   });
 
-  it("always drops from a won boss stage, within the plus range", () => {
+  const stub = (...values: number[]) => {
+    let i = 0;
+    return {
+      next: () => values[i++] ?? 0,
+      int: (min: number, max: number) => min + Math.floor((values[i++] ?? 0) * (max - min + 1)),
+    } as unknown as ReturnType<typeof createRng>;
+  };
+  const c1s3 = content.stages.find((s) => s.id === "c1s3")!;
+  const c2s10 = content.stages.find((s) => s.id === "c2s10")!;
+  const win = (st: StageDef, rng: ReturnType<typeof createRng>, d: "easy" | "normal" | "hard" = "normal") =>
+    applyStageResult(newProfile(content), content, st, d, true, rng, 0).drop;
+
+  it("a normal stage drops when the chance roll is under the difficulty's chance", () => {
+    expect(win(c1s3, stub(0.19, 0, 0))).not.toBeNull();
+    expect(win(c1s3, stub(0.21, 0, 0))).toBeNull();
+    expect(win(c1s3, stub(0.09, 0, 0), "easy")).not.toBeNull();
+    expect(win(c1s3, stub(0.11, 0, 0), "easy")).toBeNull();
+    expect(win(c1s3, stub(0.29, 0, 0), "hard")).not.toBeNull();
+  });
+
+  it("a normal stage draws chance, then entry, then plus (rng order)", () => {
+    // 0.1 < 0.2 passes; entry roll 0 picks the first piece; plus roll 0.99 is the top of [0,1]
+    const d = win(c1s3, stub(0.1, 0, 0.99))!;
+    expect(d.defId).toBe("hoi_mau");
+    expect(d.plus).toBe(1);
+  });
+
+  it("a boss win always drops, with plus in the chapter's boss range, and skips the chance roll", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const d = win(c2s10, createRng(seed))!;
+      expect(d).not.toBeNull();
+      expect(d.plus).toBeGreaterThanOrEqual(2);
+      expect(d.plus).toBeLessThanOrEqual(3);
+    }
+    // first draw is the entry pick (0 -> first piece), second the plus (0 -> 2)
+    const d = win(c2s10, stub(0, 0))!;
+    expect(d.defId).toBe("hoi_mau");
+    expect(d.plus).toBe(2);
+  });
+
+  it("a fixture boss win drops a piece and records it in gear", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const r = applyStageResult(newProfile(c), c, bossStage, "normal", true, createRng(seed), 0);
       expect(r.drop).not.toBeNull();
-      const entry = bossStage.drops!.find((d) => d.defId === r.drop!.defId)!;
-      expect(r.drop!.kind).toBe(entry.kind);
-      expect(r.drop!.plus).toBeGreaterThanOrEqual(entry.plus[0]);
-      expect(r.drop!.plus).toBeLessThanOrEqual(entry.plus[1]);
       expect(r.profile.gear).toEqual([r.drop]);
       expect(r.profile.nextUid).toBe(newProfile(c).nextUid + 1);
+    }
+  });
+
+  it("replaying chapter 1 only rolls chapter 1 gear, at chapter 1 plus", () => {
+    const old = new Set(content.chapters![0]!.dropIds);
+    for (let seed = 1; seed <= 200; seed++) {
+      const d = win(c1s3, createRng(seed), "hard");
+      if (d) {
+        expect(old.has(d.defId)).toBe(true);
+        expect(d.plus).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("never drops on a loss, boss or not", () => {
+    for (const st of [c1s3, c2s10]) {
+      const r = applyStageResult(newProfile(content), content, st, "normal", false, stub(0, 0, 0), 0);
+      expect(r.drop).toBeNull();
     }
   });
 

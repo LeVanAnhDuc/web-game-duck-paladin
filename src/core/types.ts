@@ -200,13 +200,6 @@ export interface MissionTemplate {
   target: number;
 }
 
-export interface DropEntry {
-  kind: "skill" | "item";
-  defId: string;
-  plus: [number, number];
-  weight: number;
-}
-
 export interface StageDef {
   id: string;
   chapter: number;
@@ -221,7 +214,6 @@ export interface StageDef {
   bossId?: string;
   goldReward: number;
   missions: number;
-  drops?: DropEntry[];
   /**
    * The monsters' level on this stage at Normal, rising across the whole campaign. It drives
    * their hp/atk/speed/size and unlocks their level skills (ADR-0012); Easy and Hard shift
@@ -245,6 +237,11 @@ export interface ChapterDef {
    * hero (src/core/campaign giftLevel). Absent: level 1.
    */
   giftLevel?: number;
+  /**
+   * The skills and items this chapter adds to the drop pool (ADR-0016). Kind comes from whether
+   * the id is in `ContentIndex.skills` or `.items`; stages of chapter N draw from chapters <= N.
+   */
+  dropIds: string[];
 }
 
 export interface ContentIndex {
