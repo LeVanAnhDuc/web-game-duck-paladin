@@ -73,7 +73,10 @@ describe("wall with baseHeal (Van Xuan)", () => {
 describe("summon effect (Nghia quan Hoan Chau)", () => {
   it("adds 3 temporary units, spends no unit energy, counts for no summon mission, and they expire", () => {
     const s = setup(summonSkill());
-    s.missions = [{ kind: "summon", target: 8, progress: 0, done: false } as never];
+    s.missions = [
+      { kind: "summon", target: 8, progress: 0, done: false },
+      { kind: "kill", target: 10, progress: 0, done: false },
+    ] as never;
     const energy = s.energy.unit.value;
     castSkill(s, 0);
     expect(militia(s)).toHaveLength(3);
@@ -82,11 +85,11 @@ describe("summon effect (Nghia quan Hoan Chau)", () => {
     expect(s.energy.unit.value).toBe(energy);
     expect((s.missions[0] as { progress: number }).progress).toBe(0);
 
-    const kills = s.missions.length;
     for (let t = 0; t < 2000 + 2 * TICK_MS; t += TICK_MS) step(s, []);
     expect(militia(s)).toHaveLength(0);
-    expect(s.missions.length).toBe(kills);
+    // an expired summon is a player death: no kill mission sees it
     expect((s.missions[0] as { progress: number }).progress).toBe(0);
+    expect((s.missions[1] as { progress: number }).progress).toBe(0);
   });
 
   it("scales only the lifetime with power", () => {
