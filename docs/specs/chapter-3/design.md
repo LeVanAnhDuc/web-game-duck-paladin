@@ -16,57 +16,61 @@ Owner đã chơi chương 1–2 và mở chương 3, đúng Non-Goal "làm trọ
 - Thắng 2-10 thì Lý Bí gia nhập, tab "Chương 3" mở, chơi được 3-1 → 3-10 ở cả ba độ khó.
 - Mọi id chương 3 hiện bằng hình đã vẽ (không còn hình vẽ code tạm). 13 id chạy rig từ bảng bộ
   phận, máy bắn đá chạy hình toàn thân + rig-lite.
-- `pnpm test:balance` xanh cho cả **ba** chương: chương 1–2 vẫn trong dải sau khi nâng trần cấp,
-  chương 3 trong dải Dễ 85–97 · Thường 60–80 · Khó 25–50, 0 timeout, và sàn chơi được cho Lý Bí.
+- `pnpm test:balance` xanh cho cả **ba** chương (chương 2 đã chia lại cấp), mỗi màn trong dải Dễ 85–97 · Thường 60–80 · Khó 25–50, 0 timeout, và sàn chơi được cho Lý Bí.
 
 **Không làm:** âm thanh; tùy chỉnh phím (FR-18); chương 4–5; đổi luật các chương cũ ngoài trần cấp
-(§2) và đồ rơi ở mọi màn (§5); đổi cấp quái chương 1–2; vẽ lại hình chương 1–2.
+(§2), chia lại cấp quái chương 2 (§2) và đồ rơi ở mọi màn (§5); đổi cấp quái chương 1; vẽ lại hình
+chương 1–2.
 
 **Hỏng dù chạy được (anti-goal):** chương 1–2 trôi ra ngoài dải vì bot mô phỏng nay nâng cấp
-quá 20; một lính chương cũ cấp 20 mất màu vàng "tối đa" mà người chơi không hiểu vì sao; quân
+quá 20 mà không ai cân lại; một lính chương cũ cấp 20 mất màu vàng "tối đa" mà người chơi không hiểu vì sao; quân
 địch mang tên quốc gia hiện đại hoặc Lý Bí / Mai Thúc Loan bị vẽ hay viết thiếu trang trọng.
 
 ## 2. Trần cấp người chơi lên 30 (FR-56) — owner chốt 2026-12-17
 
 **Bối cảnh.** ADR-0012 cho quái chung đường cấp với lính và ghi sẵn điều kiện xem lại "khi bỏ
-trần cấp 20 của người chơi, hoặc chương 3 cần cấp quái > 30". Chương 2 Thường đã là cấp 11–20;
-nối tiếp thẳng thì chương 3 là 21–30 và chương 5 vượt xa 30.
+trần cấp 20 của người chơi, hoặc chương 3 cần cấp quái > 30". Hiện chương 1 Thường là cấp 3→10 và
+chương 2 nối tiếp 11→20; cứ nối tiếp thì mỗi chương đẩy cấp lên thêm 10 và trần nào cũng hết.
 
-**Các cách đã cân nhắc:**
+**Các cách đã cân nhắc (trần người chơi):**
 
 | Cách | Đánh đổi | |
 | --- | --- | --- |
-| 1. Nâng trần người chơi lên 30 | Giữ "quái cấp 25 so được với lính cấp 25" (lý do của ADR-0012); phải nới kinh tế vàng và cân lại mô phỏng cả ba chương | **owner chọn** |
-| 2. Giữ trần 20, quái vượt cấp | Ít việc nhất; người chơi chỉ còn thẻ, lò rèn và lính ★ để theo kịp, chương 4–5 chênh tới 20 cấp | loại |
-| 3. Quái chương 3 quanh cấp 18–22, tăng chỉ số gốc | Đi ngược "chỉ số gốc trung lập theo chương" của ADR-0012; con số cấp ở bước "Quân địch" nói sai sức mạnh | loại |
+| 1. Nâng trần người chơi lên 30 | Giữ "quái cấp 25 so được với lính cấp 25" (lý do của ADR-0012); phải nới kinh tế vàng và cân lại mô phỏng | **owner chọn** |
+| 2. Giữ trần 20, quái vượt cấp | Ít việc nhất; người chơi chỉ còn thẻ, lò rèn và lính ★ để theo kịp | loại |
+| 3. Quái quanh cấp 18–22, tăng chỉ số gốc | Đi ngược "chỉ số gốc trung lập theo chương" của ADR-0012; con số cấp nói sai sức mạnh | loại |
 
 **Quyết định.** `LEVEL.max` = 30 cho anh hùng và lính. Giá nâng cấp giữ công thức hiện có
 (`levelPriceBase × priceGrowth^(cấp − 1)`), không đổi hệ số. Kỹ năng cấp vẫn mở ở 8, mạnh ở 15
 (không thêm bậc thứ ba). Save **không lên phiên bản**: chỉ nới khoảng hợp lệ của `level`, save cũ
-(≤ 20) vẫn hợp lệ. Ghi thành **ADR-0015** (cập nhật "điều kiện xem lại" của ADR-0012).
+(≤ 20) vẫn hợp lệ. Trần 30 là trần **hiện tại**, không phải trần của chương 5: khi cấp Thường của
+màn cuối một chương mới vượt trần người chơi, nâng trần cùng đợt làm chương đó. Ghi thành
+**ADR-0015** (thay "điều kiện xem lại" của ADR-0012).
 
-**Đường cấp quái giữa các chương — owner chốt 2026-12-17.** 30 là trần của **mọi thứ**: người
-chơi lẫn cấp quái Thường của màn cuối chương 5. Trong một chương cấp tăng dần theo màn. Chương sau
-**bắt đầu cao hơn điểm đầu của chương trước nhưng chồng lên nó**, không nối tiếp từ điểm cuối
-(owner: "chương 1 là 1, 2, 3… thì chương 2 bắt đầu bằng 3, 4, 5, 6…"). Mục đích: chương sau
-không dễ đi khi người chơi đã nâng cấp lính và có thẻ, mà đường cấp vẫn nằm trong 30 tới chương 5.
+**Quy tắc chia cấp quái giữa các chương — owner chốt 2026-12-17.** Không cố định "hết chương 1 là
+10, chương 2 phải từ 11". Sẽ có thêm chương, và một chương có thể có hơn 10 màn, nên chia cấp theo
+**quy tắc**, không theo bảng số cố định:
 
-| Chương | Cấp quái Thường (màn 1 → 10) | |
-| --- | --- | --- |
-| 1 | 3 → 10 | đã có, giữ nguyên |
-| 2 | 11 → 20 | đã có, giữ nguyên |
-| 3 | khoảng 15 → 23 | chương này; số cuối do sim |
-| 4 · 5 | khoảng 19 → 26 · 22 → 28 | dự kiến, chốt khi làm chương đó |
+- `enemyLevel` của màn là cấp ở **Thường**. Dễ/Khó chỉ dịch cấp quái như hiện có (`enemyLevelFor`);
+  người chơi vượt Khó bằng cách nâng cấp lính.
+- Trong một chương, cấp tăng dần theo màn (không giảm).
+- **Chương sau bắt đầu cao hơn điểm đầu của chương trước nhưng chồng lên nó**: điểm đầu chương
+  N+1 ≈ cấp ở **giữa** chương N (màn ⌈n/2⌉), không nối tiếp từ màn cuối (owner: "chương 1 là
+  1, 2, 3… thì chương 2 bắt đầu bằng 3, 4, 5, 6…"). Chương sau không dễ đi khi người chơi đã nâng
+  lính và có thẻ, vì bot cân bằng tính cả nâng cấp lẫn thẻ (đoạn dưới).
+- Không có con số cuối cố định cho chương nào; quy tắc áp cho chương có bất kỳ số màn nào.
+- Một test nội dung giữ quy tắc cho mọi chương: cấp không giảm trong chương; điểm đầu chương N+1
+  lớn hơn điểm đầu chương N và không lớn hơn điểm cuối chương N.
 
-Khó cộng thêm cấp theo `enemyLevelFor` (±3 từ cấp 17, ±4 từ cấp 24), nên Khó cuối chương 5
-chạm khoảng 30–32: chấp nhận được, Khó vốn là thử thách vượt cấp như Khó chương 2 (owner đã
-nêu ở backlog). Ghi bảng này vào **ADR-0015**.
+**Chia lại theo quy tắc (cả chương 1–2):** chương 1 giữ 3 → 10 làm mốc (đã cân). Chương 2 **chia
+lại**: bắt đầu khoảng cấp 7 (giữa chương 1), không còn 11 → 20; chương 3 bắt đầu khoảng giữa
+chương 2. Số từng màn do sim dò, kèm chỉnh lại bộ quái (`POOLS`/`EXTRA`) của chương 2 cho đúng dải.
+Hệ quả: dữ liệu cân bằng chương 2 **phải cân lại**, không còn "giữ nguyên".
 
 **Bot mô phỏng giả định người chơi đã nâng cấp** (owner: chương sau phải tính lính đã nâng và
 thẻ đã có). Hồ sơ kỳ vọng (`src/sim/expectedProfile.ts`) tiêu vàng nâng cấp tới trần 30 như người
-chơi thật. Chương 1–2 **chạy lại** `pnpm test:balance` với hồ sơ mới: vàng của chương 1–2 khó đủ
-cho cấp 21+ nên dự kiến không trôi; nếu một ô trôi khỏi dải, báo owner kèm số đo trước khi chỉnh
-dữ liệu chương cũ (không tự chỉnh).
+chơi thật. Cả ba chương cân lại trên hồ sơ này với cùng dải (Dễ 85–97 · Thường 60–80 · Khó 25–50);
+chương 1 chỉ chỉnh bộ quái nếu trôi, không đổi cấp.
 
 **Màu bậc theo cấp (FR-41, ADR-0010) — Claude chọn, không thông báo riêng:** 1–5 thường · 6–10
 xanh lá · 11–15 xanh lam · **16–29 hồng** · **30 vàng**. Vàng vẫn nghĩa là "tối đa"; lính cấp 20
@@ -75,8 +79,8 @@ hiểu trần đã nâng. Không thêm thông báo một lần (sẽ cần cờ 
 save). Quái dùng cùng thang (bước "Quân địch").
 
 **Hệ quả phải xử lý:**
-- Vàng thưởng chương 3 phải đủ cho đường giá tới quanh cấp 23–25 (giá nhân 1,15 mỗi cấp). Dò bằng
-  sim.
+- Vàng thưởng chương 2–3 phải đủ cho đường giá tới cấp quái của chương (giá nhân 1,15 mỗi cấp).
+  Dò bằng sim.
 - `giftLevel` của chương 3 đo bằng `pnpm sim --chapter 3` như chương 2 (cấp Gióng trong hồ sơ kỳ
   vọng khi tới 3-1), không vượt anh hùng mạnh nhất.
 
@@ -150,7 +154,7 @@ Lương, Mai Thúc Loan 722 đánh Đường):
 
 Địa hình (Claude chọn): thành lũy ×3 (3-1, 3-5, 3-10, là màn của Lý Bí) · đồng bằng ×3 (3-2, 3-6,
 3-9, là màn của Mai Thúc Loan) · làng ×2 · núi ×2. Trùm ở thành lũy, địa hình anh hùng tặng.
-Cấp quái Thường theo bảng §2 (khoảng 15 → 23), số cuối dò bằng sim (ADR-0012).
+Cấp quái Thường theo quy tắc §2 (bắt đầu khoảng giữa chương 2), số từng màn dò bằng sim.
 
 ### 4.6 Kỹ năng chung, vật phẩm, thẻ (gốc §1 cho số lượng; tên và hiệu ứng: Claude chọn)
 
@@ -179,11 +183,18 @@ Hiện chỉ màn trùm có bảng đồ rơi và luôn rơi một món. Owner: 
 thiết phải là trùm. Áp cho **mọi chương** (1–3), không chỉ chương 3.
 
 - **Màn thường:** thắng thì có **tỷ lệ** rơi một món. Claude chọn mặc định Dễ 10% · Thường 20% ·
-  Khó 30% (số nằm trong `src/core/balance.ts`, bất biến #6), cường hóa +0…+1.
-- **Màn trùm:** giữ như cũ, luôn rơi, +0…+2.
-- **Bảng đồ rơi theo chương:** mỗi màn dùng bảng của chương mình (kỹ năng chung và vật phẩm của
-  chương đó và các chương trước, như bảng trùm hiện nay), nên đồ chương mới chỉ rơi khi đã tới
-  chương đó.
+  Khó 30% (số nằm trong `src/core/balance.ts`, bất biến #6).
+- **Màn trùm:** luôn rơi.
+- **Chương sau rơi đồ xịn hơn** (owner). Hai nút, cùng tăng theo chương, không giữ một khuôn cho
+  mọi chương:
+  - **Cấp cường hóa khi rơi** tăng theo chương. Claude chọn: màn thường rơi +(N−1)…+N ở chương N,
+    trùm rơi +N…+(N+1); chặn ở trần lò rèn (+10). Chương 1: +0…+1 / trùm +1…+2 · chương 2: +1…+2 /
+    trùm +2…+3 · chương 3: +2…+3 / trùm +3…+4. Đặt bằng một công thức theo chương trong
+    `balance.ts`, nên chương mới không phải khai lại.
+  - **Món của chương mới nặng hơn trong bảng bốc.** Bảng của chương N gồm kỹ năng chung và vật
+    phẩm của chương N và các chương trước; món của chương N có trọng số gấp 3 món chương cũ (Claude
+    chọn), nên càng về sau càng hay ra món mới. Đồ chương mới chỉ rơi khi đã tới chương đó.
+- Màn trùm hiện có (1-10, 2-10) theo công thức mới thay cho +0…+2 cố định.
 - Thua không rơi gì. Bốc tỷ lệ và bốc món đi qua `rng` của kết quả màn theo thứ tự cố định.
 - **Màn chuẩn bị** hiện dòng đồ rơi ở mọi màn, kèm tỷ lệ của độ khó đang chọn; bảng kết quả hiện
   món rơi và "Mới!" như FR-22.
@@ -192,8 +203,8 @@ thiết phải là trùm. Áp cho **mọi chương** (1–3), không chỉ chư�
  Màn chuẩn bị · cột phải (đã có ở màn trùm, nay ở mọi màn)
  ┌──────────────────────────────────┐
  │ ĐỒ RƠI                            │
- │ 20% rơi 1 trong 8 món · +0…+1     │   ← màn thường, độ khó Thường
- │ (màn trùm: chắc chắn · +0…+2)     │
+ │ 20% rơi 1 trong 12 món · +2…+3    │   ← màn thường chương 3, Thường
+ │ (màn trùm: chắc chắn · +3…+4)     │
  └──────────────────────────────────┘
 ```
 
