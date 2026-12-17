@@ -4,7 +4,7 @@ import type { TerrainId } from "../core/types";
 import { groundUnderToken, terrainLayers } from "./terrain";
 import { TOKENS } from "./tokens";
 
-const ALL: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
+const ALL: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
 const EMOJI = /\p{Extended_Pictographic}/u;
 const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
 

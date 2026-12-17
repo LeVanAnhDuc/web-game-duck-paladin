@@ -253,6 +253,29 @@ export class Ambient {
     });
   }
 
+  /**
+   * Pennants fluttering on a layer scrolling at `factor`: a short streamer hinged at each tip
+   * swings in a wind wave, so the painted flag looks like it is waving. Still under reduced motion.
+   */
+  flags(tips: ReadonlyArray<{ x: number; y: number; flip: boolean }>, factor: number, depth: number): void {
+    tips.forEach((tip, i) => {
+      // on a mirrored far tile the pennant points left: hinge on the streamer's right edge
+      const dir = tip.flip ? -1 : 1;
+      const flag = this.img(tip.x, tip.y, AMB.streamer, depth, factor).setOrigin(tip.flip ? 1 : 0, 0.5).setScale(0.8).setFlipX(tip.flip);
+      const phase = hash01(23, i) * Math.PI * 2;
+      this.mover(
+        (t) => {
+          flag.rotation = dir * (sway(t, 1500, 0.2, phase) + sway(t, 620, 0.07, phase * 2));
+          flag.scaleX = 0.8 * (1 + sway(t, 1500, 0.12, phase + 1.2));
+        },
+        () => {
+          flag.rotation = dir * 0.08;
+          flag.scaleX = 0.8;
+        },
+      );
+    });
+  }
+
   /** Long mist bands drifting slowly across the view at screen heights `ys`. */
   mist(ys: readonly number[], seed: number, depth: number, parallax: number): void {
     const margin = 450;

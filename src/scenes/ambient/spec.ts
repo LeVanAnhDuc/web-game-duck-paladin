@@ -12,6 +12,12 @@ export interface AmbientSpec {
   leaves: number;
   /** Kitchen smoke columns rising over the far roofs (code tile / painted tile). */
   smoke: { code: ReadonlyArray<readonly [number, number]>; art: ReadonlyArray<readonly [number, number]> } | null;
+  /**
+   * Waving pennants on the painted far art: where each pennant's tip sits (texture px of the
+   * 1536 x 768 raster). The painted flag stays; a small red streamer flutters off its tip.
+   * Painted art only, the code tile has none.
+   */
+  flags: { art: ReadonlyArray<readonly [number, number]> } | null;
   /** Lanterns on a pole just behind the player gate. */
   lanterns: boolean;
   /** Mist bands drifting across the valley, at these screen heights. */
@@ -46,6 +52,7 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
         [280, 468],
       ],
     },
+    flags: null,
     lanterns: true,
     mist: [],
     water: null,
@@ -57,6 +64,7 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: { kind: "grass", gap: 120 },
     leaves: 0,
     smoke: null,
+    flags: null,
     lanterns: false,
     mist: [],
     water: null,
@@ -70,6 +78,7 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: { kind: "sprig", gap: 210 },
     leaves: 9,
     smoke: null,
+    flags: null,
     lanterns: false,
     mist: [],
     water: null,
@@ -81,6 +90,7 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: { kind: "grass", gap: 230 },
     leaves: 0,
     smoke: null,
+    flags: null,
     lanterns: false,
     mist: [318, 372, 430],
     water: null,
@@ -92,10 +102,30 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: { kind: "reed", gap: 260 },
     leaves: 0,
     smoke: null,
+    flags: null,
     lanterns: false,
     mist: [],
     water: { top: 342, bottom: 512 },
     sun: { x: 400, y: 120, r: 50 },
+  },
+  citadel: {
+    clouds: 4,
+    birds: "crane",
+    sway: null,
+    leaves: 0,
+    smoke: null,
+    // pennant tips of the three tower tops on citadel_far (1774 x 887 source -> 1536 x 768 raster)
+    flags: {
+      art: [
+        [186, 247],
+        [813, 221],
+        [1504, 240],
+      ],
+    },
+    lanterns: false,
+    mist: [],
+    water: null,
+    sun: null,
   },
 };
 
@@ -124,6 +154,7 @@ export function ambientCount(spec: AmbientSpec, worldW: number, farCopies: numbe
     sway +
     spec.leaves +
     smoke +
+    (spec.flags && hasArt ? spec.flags.art.length * farCopies : 0) +
     (spec.lanterns ? 3 : 0) +
     spec.mist.length +
     (spec.water && !hasArt ? 1 + GLINTS : 0) +

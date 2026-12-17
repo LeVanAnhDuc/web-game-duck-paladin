@@ -1,4 +1,4 @@
-export type TerrainId = "village" | "plain" | "bamboo" | "mountain" | "river";
+export type TerrainId = "village" | "plain" | "bamboo" | "mountain" | "river" | "citadel";
 export type Difficulty = "easy" | "normal" | "hard";
 export type UnitClass =
   | "infantry"
