@@ -152,6 +152,9 @@ function skillValue(e: SkillEffect): { value: number; pct: boolean } {
       return { value: e.pct, pct: true };
     case "wall":
       return { value: e.hp, pct: false };
+    case "summon":
+      // power scales only how long the summoned units stay
+      return { value: e.lifeMs / 1000, pct: false };
   }
 }
 

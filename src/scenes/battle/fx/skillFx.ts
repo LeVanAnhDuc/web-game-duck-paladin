@@ -49,6 +49,7 @@ export function skillFxFor(def: SkillDef): SkillFxKind {
       return "riceToBar";
     case "haste":
     case "rally":
+    case "summon":
       return "warDrum";
     case "trample":
       return "inkBurst";

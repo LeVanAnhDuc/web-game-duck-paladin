@@ -162,6 +162,8 @@ export type BattleEvent =
   | { type: "spawned"; id: number; side: Side; unitId: string }
   | { type: "died"; id: number; side: Side; unitId: string }
   | { type: "baseHit"; side: Side }
+  /** a skill restored `amount` hp (the hp actually gained) to the player base */
+  | { type: "baseHealed"; side: "player"; amount: number }
   | { type: "roundStarted"; round: number }
   | { type: "barrierDown" }
   | { type: "skillCast"; skillId: string; x: number }

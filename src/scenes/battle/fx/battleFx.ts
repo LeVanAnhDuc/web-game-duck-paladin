@@ -12,6 +12,9 @@ import { SkillFx, skillArea, type FxContext, type FxView } from "./skillFx";
 const HEAVY_IDS: ReadonlySet<string> = new Set(["voi_chin_nga", "an_thuchien"]);
 
 /** Heavy units (bosses, big beasts, anything size ≥ 1.6) kick up dust when hit. */
+/** The number floated over the player base when a skill heals it (core `baseHealed`). */
+export const baseHealLabel = (amount: number): string => `+${Math.round(amount)}`;
+
 export function isHeavy(u: Pick<Combatant, "unitId" | "stats">, content: Pick<ContentIndex, "units">): boolean {
   return content.units[u.unitId]?.boss === true || u.stats.size >= 1.6 || HEAVY_IDS.has(u.unitId);
 }

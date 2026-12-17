@@ -108,7 +108,13 @@ export type SkillEffect =
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }
   | { kind: "haste"; pct: number; durationMs: number }
-  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number }
+  /** `baseHeal` (× power) is also restored to the player base, never past its max hp */
+  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number; baseHeal?: number }
+  /**
+   * `count` temporary allies of `unitId`, `spacing` px apart ahead of the hero, vanishing after
+   * `lifeMs` (× power). Costs no unit energy and does not count for "summon N units" missions.
+   */
+  | { kind: "summon"; unitId: string; count: number; lifeMs: number; spacing: number }
   /**
    * every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs`;
    * with `shout`, the war cry also hits the foes in front (`offset`/`radius` as `damage`)

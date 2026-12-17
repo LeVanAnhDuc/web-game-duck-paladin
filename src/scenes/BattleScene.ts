@@ -14,7 +14,7 @@ import { TOKENS } from "../art/tokens";
 import { textStyleFor } from "../ui/hud/draw";
 import { canPickNow } from "./battle/cardGrace";
 import { dust } from "./battle/fx";
-import { BattleFx } from "./battle/fx/battleFx";
+import { baseHealLabel, BattleFx } from "./battle/fx/battleFx";
 import type { FxContext } from "./battle/fx/skillFx";
 import {
   GROUND_Y,
@@ -334,6 +334,22 @@ export class BattleScene extends Phaser.Scene {
         case "baseHit":
           this.world.hitBase(e.side);
           break;
+        case "baseHealed": {
+          if (e.amount <= 0) break;
+          const x = worldX(this.loop.state.bases.player.x);
+          const label = this.add
+            .text(x, GROUND_Y - 200, baseHealLabel(e.amount), textStyleFor(this, "display", 32, TOKENS.css.lucHi))
+            .setOrigin(0.5)
+            .setDepth(GROUND_Y + 50);
+          this.tweens.add({
+            targets: label,
+            y: label.y - (this.reduced ? 0 : 50),
+            alpha: 0,
+            duration: 900,
+            onComplete: () => label.destroy(),
+          });
+          break;
+        }
         case "skillCast": {
           const def = content.skills[e.skillId];
           this.fxCtx.units = this.loop.state.units;
