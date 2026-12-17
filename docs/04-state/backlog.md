@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-13 · đợt vai trò lính, kỹ năng cấp, cấp quái; đổi giao diện theo bộ ảnh (ui-restyle)
+> **Cập nhật:** 2026-12-17 · mọi đợt đã gộp main; bắt đầu chương 3
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -18,35 +18,14 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Kế hoạch 1/4 (lõi luật chơi, `docs/specs/chapter-1/plan.md`) đã xong** trên nhánh `feat/chapter-1-core`, worktree `.worktrees/chapter-1-design`: lõi trận đánh, profile, lò rèn, lưu trữ, nội dung chương 1 và mô phỏng cân bằng (`pnpm sim`, kết quả ở `docs/specs/chapter-1/balance-sim.md`). Cân bằng đã chỉnh lại sau buổi duyệt của product owner: profile kỳ vọng tiêu vàng thật với `REPLAY_FACTOR = 2`, vàng cả chương 4 125 ở Thường, mọi màn Dễ 85–97% · Thường 60–80% · Khó 25–50%.
+**Chương 3 · Lý Bí (`docs/specs/chapter-3/`)** trên nhánh `feat/chapter-3`, worktree `.worktrees/chapter-3`: đang brainstorm thiết kế (feature-flow §1). Owner chọn làm hình trước (Gemini → ChatGPT khi hết lượt → nếu cả hai hết thì code bằng hình tạm): 15 hình toàn thân + nền `citadel_far` đã ở `assets/incoming` (2026-12-17; Gemini hết lượt sau 12 hình, 3 hình cuối từ ChatGPT), chờ owner duyệt rồi mới vẽ bảng bộ phận. Nội dung gốc ở `docs/specs/chapters-2-5/design.md` §Chương 3. Owner đã chơi thử chương 1–2 (2026-12-17) trước khi mở chương 3, đúng Non-Goal "làm trọn một chương rồi mới mở rộng".
 
-Rà cuối nhánh đã sửa xong; luật chốt ghi ở ADR-0004. Kế hoạch 2 cần gọi đúng API lõi: bốc thẻ bằng `rollCardOffer(rng, c, cardOwnership(p, c))`, offer rỗng thì trả `CARD_FALLBACK_GOLD × stage.index` vàng; thẻ chọn giữa trận đưa `cardLevelDelta` vào `applyCardMidBattle`; `parseSave` trả `corrupt`/`tooNew` thì sao lưu chuỗi gốc trước khi ghi (với `tooNew` thì không ghi đè).
-
-**Kế hoạch 2/4 (trận đánh chơi được trên Phaser) đã xong:** màn tiêu đề → Hub (bản đồ mở màn lần lượt, chuẩn bị trận, Cửa hàng, Doanh trại) → trận đánh + HUD (cảm ứng và bàn phím) → chọn thẻ giữa trận → bảng kết quả → về Hub. Có smoke e2e Playwright (`pnpm e2e`, cổng 5410: máy tính 1280×720 + Pixel 7 nằm ngang) và hướng dẫn chạy trong `README.md`.
-
-**Đợt hoàn thiện chương 1 (`docs/specs/chapter-1-polish/plan.md`) đã xong** trên nhánh `feat/chapter-1-polish`: rig chạy từ bảng bộ phận (ADR-0006), hiệu ứng kỹ năng và đạn, lính ×1,6 và anh hùng ×2 tốc độ kèm cân bằng lại (`balance-sim.md` "Lần 3"), hiện buff địa hình, và lò rèn (FR-21) có e2e. Chưa có việc dang dở của đợt này.
-
-**Đợt 4 (`docs/specs/settings-drops-river/`) đã xong** trên nhánh `feat/settings-drops-river`: tab Cài đặt (FR-25, save lên v2), hiện đồ rơi của trùm (FR-22), địa hình Sông ở màn 1-6 (FR-26). Chưa push, chờ gộp cùng nhánh thẻ hồi năng lượng/hồi chiêu đang làm song song.
-**Đợt thẻ năng lượng và hồi chiêu (`docs/specs/cards-wave/`) đã xong** trên nhánh `feat/cards-energy-cooldown`, worktree `.worktrees/cards-wave`, chưa push, dựng trên `origin/main` sau đợt 5: FR-27…29, ADR-0008, save v3, bot mô phỏng chọn thẻ theo giá trị và cân bằng lại (`balance-sim.md` "Lần 4"). Chờ owner duyệt và mở PR.
-
-**Đợt 3a (`docs/specs/animated-backgrounds/`) đã xong** trên nhánh `feat/animated-backgrounds`: nền có hoạt ảnh theo địa hình, trời động ở tiêu đề và Hub (FR-30). Chưa push; chạy song song với nhánh thẻ, không chạm file thẻ.
-
-**Chương 2 (`docs/specs/chapter-2/`) đã xong** trên nhánh `feat/chapter-2`, dựng lại trên `origin/main` sau đợt thẻ: nhiều chương, quà chương, ×1,25 mỗi chương (ADR-0009), nội dung Hai Bà Trưng / Bà Triệu / quân Hán, cân bằng chương 2 (`balance-sim.md` §Chương 2). Chưa push.
-
-**Vai trò lính, kỹ năng theo cấp, cấp quái (`docs/specs/unit-roles/`) đã xong** trên nhánh `feat/unit-roles-levels`, worktree `.worktrees/unit-roles`, chưa push: FR-44…FR-48, ADR-0012 (thay phần hệ số của ADR-0009), cân bằng lại cả hai chương trên seed 1…200 (`balance-sim.md` lần 5). Chờ owner chơi thử.
-
-**Mẫu rig `rider` đã xong** trên nhánh `feat/rider-rig` (worktree `.worktrees/rider-rig`), chưa push: `haibatrung`, `batrieu`, `han_ky` có rig người cưỡi (ADR-0013); `voi_me_linh` hết bị cắt hỏng (thiếu trong danh sách mẫu nên bị cắt như humanoid) và đã nhập lại. Đã rebase lên `main` sau PR #10.
-
-**Đổi giao diện theo bộ ảnh (`docs/specs/ui-restyle/`) đã xong** trên nhánh `feat/ui-restyle-art`, worktree `.worktrees/ui-restyle`: FR-55, ADR-0014. Chưa push; đã rebase lên `main` sau PR #10 và #11: bước "Quân địch" và dòng kỹ năng ở Doanh trại dùng widget chung nên đã có ảnh, đã xem bằng ảnh chụp máy tính + điện thoại.
-
-**Tiếp theo:** chơi thử và ghi phản hồi (cân bằng thật so với `balance-sim.md`, cảm giác điều khiển trên điện thoại), rồi phần còn lại của kế hoạch 3/4.
+**Đã gộp vào `main`** (PR #1…#12, không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
 
 ## Việc tiếp theo
 
 | Việc | Liên quan | Ưu tiên | Vì sao ưu tiên đó |
 | --- | --- | --- | --- |
-| Chơi thử kế hoạch 2 và ghi phản hồi | FR-01…FR-17 | cao | trận đánh đã chơi được; cần số liệu thật trước khi chỉnh cân bằng |
-| Kế hoạch 3/4: phần còn lại | — | trung bình | sau buổi chơi thử |
 | Vẽ bảng bộ phận bằng AI cho các id chương 2+ (brief ở `docs/art/agent-brief.md` batch 4) rồi `pnpm art:import` | FR-15 · ADR-0002 · ADR-0006 | trung bình | 20 id chương 1 và 14 id chương 2 đã có bảng và rig (mẫu `rider` cho người cưỡi, ADR-0013); id chương mới chưa có bảng vẫn dùng hình toàn thân + rig-lite |
 | Chơi thử Hai Bà Trưng: bot thắng 93/78/57% ở 2-1/2-5/2-10 sau lần 5 (Nữ binh reach 70, công 8,5; sàn 45% trong `test:balance`) | FR-34 | trung bình | 2-1 rất dễ với bà (`docs/specs/chapter-2/design.md` §3) |
 | Chơi thử vai trò và kỹ năng cấp: khiên mây không đánh có cần thêm không, hiệu ứng kỹ năng có rối khi đông lính | FR-44 · FR-45 | cao | cân bằng dò theo bot spam lính rẻ, chưa ai chơi bằng tay |
