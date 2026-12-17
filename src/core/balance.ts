@@ -11,7 +11,7 @@ export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number; 
   hard: { enemyRegen: 1.03, gold: 1.5, enemyLevelOffset: 2 },
 };
 
-export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
+export const LEVEL = { min: 1, max: 30, statPctPerLevel: 0.06, priceGrowth: 1.15 };
 
 /**
  * Enemy stats by enemy level (ADR-0012, replaces STAGE_SCALING + CHAPTER_SCALING): hp and

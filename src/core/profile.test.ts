@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEVEL } from "./balance";
 import { createRng } from "./rng";
 import {
   applyStageResult,
@@ -63,11 +64,21 @@ describe("heroes", () => {
     expect(p.loadouts.sonTinh).toEqual({ items: [null, null], skills: [null, null, null] });
   });
 
+  it("levels a unit or a hero from 20 to 21 and refuses past 30 (FR-56)", () => {
+    expect(LEVEL.max).toBe(30);
+    const mid: Profile = { ...rich(), units: { militia: { level: 20 } }, heroes: { giong: { level: 20 } } };
+    expect(ok(levelUnit(mid, c, "militia")).units.militia?.level).toBe(21);
+    expect(ok(levelHero(mid, c, "giong")).heroes.giong?.level).toBe(21);
+    const top: Profile = { ...rich(), units: { militia: { level: 30 } }, heroes: { giong: { level: 30 } } };
+    expect(levelUnit(top, c, "militia")).toEqual({ ok: false, reason: "maxLevel" });
+    expect(levelHero(top, c, "giong")).toEqual({ ok: false, reason: "maxLevel" });
+  });
+
   it("levels a hero for levelPrice and stops at the max level", () => {
     const p = ok(levelHero(rich(1000), c, "giong"));
     expect(p.heroes.giong?.level).toBe(2);
     expect(p.gold).toBe(1000 - levelPrice(100, 1));
-    const capped = { ...rich(), heroes: { giong: { level: 20 } } };
+    const capped = { ...rich(), heroes: { giong: { level: LEVEL.max } } };
     expect(levelHero(capped, c, "giong")).toEqual({ ok: false, reason: "maxLevel" });
     expect(levelHero(rich(), c, "sonTinh")).toEqual({ ok: false, reason: "notOwned" });
     expect(levelHero(newProfile(c), c, "giong")).toEqual({ ok: false, reason: "insufficientGold" });
@@ -89,11 +100,11 @@ describe("units", () => {
     expect(unlockUnit(rich(), c, "ghost")).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("levels units, including star units, and caps at 20", () => {
+  it("levels units, including star units, and caps at the max level", () => {
     const p = ok(levelUnit(rich(1000), c, "ironHorse"));
     expect(p.units.ironHorse?.level).toBe(2);
     expect(p.gold).toBe(1000 - levelPrice(80, 1));
-    const capped: Profile = { ...rich(), units: { militia: { level: 20 } } };
+    const capped: Profile = { ...rich(), units: { militia: { level: LEVEL.max } } };
     expect(levelUnit(capped, c, "militia")).toEqual({ ok: false, reason: "maxLevel" });
     expect(levelUnit(rich(), c, "spearman")).toEqual({ ok: false, reason: "notOwned" });
   });

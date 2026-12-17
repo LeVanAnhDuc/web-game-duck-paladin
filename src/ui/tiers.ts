@@ -15,10 +15,10 @@ export function gearTier(plus: number): Tier {
   return "plain";
 }
 
-/** Heroes and units by level: 1–5 plain, 6–10 green, 11–15 blue, 16–19 rose, 20 gold. */
+/** Heroes and units by level: 1–5 plain, 6–10 green, 11–15 blue, 16–29 rose, 30 and above gold. */
 export function unitTier(level: number): Tier {
   const l = Math.floor(level);
-  if (l >= 20) return "gold";
+  if (l >= 30) return "gold";
   if (l >= 16) return "rose";
   if (l >= 11) return "blue";
   if (l >= 6) return "green";
@@ -44,7 +44,7 @@ export const TIER_STYLE: Record<Tier, TierStyle> = {
 };
 
 /**
- * The rose glow is for gear at +9 and up only; a level 16–19 unit is rose without it
+ * The rose glow is for gear at +9 and up only; a level 16–29 unit is rose without it
  * (the gold tier is the units' glowing top).
  */
 export function tierStyle(tier: Tier, kind: "gear" | "unit"): TierStyle {

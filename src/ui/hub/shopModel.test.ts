@@ -110,11 +110,11 @@ describe("barracksModel", () => {
     expect(hero?.nextPrice).toBe(levelPrice(80, 1));
   });
 
-  it("level 20 is maxed with no next price or stats", () => {
+  it("the max level is maxed with no next price or stats", () => {
     const p = fresh();
     (p.units.danbinh as { level: number }).level = LEVEL.max;
     const dan = barracksModel(p, content).units.find((u) => u.id === "danbinh");
-    expect(dan).toMatchObject({ level: 20, maxed: true, nextPrice: null, statsNext: null });
+    expect(dan).toMatchObject({ level: LEVEL.max, maxed: true, nextPrice: null, statsNext: null });
   });
 
   it("marks what the gold cannot pay for", () => {

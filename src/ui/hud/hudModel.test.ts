@@ -69,7 +69,7 @@ describe("hudModel — units", () => {
   it("tints each cell by the unit's level tier (FR-41)", () => {
     const s = fresh();
     s.cfg.roster[0]!.level = 12;
-    s.cfg.roster[1]!.level = 20;
+    s.cfg.roster[1]!.level = 30;
     expect(hudModel(s).units.map((u) => u.tier).slice(0, 2)).toEqual(["blue", "gold"]);
   });
 

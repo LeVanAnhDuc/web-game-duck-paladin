@@ -83,6 +83,30 @@ describe("parseSave basics", () => {
   });
 });
 
+describe("level cap 30 (FR-56): no save version bump", () => {
+  it("keeps a level 25 unit", () => {
+    const p = sample();
+    p.units.militia = { level: 25 };
+    const r = parseSave(serialize(p), c);
+    expect(r.status).toBe("ok");
+    expect(r.profile.units.militia?.level).toBe(25);
+  });
+
+  it("reads an old level-20 v3 save unchanged, units and gear", () => {
+    const p = sample();
+    p.heroes.giong = { level: 20 };
+    p.units.militia = { level: 20 };
+    p.units.ironHorse = { level: 20 };
+    const r = parseSave(serialize(p), c);
+    expect(r.status).toBe("ok");
+    expect(r.profile.version).toBe(3);
+    expect(r.profile.units).toEqual(p.units);
+    expect(r.profile.heroes).toEqual(p.heroes);
+    expect(r.profile.gear).toEqual(p.gear);
+    expect(r.profile.gear).toHaveLength(2);
+  });
+});
+
 describe("save v2 → v3 (cards-wave: gold to level 20, energy cards folded)", () => {
   const v2 = (cards: Record<string, unknown>) => ({ ...newProfile(content), version: 2, cards });
   const migrated = (cards: Record<string, unknown>) =>
