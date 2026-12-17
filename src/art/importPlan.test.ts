@@ -8,10 +8,7 @@ import {
   rigOverrideProblems,
   shouldStripBackground,
   staleFiles,
-  FAR_IDS,
-  TERRAINS,
 } from "./importPlan";
-import type { TerrainId } from "../core/types";
 
 const IDS = ["giong", "danbinh", "an_giao"];
 
@@ -202,14 +199,5 @@ describe("merge with existing art", () => {
 
   it("ignores unknown ids and stray files", () => {
     expect(manifestFromFiles(["units/ghost.svg", "units/readme.txt"], IDS)).toEqual([]);
-  });
-});
-
-describe("TERRAINS", () => {
-  it("covers every TerrainId (typecheck cannot catch a missing entry in a list)", () => {
-    // a Record forces a new TerrainId to be added here, which then fails the list below
-    const all: Record<TerrainId, true> = { village: true, plain: true, bamboo: true, mountain: true, river: true, citadel: true };
-    expect([...TERRAINS].sort()).toEqual(Object.keys(all).sort());
-    expect(FAR_IDS).toContain("citadel_far");
   });
 });

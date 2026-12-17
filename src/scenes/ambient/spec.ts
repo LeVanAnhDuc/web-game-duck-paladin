@@ -114,12 +114,12 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: null,
     leaves: 0,
     smoke: null,
-    // pennant tips of the three tower tops on citadel_far (1774 x 887 source -> 1536 x 768 raster)
+    // pennant tips of the three tower tops on citadel_far (the imported file is 1536 x 768, measured on its red fill)
     flags: {
       art: [
-        [186, 247],
-        [813, 221],
-        [1504, 240],
+        [190, 248],
+        [821, 223],
+        [1506, 241],
       ],
     },
     lanterns: false,

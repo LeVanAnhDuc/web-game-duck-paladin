@@ -1,6 +1,9 @@
 import type { TerrainId } from "../core/types";
 import { TOKENS } from "./tokens";
 
+/** Every terrain, in campaign order: one list so a new TerrainId is added in one place (see terrain.test.ts). */
+export const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
+
 const { css, stroke } = TOKENS;
 const W = 2048;
 const FAR_H = 512;

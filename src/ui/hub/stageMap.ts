@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { svgDataUrl } from "../../art/loadArt";
-import { terrainLayers } from "../../art/terrain";
+import { TERRAINS, terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
@@ -8,7 +8,6 @@ import { t, tf } from "../../i18n";
 import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
-import { TERRAINS } from "../../art/importPlan";
 import { drawButton, drawPanelTitle } from "../launcher";
 import type { ChapterTab, StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
