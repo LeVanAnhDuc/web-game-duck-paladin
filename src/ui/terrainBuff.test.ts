@@ -32,7 +32,8 @@ describe("terrainBuff", () => {
   });
 
   it("lists the heroes whose affinity is a terrain", () => {
-    expect(terrainHeroIds(content, "plain")).toEqual(["giong", "haibatrung"]);
+    expect(terrainHeroIds(content, "plain")).toEqual(["giong", "haibatrung", "maithucloan"]);
+    expect(terrainHeroIds(content, "citadel")).toEqual(["lybi"]);
     expect(terrainHeroIds(content, "mountain")).toEqual(["sontinh", "batrieu"]);
     expect(terrainHeroIds(content, "village")).toEqual([]);
   });
@@ -79,8 +80,8 @@ describe("mapTerrainBuff (chapter map)", () => {
   });
 
   it("names only the heroes it is given (a chapter map never names a later chapter's hero)", () => {
-    // two heroes: short names, the percent kept
-    expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng +${PCT}%`);
+    // several heroes: short names, the percent kept
+    expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng, Mai +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh, Triệu +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain", ["batrieu"])).toBe(`★ Bà Triệu +${PCT}% máu, công`);
     expect(mapTerrainBuff(content, "plain", [])).toBeNull();

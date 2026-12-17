@@ -16,6 +16,7 @@ describe("chapter tabs on the map", () => {
     expect(chapterTabs(p, content)).toEqual([
       { id: 1, unlocked: true, cleared: false },
       { id: 2, unlocked: false, cleared: false },
+      { id: 3, unlocked: false, cleared: false },
     ]);
     expect(mapChapter(p, content, null)).toBe(1);
     // asking for a locked chapter falls back to the latest open one

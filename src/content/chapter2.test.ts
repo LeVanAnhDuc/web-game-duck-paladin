@@ -49,7 +49,9 @@ describe("chapter 2 content (chapters-2-5 design §2)", () => {
   });
 
   it("gives every stage an enemy level that never falls across the campaign (ADR-0012)", () => {
-    const levels = campaignStages(content).map((s) => s.enemyLevel ?? 0);
+    // chapters 1-2 only: chapter 3 overlaps chapter 2 by rule (ADR-0015), and plan Task 7
+    // replaces this check with the rule itself (levels.test.ts)
+    const levels = campaignStages(content).filter((s) => s.chapter <= 2).map((s) => s.enemyLevel ?? 0);
     // Normal at 3 or more, so Easy (-2) has a level to give on every stage
     for (const l of levels) expect(l).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < levels.length; i++) expect(levels[i], `stage ${i + 1}`).toBeGreaterThanOrEqual(levels[i - 1] as number);
