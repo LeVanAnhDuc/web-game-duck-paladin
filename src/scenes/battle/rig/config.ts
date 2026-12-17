@@ -14,7 +14,10 @@ import { buildSkeleton, type RigOptions, type Skeleton } from "./skeleton";
 const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   an_giao: 1.25,
   giaobinh: 1.15,
+  maithucloan: 1.1,
   luong_giao: 1,
+  quan_van_xuan: 1,
+  duong_douy: 1,
   giong: 1.05,
   danbinh: 1,
   doi_tre: 0.95,
@@ -22,6 +25,7 @@ const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   sontinh: 0.9,
   an_phuthuy: 0.85,
   cungthu: 0.8,
+  luong_cung: 0.8,
   an_cung: 0.75,
 };
 

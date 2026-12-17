@@ -14,12 +14,14 @@ const atlasUrl = (file: string): string =>
 
 /** Every sliced part (cropped from the atlas), at full size, on a dark and on a checker background, with its anchor. */
 function partsGrid(id: string, rig: GeneratedRig): string {
-  const url = atlasUrl(rig.atlas);
-  return `<div class="parts">${Object.entries(rig.parts)
+  // the atlas is inlined once per rig as a class: inlined per part, 47 rigs passed V8's
+  // string limit
+  const cls = `atlas-${id}`;
+  return `<style>.${cls}{background-image:url(${atlasUrl(rig.atlas)})}</style><div class="parts">${Object.entries(rig.parts)
     .flatMap(([name, p]) =>
       ["dark", "check"].map(
         (bg) =>
-          `<div class="part ${bg}" title="${id}/${name}"><div class="sprite" style="width:${p.w}px;height:${p.h}px;background:url(${url}) -${p.x}px -${p.y}px"></div>` +
+          `<div class="part ${bg}" title="${id}/${name}"><div class="sprite ${cls}" style="width:${p.w}px;height:${p.h}px;background-position:-${p.x}px -${p.y}px"></div>` +
           `<span class="dot" style="left:${p.anchor[0] * p.w}px;top:${p.anchor[1] * p.h}px"></span>` +
           `<div class="cap">${name}</div></div>`,
       ),
@@ -29,7 +31,7 @@ function partsGrid(id: string, rig: GeneratedRig): string {
 
 mkdirSync(out, { recursive: true });
 
-const terrains: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
+const terrains: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
 const sections: string[] = [];
 
 for (const t of terrains) {
