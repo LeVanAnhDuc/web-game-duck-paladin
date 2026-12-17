@@ -1,0 +1,4 @@
+{
+  "anchors": { "tail": [0.12, 0.08], "head": [0.85, 0.8] },
+  "scale": { "rider": 1.6, "weapon": 2, "legFrontNear": 1.2, "legFrontFar": 1.2, "legBackNear": 1.2, "legBackFar": 1.2 }
+}

@@ -44,6 +44,7 @@ export const GENERATED_ART: Record<string, GeneratedArt> = {
   base_enemy: { file: "art/bases/base_enemy.svg", group: "bases", ext: "svg", facing: "left" },
   base_player: { file: "art/bases/base_player.svg", group: "bases", ext: "svg", facing: "right" },
   bamboo_far: { file: "art/backgrounds/bamboo_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
+  citadel_far: { file: "art/backgrounds/citadel_far.png", group: "backgrounds", ext: "png", facing: "right" },
   mountain_far: { file: "art/backgrounds/mountain_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
   plain_far: { file: "art/backgrounds/plain_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
   village_far: { file: "art/backgrounds/village_far.svg", group: "backgrounds", ext: "svg", facing: "right" },

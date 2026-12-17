@@ -8,13 +8,13 @@ import { t, tf } from "../../i18n";
 import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../hud/draw";
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
+import { TERRAINS } from "../../art/importPlan";
 import { drawButton, drawPanelTitle } from "../launcher";
 import type { ChapterTab, StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
 
-const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
 const thumbKey = (terrain: TerrainId): string => `hub:thumb:${terrain}`;
 const THUMB_FRAME = "thumb";
 /** The code far layer rasterised small: 512 × 128, of which the left 170 × 128 is the thumbnail. */

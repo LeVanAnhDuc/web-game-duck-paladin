@@ -11,7 +11,8 @@ export const CONTENT_GROUPS = ["heroes", "units", "enemies"] as const;
 export const SCENERY_GROUPS = ["bases", "backgrounds"] as const;
 export const ALL_GROUPS: readonly ArtGroup[] = [...CONTENT_GROUPS, ...SCENERY_GROUPS];
 
-const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
+/** Every terrain with far-layer art or a thumbnail; one list so a new TerrainId is added in one place. */
+export const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
 
 export const BASE_IDS = ["base_player", "base_enemy"] as const;
 export const farArtId = (t: TerrainId): string => `${t}_far`;
