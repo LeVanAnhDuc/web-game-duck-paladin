@@ -42,8 +42,8 @@ const POOLS: string[][] = [
   ["han_kich", "han_no", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai", "han_quansai"],
 ];
 
-/** Enemy level per stage at Normal (ADR-0012), picking up after chapter 1's last stage. */
-const LEVELS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+/** Enemy level per stage at Normal: starts at chapter 1's middle and climbs about +1 a stage (ADR-0015). */
+const LEVELS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
 /**
  * The fine dial (lần 5): the pool above three times over, plus these crossbows. Searched over
