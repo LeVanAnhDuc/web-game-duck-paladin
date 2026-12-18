@@ -171,6 +171,8 @@
 - [ ] **Step 5:** `pnpm test:balance` → all three chapters green, 0 timeouts. `pnpm test` → green.
 - [ ] **Step 6:** Write lần 6 in `balance-sim.md`. Commit `fix(balance): chapters 1-3 on the level-30 profile, chapter 3 tuned`.
 
+> Note (Task 8, level skill per spec §4.4): `luong_mayda` takes `da_vang` (knockback 30–50) instead of the planned cleave: the bot keeps its hero on the front unit, so each cleave target's splash struck the hero again and every stage from 3-2 on read 0–1% Normal (`balance-sim.md` lần 6).
+
 ### Task 9: See it running, e2e, docs
 
 **Files:**

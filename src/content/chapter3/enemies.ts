@@ -8,6 +8,10 @@ import type { UnitDef } from "../../core/types";
  * The spear, bow, strategist, horse and shield carry chapter 2's Han stats exactly (han_kich,
  * han_no, han_quansai, han_ky, han_khien) at the same costs: a first draft 2-6% stronger at
  * the same cost would have hidden a chapter step in the base stats (balance-sim.md lần 6).
+ * The catapult is a deliberate exception to the price rule: at atk 12 sqrt(hp * dps) alone says
+ * about 30, but its 260 range and splash on the crowd the bot packs behind its front unit make
+ * it the heaviest unit of the chapter (one copy moves a stage 15-30 points). Its cost of 40
+ * also sets how many arrive per round, which the tuned chapter 3 pools rely on.
  */
 export const enemyUnits: UnitDef[] = [
   // the Liang: black armour, dark red cloth

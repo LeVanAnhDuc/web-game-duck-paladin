@@ -118,6 +118,11 @@ sách giáo khoa ("quân Lương", "quân Đường", "đô hộ"), không tên 
 - **Mai Thúc Loan** — mua bằng vàng (khóa tới khi chương 3 mở), hợp **đồng bằng**. Kỹ năng ★
   **Nghĩa quân Hoan Châu**: gọi 3 Nghĩa binh Hoan Châu tạm thời đứng trước anh hùng.
 
+> **Ghi chú 2026-12-18 (Task 8):** sát thương lũy của Vạn Xuân nâng lên 400, bán kính 120, 40 năng
+> lượng, hồi 9 s (từ 40 / 60 / 45 / 13 s) để sàn Lý Bí ≥ 0,45 giữ được với bot mô phỏng — bot chỉ
+> gọi dân binh, không bao giờ gọi lính ★. Số đo ở `docs/specs/chapter-1/balance-sim.md` lần 6. Chờ
+> owner quyết sau khi chơi thử.
+
 ### 4.3 Hai cơ chế mới (FR-59)
 
 - **Hồi máu nhà** (Vạn Xuân): hồi một lượng máu cho nhà phe ta, không vượt máu tối đa. Lõi hiện

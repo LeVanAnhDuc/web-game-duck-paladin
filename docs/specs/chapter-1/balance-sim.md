@@ -1,6 +1,6 @@
 # Chương 1 · Mô phỏng cân bằng
 
-> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1 bao nhiêu phần trăm?
+> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–3 bao nhiêu phần trăm?
 > **Cập nhật:** 2026-12-18 · lần 6: trần cấp 30, chia lại cấp quái chương 2, cân chương 3 (chapter-3, ADR-0015)
 > **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16) · `pnpm sim 50 normal` để xem nhanh
 

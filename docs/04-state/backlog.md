@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-17 · mọi đợt đã gộp main; bắt đầu chương 3
+> **Cập nhật:** 2026-12-18 · chương 3: nợ bot không gọi lính ★ (Vạn Xuân chỉnh theo bot)
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -56,4 +56,5 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | `underlay` / `PlateArt` (`src/ui/uiArt.ts`, `plateArt.ts`) | Ảnh khung/ô của một Graphics được đặt chỗ và theo ẩn/alpha bằng một lượt đồng bộ mỗi khung, nên chỉ vào chỗ từ khung kế tiếp; đổi depth riêng Graphics ngoài container thì ảnh không theo | Giữ nguyên chữ ký mọi hàm vẽ tấm, nên panel cũ và panel của nhánh song song tự có ảnh (ADR-0014) | Khi một panel cần tween/đổi depth riêng một tấm: chuyển sang lớp widget đối tượng |
 | Nhãn nút dài (`fitLabel`) | Nhãn quá dài làm hoa văn hai đầu thu nhỏ, có khi gần phẳng ("Anh hùng" trên điện thoại), hoặc tấm nút rộng quá hộp vài px | Không đổi bố cục hay vùng chạm đã duyệt; chữ không bao giờ dưới sàn | Khi owner muốn giữ hoa văn: rộng nút phân đoạn ra |
 | Hoa văn góc khung bảng (`PANEL_SCALE` 0,32) | Hoa văn có thể nằm dưới chữ sát góc trên-trái (nhãn "Kho đồ" ở Lò rèn) | Đổi lề mọi panel là đụng bố cục đã duyệt; hoa văn nhỏ, chữ vẫn đọc được | Khi owner thấy vướng: tăng lề trong panel hoặc giảm `PANEL_SCALE` |
+| Bot không gọi lính ★ 45 năng lượng (`src/sim/bot.ts`) | Lính ★ chương 3 và Mai Thúc Loan chưa được đo; Vạn Xuân (400 / bán kính 120 / 9 s) chỉnh theo bot chỉ spam dân binh, nên Lý Bí mạnh hơn Gióng nhiều ở 3-1/3-5 | Sàn Lý Bí ≥ 0,45 phải giữ ngay; dạy bot gọi lính ★ là đổi sim, dịch cả ba chương | Khi owner chơi thử Lý Bí, hoặc trước chương 4: dạy bot gọi lính ★, rồi hạ Vạn Xuân và cân lại (`balance-sim.md` lần 6) |
 | Hub tải thêm ~640 KB (`ui.png` 305 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |
