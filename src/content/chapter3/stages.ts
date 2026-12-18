@@ -29,31 +29,33 @@ const KHIEN = "duong_khien";
 
 /**
  * Enemy pool per stage; a repeated id is a weight. History's order: the Liang alone on 3-1 to
- * 3-3 (Ly Bi, 544), the catapult from 3-2, the Tang shields and horse joining from 3-4 and
- * outnumbering the Liang from 3-8 (Mai Thuc Loan, 722). Placeholders until the balance pass
- * (plan Task 8, `pnpm sim --chapter 3`).
+ * 3-3 (Ly Bi, 544), the catapult from 3-2, the Tang horse and shields joining from 3-4 and
+ * outnumbering the Liang from 3-8 (Mai Thuc Loan, 722). Tuned with `pnpm sim --chapter 3`
+ * over seeds 1-200 (docs/specs/chapter-1/balance-sim.md, lần 6). The catapult is the heavy
+ * dial (3-7 read 59% Normal with it in the tripled pool, 94% with one copy), so on 3-2 to
+ * 3-5 and 3-7 it comes in through EXTRA, once or twice, instead of three times over.
  */
 const POOLS: string[][] = [
   [GIAO, GIAO, CUNG, THAY],
-  [GIAO, GIAO, CUNG, CUNG, MAYDA, THAY],
-  [GIAO, GIAO, CUNG, CUNG, MAYDA, THAY, THAY],
-  [GIAO, GIAO, CUNG, MAYDA, THAY, KHIEN],
-  [GIAO, CUNG, CUNG, MAYDA, THAY, KHIEN, KY],
+  [GIAO, GIAO, CUNG, THAY],
+  [GIAO, GIAO, CUNG, CUNG, THAY, THAY],
+  [GIAO, GIAO, CUNG, THAY, KY],
+  [GIAO, CUNG, CUNG, THAY, KHIEN, KY],
   [GIAO, CUNG, MAYDA, THAY, KHIEN, KHIEN, KY],
-  [GIAO, CUNG, MAYDA, KHIEN, KHIEN, KY, KY],
+  [GIAO, GIAO, CUNG, KHIEN, KHIEN, KY, KY],
   [GIAO, CUNG, MAYDA, KHIEN, KHIEN, KY, KY, KY],
-  [CUNG, MAYDA, THAY, KHIEN, KHIEN, KHIEN, KY, KY],
+  [GIAO, CUNG, MAYDA, KHIEN, KHIEN, KY, KY, KY],
   [CUNG, MAYDA, THAY, KHIEN, KHIEN, KY, KY, KY],
 ];
 
 /**
- * Enemy level per stage at Normal (ADR-0015): a placeholder curve starting near chapter 2's
- * middle stage; the level rule test and the balance pass (plan Tasks 7-8) settle it.
+ * Enemy level per stage at Normal (ADR-0015): 3-1 opens one above chapter 2's middle stage
+ * (2-5, level 14) and the curve climbs where the sim asked for it.
  */
-const LEVELS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const LEVELS = [15, 15, 15, 17, 18, 18, 19, 19, 21, 21];
 
-/** The fine dial, as chapter 2's: extra ids after the tripled pool. Empty until Task 8. */
-const EXTRA: string[][] = [[], [], [], [], [], [], [], [], [], []];
+/** The fine dial, as chapter 2's: extra ids after the tripled pool. */
+const EXTRA: string[][] = [[CUNG], [MAYDA], [MAYDA, GIAO], [MAYDA, CUNG], [MAYDA], [], [MAYDA, MAYDA], [GIAO], [MAYDA, GIAO, GIAO], [CUNG]];
 
 /** A stage's pool: POOLS three times, then EXTRA. */
 const poolAt = (i: number): string[] => {

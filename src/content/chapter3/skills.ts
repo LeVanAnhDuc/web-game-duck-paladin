@@ -3,11 +3,16 @@ import type { SkillDef } from "../../core/types";
 export const skills: SkillDef[] = [
   // signature skills (come with the hero, never sold)
   {
-    // Van Xuan: a timber rampart in front and the home walls mended (chapter-3 design §4.3)
+    // Van Xuan: a timber rampart in front and the home walls mended (chapter-3 design §4.3).
+    // Its blow is the Ly Bi floor (balance-sim.md lần 6): without Giong's bamboo spearmen the
+    // bot fields only dan binh, and at 40 damage in 60 px Ly Bi won 0-5% at 3-1/3-5/3-10. The
+    // radius also decides when the bot casts (3 monsters inside it). At 3-10 the floor steps
+    // from 27.5% (360) to 67.5% (400, and 450 alike), about where one blow breaks a level-21
+    // catapult (180 hp x 2.2).
     id: "van_xuan",
-    cost: 45,
-    cooldownMs: 13000,
-    effect: { kind: "wall", hp: 500, damage: 40, radius: 60, durationMs: 8000, baseHeal: 150 },
+    cost: 40,
+    cooldownMs: 9000,
+    effect: { kind: "wall", hp: 500, damage: 400, radius: 120, durationMs: 8000, baseHeal: 150 },
     plusPct: 0.06,
     price: 0,
     signature: true,

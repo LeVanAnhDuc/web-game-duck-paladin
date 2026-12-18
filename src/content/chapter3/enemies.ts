@@ -5,6 +5,9 @@ import type { UnitDef } from "../../core/types";
  * Base stats are chapter-neutral, at enemy level 1 like chapters 1 and 2: the stage's enemy
  * level carries the step up (ADR-0012, ADR-0015). Costs follow the chapter 1 rule,
  * sqrt(hp * dps) with range priced in. Level skills by role (unit-roles design §3).
+ * The spear, bow, strategist, horse and shield carry chapter 2's Han stats exactly (han_kich,
+ * han_no, han_quansai, han_ky, han_khien) at the same costs: a first draft 2-6% stronger at
+ * the same cost would have hidden a chapter step in the base stats (balance-sim.md lần 6).
  */
 export const enemyUnits: UnitDef[] = [
   // the Liang: black armour, dark red cloth
@@ -14,7 +17,7 @@ export const enemyUnits: UnitDef[] = [
     unitClass: "spear",
     cost: 18,
     cooldownMs: 0,
-    stats: { hp: 108, atk: 9.6, atkIntervalMs: 1000, range: 45, speed: 72, size: 1 },
+    stats: { hp: 105, atk: 9.6, atkIntervalMs: 1000, range: 45, speed: 72, size: 1 },
     levelSkill: { id: "kich_xuyen", effect: { kind: "pierce", extra: [1, 2], pct: 0.5, depth: 50 } },
   },
   {
@@ -23,19 +26,21 @@ export const enemyUnits: UnitDef[] = [
     unitClass: "archer",
     cost: 22,
     cooldownMs: 0,
-    stats: { hp: 50, atk: 14, atkIntervalMs: 1100, range: 170, speed: 64, size: 1 },
+    stats: { hp: 48, atk: 14, atkIntervalMs: 1100, range: 170, speed: 64, size: 1 },
     levelSkill: { id: "ten_loan", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {
-    // the catapult: slow, out-ranges every archer, its stone lands on a crowd
+    // the catapult: slow, out-ranges every archer, its stone lands on a crowd. No cleave: the
+    // bot keeps its hero on the front unit, so each cleave target's splash struck the hero
+    // again (3-2 at 0% Normal, balance-sim.md lần 6); its stone shoves instead
     id: "luong_mayda",
     side: "enemy",
     unitClass: "archer",
     cost: 40,
     cooldownMs: 0,
     ability: { kind: "splash", radius: 60 },
-    stats: { hp: 180, atk: 26, atkIntervalMs: 2400, range: 260, speed: 36, size: 1.4 },
-    levelSkill: { id: "may_bac_da", effect: { kind: "cleave", targets: [2, 3] } },
+    stats: { hp: 180, atk: 12, atkIntervalMs: 2400, range: 260, speed: 36, size: 1.4 },
+    levelSkill: { id: "da_vang", effect: { kind: "knockback", distance: [30, 50] } },
   },
   {
     // the strategist: hits little, hurries the troops around him
@@ -45,7 +50,7 @@ export const enemyUnits: UnitDef[] = [
     cost: 22,
     cooldownMs: 0,
     ability: { kind: "aura", stat: "speed", pct: 0.2, radius: 150 },
-    stats: { hp: 88, atk: 6.1, atkIntervalMs: 1000, range: 60, speed: 62, size: 1 },
+    stats: { hp: 87, atk: 6.1, atkIntervalMs: 1000, range: 60, speed: 62, size: 1 },
     levelSkill: { id: "hieu_lenh", effect: { kind: "tempo", pct: [0.1, 0.15] } },
   },
   // the Tang: steel armour, blue-grey cloth
@@ -56,7 +61,7 @@ export const enemyUnits: UnitDef[] = [
     cost: 28,
     cooldownMs: 0,
     ability: { kind: "charge", bonusPct: 0.4 },
-    stats: { hp: 162, atk: 10.8, atkIntervalMs: 800, range: 35, speed: 140, size: 1.3 },
+    stats: { hp: 157, atk: 10.5, atkIntervalMs: 800, range: 35, speed: 140, size: 1.3 },
     levelSkill: { id: "ky_xung", effect: { kind: "knockback", distance: [40, 70] } },
   },
   {
@@ -65,7 +70,7 @@ export const enemyUnits: UnitDef[] = [
     unitClass: "shield",
     cost: 22,
     cooldownMs: 0,
-    stats: { hp: 232, atk: 6.2, atkIntervalMs: 1000, range: 30, speed: 54, size: 1.15 },
+    stats: { hp: 227, atk: 6.1, atkIntervalMs: 1000, range: 30, speed: 54, size: 1.15 },
     levelSkill: { id: "giap_da", effect: { kind: "stoneskin", pct: [0.1, 0.2] } },
   },
   {

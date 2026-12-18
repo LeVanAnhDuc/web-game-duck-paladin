@@ -38,8 +38,8 @@ const chapters: ChapterDef[] = [
   { id: 2, heroIds: heroes2.map((h) => h.id), giftHeroIds: ["haibatrung"], giftLevel: 17,
     dropIds: ["hoa_cong", "khi_the", "khien_lim", "vong_ngoc"],
   },
-  // giftLevel: a placeholder until Task 8 measures Giong's level on arrival at 3-1
-  { id: 3, heroIds: heroes3.map((h) => h.id), giftHeroIds: ["lybi"], giftLevel: 17,
+  // giftLevel: Giong's level in the expected profile on arrival at 3-1 (pnpm sim --chapter 3)
+  { id: 3, heroIds: heroes3.map((h) => h.id), giftHeroIds: ["lybi"], giftLevel: 24,
     dropIds: ["da_lan", "phong_hoa_dai", "lay_no_dong", "giap_la"],
   },
 ];
