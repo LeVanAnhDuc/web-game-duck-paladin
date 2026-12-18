@@ -46,27 +46,35 @@ món một commit, trước khi thêm id nào của chương 4.
 
 ### 2.1 Gom bộ dựng màn
 
-`chapter2/stages.ts` và `chapter3/stages.ts` giống nhau trừ dữ liệu. Gom thành một hàm dùng chung
+`chapter2/stages.ts` và `chapter3/stages.ts` giống nhau trừ dữ liệu; `chapter1/stages.ts` cũng cùng
+khuôn `POOLS`/`EXTRA`/`poolAt`, chỉ khác công thức độ dài (2400 + 800/9 mỗi màn), quota (120) và
+`roundsFor`. Gom thành một hàm dùng chung
 `buildChapterStages` ở `src/content/stageBuilder.ts` (Claude chọn tên và chỗ), nhận: số chương,
 `TERRAINS`, `GOLD`, `POOLS`, `EXTRA`, `LEVELS`, `eliteId`, `bossId`, độ dài khởi đầu, quota khởi đầu
 (chương 2 là 2600/200, chương 3 là 2700/220). `poolAt` (POOLS ×3 + EXTRA), `roundsFor` và luật màn 10
-là trùm 2 nhiệm vụ nằm trong hàm. Chương 1 **không** chuyển (bộ màn của nó dựng khác và đã cân làm
-mốc). Kiểm: mảng `StageDef` của chương 2 và 3 trước và sau khi gom bằng nhau sâu (test so với bản
-chụp tạm trong commit gom, xóa khi xanh) và `pnpm test:balance` không đổi một ô nào.
+là trùm 2 nhiệm vụ nằm trong hàm. Chương 1 có vào hàm hay không là việc người làm quyết (Claude
+chọn: để người làm quyết), với điều kiện mảng `StageDef` của chương 1 **bằng nhau sâu** trước và sau
+(độ dài/quota/`roundsFor` thành tham số nếu chương 1 vào). Kiểm: mảng `StageDef` của mọi chương được
+gom, trước và sau khi gom, bằng nhau sâu (test so với bản chụp tạm trong commit gom, xóa khi xanh) và
+`pnpm test:balance` không đổi một ô nào.
 
 ### 2.2 Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị (FR-65)
 
 Nay mỗi món trong bảng rơi một biểu tượng, bước = min(26, (pw−24)/số món): chương 3 có 20 món,
 chương 5 sẽ có 28, các biểu tượng chồng nhau. Đổi (Claude chọn):
 
-- Nếu mọi biểu tượng vừa ở bước đầy (26 px) thì hiện hết như nay.
-- Không vừa: hiện biểu tượng các món **của chương màn đang chọn** (món trọng số 3 của ADR-0016,
-  4 món mỗi chương) trước, rồi một ô chữ `+N` (N = số món còn lại của các chương trước), không
-  biểu tượng nào chồng lên biểu tượng khác.
+- Luật thu gọn theo **số biểu tượng vừa bề rộng** ở bước đầy 26 px, không theo chương: gọi `k` là
+  số ô 26 px vừa trong `pw − 24`. Nếu mọi món vừa (`số món ≤ k`) thì hiện hết như nay.
+- Không vừa: hiện `k − 1` biểu tượng rồi một ô chữ `+N` (N = số món không hiện), không biểu tượng
+  nào chồng lên biểu tượng khác. Thứ tự: món **của chương màn đang chọn** (trọng số 3 của ADR-0016)
+  trước, rồi các món cũ theo thứ tự bảng. Ở màn chương 1 (mọi món cùng chương) thì đó đơn giản là
+  các biểu tượng đầu tiên vừa chỗ + `+N`.
 - Dòng chữ tỷ lệ bên dưới giữ nguyên (`describeDropPool`). Chuỗi `+N` qua i18n (NFR-I18N-01).
 - Không thêm bảng thông tin mới cho `+N` (danh sách đủ có ở Cửa hàng/Lò rèn).
 
-Kiểm bằng ảnh chụp trên app thật ở 375/768/1024/1440, màn 1-1 (vừa, hiện hết) và 3-1, 5-1 (thu gọn).
+Test (Claude chọn): một hàm thuần tính `{ shown, more }` từ số món, bề rộng và chương, có điểm kiểm
+cho **chương 1 ở bố cục hẹp nhất** còn hiện hàng biểu tượng (màn 1-1, 12 món), cho 3-1 và 5-1 (thu
+gọn), và cho trường hợp vừa hết. Kèm ảnh chụp trên app thật ở 375/768/1024/1440.
 
 ### 2.3 Bot gọi lính ★, rồi hạ Vạn Xuân
 
@@ -76,17 +84,25 @@ mà không bao giờ ra trận, và Vạn Xuân bị đẩy lên 400 / bán kín
 qua sàn chỉ với dân binh.
 
 **Sửa (Claude chọn luật, người làm chỉnh hằng số trong `BOT`):** bot để dành cho lính ★ đắt nhất
-của anh hùng đang chơi khi lính đó hết hồi chiêu, trừ khi có quái trong `BOT.dangerRange` tính từ
+của anh hùng đang chơi **bất kể giá** (45, 50, 70, 80… — giá lính ★ đều là số khởi điểm, dò ở bước cân
+bằng; hòa giá thì lấy lính đứng trước trong `uniqueUnitIds` của anh hùng) khi lính đó hết hồi chiêu, trừ khi có quái trong `BOT.dangerRange` tính từ
 nhà ta (khi đó tiêu như cũ). Sau mỗi lần gọi một lính ★, bot quay lại gọi lính rẻ cho tới khi lính
 ★ hết hồi chiêu lần nữa. Luật chỉ dùng thông tin người chơi thấy trên màn hình (như ghi chú đầu
 `bot.ts`). Hồ sơ kỳ vọng (`expectedProfile.ts`) đã nâng cấp lính ★ của anh hùng được chơi, không
 đổi.
 
+**Sàn anh hùng phải giữ sau khi đổi bot** (Thường ≥ 0,45, `describeHeroFloor`): Hai Bà Trưng ở
+`c2s1`/`c2s5`/`c2s10`; Lý Bí ở `c3s1`/`c3s5`/`c3s10`; và khi chương 4–5 vào, Ngô Quyền ở
+`c4s1`/`c4s5`/`c4s10`, Quang Trung ở `c5s1`/`c5s5`/`c5s10`.
+
 **Thứ tự đo:**
 1. Đổi bot, chạy `pnpm test:balance` cho chương 1–3. **Báo mọi ô trôi** (bảng trước/sau trong
-   `docs/specs/chapter-1/balance-sim.md`, lần 7). Ô nào ra khỏi dải thì chỉnh bộ quái
-   (`POOLS`/`EXTRA`) của màn đó; cấp quái chương 1 không bao giờ đổi, chương 2–3 chỉ đổi cấp nếu
-   bộ quái không đủ kéo về dải và vẫn theo quy tắc ADR-0015.
+   `docs/specs/chapter-1/balance-sim.md`, lần 7).
+   - **Chương 1 (luật owner, `chapter-3/design.md` §2, vẫn hiệu lực):** nếu một ô chương 1 trôi, **dừng
+     và báo số cho owner** trước khi chạm **bất kỳ** dữ liệu chương 1 nào (kể cả bộ quái). Cấp quái
+     chương 1 không bao giờ đổi. (owner chốt)
+   - Chương 2–3: ô nào ra khỏi dải thì chỉnh bộ quái (`POOLS`/`EXTRA`) của màn đó; chỉ đổi cấp nếu bộ
+     quái không đủ kéo về dải và vẫn theo quy tắc ADR-0015.
 2. Hạ Vạn Xuân về phía một kỹ năng **phòng thủ** (lũy + hồi nhà là chính, đòn là phụ): hạ sát
    thương trước, rồi bán kính, rồi tăng lại hồi chiêu/năng lượng; giữ `hp` lũy và `baseHeal`. Dừng ở
    mức thấp nhất mà sàn Lý Bí ≥ 0,45 Thường ở 3-1/3-5/3-10 vẫn giữ (Claude chọn thứ tự). Ghi số mới
@@ -113,12 +129,16 @@ như `citadel_far`, nên khi lặp ngang mỗi ô có một điểm tụ riêng.
 - Chấp nhận điểm tụ lặp lại (Claude chọn): trên màn hình rộng nhất thấy khoảng một ô rưỡi; vẽ lại ảnh
   thành dải chân trời không đáng một lượt vẽ. Nếu nhìn trên app thật thấy vướng mắt thì ghi nợ, không
   chặn đợt này.
-- Ảnh có **dấu sao lấp lánh của Gemini** ở góc dưới phải (khoảng x 1222, y 628 trên ảnh gốc): xóa
-  trước khi nhập (vá bằng nước xung quanh), như mọi ảnh AI khác; kiểm cả hình nhân vật chương 4–5.
-- Hoạt ảnh (FR-30, `AMBIENT.river`): ảnh không vẽ mặt trời nên `sun` hiện có tự thêm mặt trời lên ảnh
-  (luật sẵn có khi không có `artSun`); gợn và lấp lánh trên mặt nước tắt khi có ảnh (luật sẵn có
-  `water && !hasArt`); mây, cò, lau giữ nguyên. Không đo pixel nào trên ảnh này, nên bất biến #8
-  không thêm mục (Claude chọn). Trong ngân sách `AMBIENT_CAP` (NFR-PERF-05), đứng yên khi giảm
+- Ảnh có **dấu sao lấp lánh của Gemini** ở góc dưới phải (khoảng x 1222, y 628 trên ảnh gốc). Xóa
+  bằng **một bước script** (Claude chọn): script nhỏ (hoặc bước của importer) xóa trắng/vá vùng dấu sao
+  theo một danh sách khai `{ file, vùng }`, chạy trên file trong `.art-staging/` trước khi chép vào
+  `assets/incoming`. **Không sửa tay** file nguồn; file trong `.art-staging/` chỉ được đổi qua script
+  đó. Kiểm cả hình nhân vật chương 4–5 và thêm vào danh sách file nào có dấu.
+- Hoạt ảnh (FR-30, `AMBIENT.river`): gợn và lấp lánh trên mặt nước tắt khi có ảnh (luật sẵn có
+  `water && !hasArt`); mây, cò, lau giữ nguyên. **Mặt trời:** `sun` hiện có tính theo ô code, đặt lên
+  ảnh sẽ lệch. Người làm đo trên `river_far` và quyết (Claude chọn để người làm quyết): hoặc thêm
+  `artSun` cho sông (tọa độ theo pixel của ảnh đã nhập) và ghi vào bất biến #8, hoặc bỏ mặt trời khi
+  có ảnh nếu bầu trời vẽ đã có ánh sáng riêng (trời ảnh hiện không vẽ mặt trời). Trong ngân sách `AMBIENT_CAP` (NFR-PERF-05), đứng yên khi giảm
   chuyển động (NFR-A11Y-05).
 - Ảnh ~1–2 MB như `citadel_far`: cùng mục nợ "nền PNG nặng", ghi thêm `river_far` vào mục đó.
 
@@ -203,7 +223,8 @@ Thêm một kiểu (Claude chọn):
 
 - Đối tượng: mọi lính phe ta còn sống, kể cả lính gọi tạm; **không** anh hùng (như `rally`,
   `haste`), không lũy (`stationary`).
-- Chưa được hịch: `add = maxHp × hpPct`; `maxHp += add`, `hp += add`; ghi `inspireAdd = add`,
+- Chưa được hịch: `add = maxHp × hpPct`, với `maxHp` là máu tối đa **hiện tại** của lính lúc đọc (đã
+  gồm cấp, vật phẩm, thẻ) (Claude chọn); `maxHp += add`, `hp += add`; ghi `inspireAdd = add`,
   `inspireMs = durationMs`. Đang được hịch: chỉ làm mới `inspireMs`, **không** cộng thêm máu tối đa.
 - Sau đó hồi `maxHp × healPct × power`, không vượt `maxHp`.
 - Hết hạn: `maxHp −= inspireAdd`, `hp = min(hp, maxHp)` (không giết ai); xóa `inspireAdd`.
@@ -220,7 +241,8 @@ Thêm một kiểu (Claude chọn):
 | `thuy_binh_tran` | Trần Hưng Đạo | giáo (`reach`) | `pierce` | thủy binh giáo, đỡ tuyến |
 
 Giá theo thước chương 1 (hp × dps ≈ 50 mỗi năng lượng, lính khiên trả thêm cho khiên), như chương 3.
-Lính ★ đắt nhất của mỗi anh hùng (45) là lính bot mới để dành (§2.3).
+Lính ★ đắt nhất của mỗi anh hùng là lính bot mới để dành (§2.3). Giá 45 của `linh_dong_coc` và `sat_that`
+(và của lính ★ đắt nhất chương 5) là **số khởi điểm**, dò ở bước cân bằng.
 
 ### 4.5 Quân địch và màn (Claude chọn)
 
@@ -300,12 +322,15 @@ tóc. Tên hiển thị "quân Minh", "quân Thanh".
 ```
 
 - Phần `pct`/`durationMs` như `haste` hiện có (mọi lính, không anh hùng, không lũy).
-- Có `summonCdPct`: trận ghi một hẹn giờ `s.tempo = { pct, ms }` (lấy pct lớn hơn, thời gian dài hơn
-  nếu đang chạy). Trong lúc `ms > 0`, hồi chiêu **triệu lính** đếm lùi `TICK_MS × (1 + pct)` mỗi tick
+- Có `summonCdPct`: trận ghi một hẹn giờ `s.rush = { speedPct, cdPct, ms }` (Claude chọn tên; không
+  gọi `tempo` để khỏi lẫn với kỹ năng cấp `tempo`). `speedPct` = `pct × power` của lần đọc, `cdPct` =
+  `summonCdPct`; đang chạy thì mỗi giá trị lấy lớn hơn, thời gian dài hơn. Trong lúc `ms > 0`, hồi chiêu
+  **triệu lính** đếm lùi `TICK_MS × (1 + cdPct)` mỗi tick
   thay vì `TICK_MS`. Độ dài hồi chiêu không đổi (vẫn lấy từ `summonCooldownMs`, bất biến #9) nên
   vòng hồi chiêu trên HUD chỉ chạy nhanh hơn, đúng tỷ lệ. Hồi chiêu kỹ năng không đổi.
-- Lính triệu ra **trong lúc** Thần tốc còn chạy nhận `haste` với pct của lần đọc và thời gian còn lại
-  (Claude chọn: "toàn quân" gồm cả quân vừa tới).
+- **Mọi** lính phe ta xuất hiện trong lúc `s.rush` còn chạy — triệu thường lẫn lính gọi bằng kỹ năng
+  (Lam Sơn tụ nghĩa, Nghĩa quân Hoan Châu) — nhận `haste` với `speedPct` và thời gian còn lại (Claude
+  chọn: "toàn quân" gồm cả quân vừa tới). `inspire` thì **không** áp cho quân tới sau (Claude chọn).
 - `power` nhân `pct` tốc độ như hiện nay, không nhân `summonCdPct`. Khởi điểm theo gốc: +60% tốc độ,
   6 s; `summonCdPct` khởi điểm 1,0 (hồi gấp đôi).
 - Thẻ: `repeatSkill` vô tác dụng với luật "lấy lớn hơn" (lần hai trùng lần một), nên thẻ Thần tốc
@@ -344,9 +369,14 @@ tóc. Tên hiển thị "quân Minh", "quân Thanh".
 | `minh_tuongtrong` | hỗ trợ (`drummer`) | `aura` công +, `defPct` | `tempo` | như `han_quansai` |
 | `thanh_ky` | kỵ | `charge` | `knockback` | như `duong_ky` |
 | `thanh_khienmay` | khiên | — | `reflect` | như `duong_khien` |
-| `thanh_phao` | cung, rất chậm, `splash` | — | `knockback` | như `luong_mayda`, tầm **xa hơn** (vượt mọi lính tầm xa của ta); "núm nặng" |
+| `thanh_phao` | cung, rất chậm, `splash` | — | `volley` | như `luong_mayda`, tầm **xa hơn** (vượt mọi lính tầm xa của ta); "núm nặng" |
 | `thanh_dedoc` | tinh nhuệ | — | `cleave` | như `duong_douy` |
 | `thanh_tongdoc` | trùm | — | `cleave` | như `duong_doho` |
+
+`thanh_phao` lấy `volley` chứ không `knockback` (Claude chọn): `knockback` chỉ chạy ở đòn đầu của
+`charge` (`chargeImpact` trong `combat.ts`), nên với lính không lao thì nó không bao giờ nổ — đúng cả với
+`da_vang` của `luong_mayda` hiện nay (ghi để người làm biết, không sửa trong đợt này). Không cơ chế mới.
+Cùng lý do, kiểm lại `knockback` của lính ★ chương 4: `thuy_binh_thuyen_nhe` có `charge` nên giữ được.
 
 Màn, theo thứ tự sử (Minh 1418–1427 trước, Thanh 1789 sau):
 
@@ -364,7 +394,7 @@ thứ tự anh hùng (Claude chọn; sàn Quang Trung vẫn đo ở 5-1/5-5/5-10
 | --- | --- | --- | --- |
 | Kỹ năng chung | `hoa_phao` | Hỏa pháo | phát pháo rơi xa phía trước: `damage` offset lớn, bán kính vừa |
 | Kỹ năng chung | `an_tet_som` | Ăn Tết sớm | quân ăn Tết trước khi ra trận: hồi máu mọi lính (`heal`), mạnh hơn Hồi máu |
-| Vật phẩm | `guom_thuan_thien` | Gươm Thuận Thiên | +công anh hùng (bước chương 5 của Kiếm đồng) |
+| Vật phẩm | `guom_thuan_thien` | Gươm Thuận Thiên | +20% công anh hùng (Claude chọn): cùng bước +0,05 của dòng vật phẩm anh hùng chương 1–3 (`giap_sat` +15% máu → `giap_la` +20% máu; `kiem_dong` +15% công → Gươm +20% công), `plusPct` 0,03 như các món đó |
 | Vật phẩm | `co_lenh` | Cờ lệnh | −hồi chiêu triệu lính (`economy`, `unitCooldown`) |
 | Thẻ | `card_than_toc` | — | thẻ kỹ năng ★: +power, cấp tối đa thêm +power (không `repeatSkill`, §5.3a) |
 | Thẻ | `card_lam_son_tu_nghia` | — | thẻ kỹ năng ★: +power, cấp tối đa `repeatSkill` (6 phục binh) |
@@ -461,6 +491,6 @@ khối đã có. Kiểm bằng ảnh chụp app thật ở 375/768/1024/1440.
 - Tên hiển thị tiếng Việt cho id, kỹ năng, vật phẩm, thẻ; mô tả thông tin kỹ năng (FR-40) cho ba hiệu
   ứng mới.
 - Hiệu ứng nhìn: cọc trồi, tint chậm, tiếng hịch, vệt Thần tốc, phục binh hiện ra.
-- Chi tiết cách `combat.ts` nhân `(1 − slowPct)` và chỗ đếm lùi `inspireMs`/`s.tempo` trong `step`, giữ
+- Chi tiết cách `combat.ts` nhân `(1 − slowPct)` và chỗ đếm lùi `inspireMs`/`s.rush` trong `step`, giữ
   thứ tự tick hiện có (bất biến #2).
 - Biểu tượng (`src/art/icons.ts`) cho 4 kỹ năng chung, 4 vật phẩm, 8 thẻ mới.
