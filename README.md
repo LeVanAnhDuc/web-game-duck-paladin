@@ -4,6 +4,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 
 ## Features
 
+- Chapter 3 (Lý Bí): ten stages on the citadel, plain, village and mountain against the Liang and Tang armies, two new heroes (Lý Bí, Mai Thúc Loan), four ★ units and two ★ skills (one heals the base, one summons temporary troops). Hero and unit level cap is now 30 (rose tier 16–29, gold at 30), and every stage drops gear at random, with the chance and the enhancement range rising by chapter.
 - Nhân vật ghép từ bộ phận có chuyển động riêng (đứng, đi, đánh); thiếu bảng bộ phận thì dùng hình toàn thân. Hai Bà Trưng, Bà Triệu cưỡi voi và kỵ binh Hán cưỡi ngựa: thú bước chéo chân, người ngồi nhún theo bước và vung kiếm hoặc đâm giáo, cờ bay (giảm chuyển động thì cờ, vòi voi, đuôi chỉ động nhẹ).
 - Hiệu ứng kỹ năng, đạn bay và tia lửa va chạm trong trận; giảm hạt 30% và không rung màn khi bật giảm chuyển động.
 - Lò rèn trong Hub: chọn món cần rèn và tối đa 5 nguyên liệu, xem tỷ lệ thành công và phí, rèn bằng búa trên đe với hiệu ứng thành công/thất bại.
