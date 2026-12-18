@@ -1,7 +1,7 @@
 # Danh mục chức năng
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
-> **Trạng thái:** 🟡 một phần — chương 1 và chương 2
+> **Trạng thái:** 🟡 một phần — chương 1 đến chương 3
 > **Cập nhật:** 2026-12-18 · FR-56…FR-60 (chương 3) sang xong; FR-15 ghi chương 3 đã có bảng
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 

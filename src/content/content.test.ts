@@ -74,6 +74,17 @@ describe("chapter 1 content: references", () => {
     item: (id: string) => id in content.items,
   };
 
+  it("lists every non-signature skill and every item in exactly one chapter's dropIds", () => {
+    const counts = new Map<string, number>();
+    for (const ch of content.chapters ?? []) for (const id of ch.dropIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const droppable = [
+      ...Object.values(content.skills).filter((s) => !s.signature).map((s) => s.id),
+      ...Object.keys(content.items),
+    ];
+    for (const id of droppable) expect(counts.get(id), id).toBe(1);
+    expect([...counts.keys()].sort()).toEqual([...droppable].sort());
+  });
+
   it("resolves every referenced id", () => {
     for (const u of players) {
       if (u.heroId) expect(has.hero(u.heroId), u.id).toBe(true);

@@ -31,6 +31,9 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Chơi thử vai trò và kỹ năng cấp: khiên mây không đánh có cần thêm không, hiệu ứng kỹ năng có rối khi đông lính | FR-44 · FR-45 | cao | cân bằng dò theo bot spam lính rẻ, chưa ai chơi bằng tay |
 | Owner duyệt Khó chương 2 vượt cấp 20 (2-7…2-10 Khó là cấp 20–23) | FR-48 · ADR-0012 | trung bình | quái không trần cấp, người chơi trần 20 |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
+| Bản đồ màn ở Hub, khung 375 px dọc: nhãn buff và tên nút chồng nhau (thấy ở cả chương 2 và 3; lỗi bố cục gọn có từ trước) | FR-15 | trung bình | chỉ lộ ra trên điện thoại dọc |
+| Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị bị chồng (bước = min(26,(pw-24)/số món); chương 3 có 20 biểu tượng, chương 5 khoảng 28): chỉ hiện biểu tượng của chương mới nhất + "+N" | FR-56…FR-60 · ADR-0016 | trung bình | phải xong trước chương 4 |
+| Trùng bộ dựng màn `chapter2/stages.ts` và `chapter3/stages.ts`: gom thành một hàm dùng chung | FR-56…FR-60 | trung bình | phải xong trước chương 4 |
 
 ## Nợ kỹ thuật — cố ý làm tạm
 
