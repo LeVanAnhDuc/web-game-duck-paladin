@@ -1,7 +1,7 @@
 # Chương 1 · Mô phỏng cân bằng
 
 > **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–3 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-18 · lần 6: trần cấp 30, chia lại cấp quái chương 2, cân chương 3 (chapter-3, ADR-0015)
+> **Cập nhật:** 2026-12-18 · lần 7: sàn anh hùng chơi với bot để dành cho lính ★ (chapters-4-5 §2.3)
 > **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
@@ -75,6 +75,57 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 7 · sàn anh hùng để dành cho lính ★ (chapters-4-5 §2.3)
+
+**Luật bot mới** (`src/sim/bot.ts`, `BotOptions.saveForStar`): khi bật, bot để dành năng lượng cho lính ★
+đắt nhất của anh hùng đang chơi (hòa giá: lính đứng trước trong `uniqueUnitIds`) lúc lính đó hết hồi
+chiêu và không có quái trong `BOT.dangerRange` = 400 px tính từ nhà ta; ngoài lúc đó gọi lính đắt
+nhất đủ tiền như cũ. **Chỉ sàn anh hùng bật** (`describeHeroFloor`); bảng màn (`describeStageBalance`,
+`pnpm sim`) chơi Gióng với bot cũ.
+
+**Vì sao chỉ sàn:** bật cho mọi trận thì chương 1 sập. Lính ★ đắt nhất của Gióng là ngựa sắt (50) mà
+profile kỳ vọng để **cấp 1 suốt chương** (giá cấp của nó không bao giờ rẻ nhất), nên bot ôm năng lượng
+chờ một con ngựa cấp 1 thay vì gọi đội tre/dân binh đã lên cấp. Chương 1, 200 seed, bot để dành cho
+mọi trận (không giữ, ngưỡng dừng của owner):
+
+| Màn | Dễ trước → sau | Thường trước → sau | Khó trước → sau |
+| --- | --- | --- | --- |
+| c1s1 | 88 → 79 | 68 → 44 | 39 → 8 |
+| c1s2 | 93 → 94 | 68 → 56 | 29 → 15 |
+| c1s3 | 95 → 76 | 73 → 40 | 34 → 5 |
+| c1s4 | 94 → 86 | 65 → 53 | 33 → 10 |
+| c1s5 | 93 → 64 | 67 → 23 | 32 → 4 |
+| c1s6 | 90 → 43 | 66 → 11 | 33 → 1 |
+| c1s7 | 90 → 41 | 71 → 10 | 34 → 2 |
+| c1s8 | 93 → 42 | 71 → 14 | 35 → 0 |
+| c1s9 | 93 → 74 | 71 → 34 | 43 → 8 |
+| c1s10 | 90 → 37 | 73 → 17 | 47 → 3 |
+
+`dangerRange` không phải nút: Thường c1s1/c1s6/c1s10 (100 seed) là 42/9/13% ở 400, 42/10/13% ở 800,
+43/13/13% ở 1200; chỉ khi bot không bao giờ để dành (99999) mới về 65/68/69%.
+
+**Bảng màn chương 1–3:** `pnpm sim 200 --chapter 1|2|3` trước và sau đổi bot ra **đúng từng ô** bảng
+lần 6 (bảng màn không bật để dành). Không ô nào trôi, không chỉnh bộ quái.
+
+**Sàn anh hùng** (Thường, 40 seed, Vạn Xuân 400 / 120 / 40 / 9 s):
+
+| Sàn | Bot cũ | Để dành cho lính ★ |
+| --- | --- | --- |
+| Hai Bà Trưng 2-1 · 2-5 · 2-10 | 90% · 87,5% · 75% | 100% · 100% · 97,5% |
+| Lý Bí 3-1 · 3-5 · 3-10 | 97,5% · 95% · 67,5% | 100% · 97,5% · **45%** |
+
+**Vạn Xuân không hạ được.** Lính ★ đắt nhất của Lý Bí hòa giá 45: quân Vạn Xuân (khiên, công 0) và nỏ
+thành; luật hòa giá chọn quân Vạn Xuân (đứng trước). Bot để dành cho một lính chặn không đánh nên 3-10
+tụt về đúng sàn. Thử theo thứ tự thiết kế ở 3-10 (Thường, 40 seed, để dành): sát thương 375 → 12,5%,
+350 → 7,5%, 250 → 10%, 150 → 0%, 40 → 0%; giữ 400 mà bán kính 110 hay 100 → 35%. `dangerRange` 200 /
+800 / 1200 ở 400: 45 / 45 / 47,5%. Mức yếu nhất còn giữ sàn là **mức hiện tại** (400, 120, 40, 9 s), nên
+giữ nguyên.
+
+Để so (không áp dụng, chỉ thử): nếu bot để dành cho **nỏ thành** (đặt tạm giá 46), Lý Bí thắng 100% ở
+3-1/3-5/3-10 ngay cả với Vạn Xuân giữ chỗ cũ (40, bán kính 60, 45, 13 s) và với 250 / 120 / 40 / 9 s.
+Hai lính ★ của Lý Bí lệch nhau rất xa dưới bot này: quân Vạn Xuân gần như vô dụng, nỏ thành thắng chắc.
+Đó là việc cân lính ★ chương 3, chưa làm (backlog §Nợ).
 
 ### Lần 6 · trần cấp 30, chương 2 chia lại, chương 3 (chapter-3, ADR-0015)
 
@@ -355,7 +406,8 @@ một đạo quân gốc). Từ lần 5 cấp quái thay `CHAPTER_SCALING` (xem 
 
 `pnpm sim 200 --chapter 3` (lần 6), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng** (thiết kế
 chương 3 §4.7); Lý Bí nhận ở 3-1 với `giftLevel` 24. Gate: `src/sim/balance/chapter3-stage-*.test.ts`
-và sàn Lý Bí `chapter3-lybi-c3s{1,5,10}` (Thường ≥ 45%, 40 seed): 97,5% / 95% / 67,5%.
+và sàn Lý Bí `chapter3-lybi-c3s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★ từ lần 7):
+100% / 97,5% / 45% (lần 6, bot cũ: 97,5% / 95% / 67,5%).
 
 | Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -377,5 +429,6 @@ và sàn Lý Bí `chapter3-lybi-c3s{1,5,10}` (Thường ≥ 45%, 40 seed): 97,5%
 - **Máy bắn đá là nút nặng nhất chương**, nặng hơn cấp: Gióng ở 3-10 bớt máy bắn đá thì 79–92,5%
   Thường dù cấp 22–29.
 - Mai Thúc Loan không có sàn và không được đo.
-- Bot không bao giờ gọi lính ★ 45 năng lượng (quân Vạn Xuân, nỏ thành): luôn có lính rẻ hơn đủ tiền
-  trước. Chỉ số lính ★ chương 3 chưa được cân bằng đo.
+- Từ lần 7 sàn Lý Bí để dành cho lính ★, nhưng luật hòa giá chỉ gọi quân Vạn Xuân (khiên, công 0);
+  nỏ thành chưa bao giờ được bot gọi, và khi được gọi thì Lý Bí thắng chắc (lần 7). Chỉ số lính ★
+  chương 3 chưa cân.

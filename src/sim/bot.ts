@@ -11,7 +11,19 @@ export const BOT = {
   retreatHpPct: 0.3,
   /** the hero stops once it is this close to the unit it follows */
   followSlack: 10,
+  /** a living monster this close to the player base (px) makes the bot stop saving for a ★ unit */
+  dangerRange: 400,
 };
+
+/** How a run's bot plays. */
+export interface BotOptions {
+  /**
+   * Save energy for the playing hero's dearest ★ unit (see summonCommand). Off for the stage
+   * tables, which play Gióng: his ★ horse stays level 1 in the expected profile, so saving for
+   * it only weakens the army. On for the hero floors, whose ★ units are what the hero is for.
+   */
+  saveForStar?: boolean;
+}
 
 type CastSlot = Extract<Command, { type: "cast" }>["slot"];
 
@@ -33,7 +45,38 @@ function targetsFor(s: BattleState, def: SkillDef): number {
   return monstersNear(s, x, BOT.defaultSkillRadius);
 }
 
-function summonCommand(s: BattleState): Command | null {
+/**
+ * The playing hero's dearest ★ unit in the roster (tie: earlier in the hero's uniqueUnitIds),
+ * as a roster index, or -1 when the roster has none.
+ */
+function starIndex(s: BattleState): number {
+  const hero = s.cfg.hero.def;
+  const order = (id: string): number => {
+    const i = hero.uniqueUnitIds.indexOf(id);
+    return i < 0 ? Infinity : i;
+  };
+  let best = -1;
+  s.cfg.roster.forEach((r, i) => {
+    if (r.def.heroId !== hero.id) return;
+    const cur = s.cfg.roster[best]?.def;
+    if (!cur || r.def.cost > cur.cost || (r.def.cost === cur.cost && order(r.def.id) < order(cur.id))) {
+      best = i;
+    }
+  });
+  return best;
+}
+
+function foeNearBase(s: BattleState): boolean {
+  const gate = s.bases.player.x;
+  return s.units.some((u) => u.side === "enemy" && u.hp > 0 && Math.abs(u.x - gate) <= BOT.dangerRange);
+}
+
+function summonCommand(s: BattleState, saveForStar: boolean): Command | null {
+  const star = saveForStar ? starIndex(s) : -1;
+  if (star >= 0 && (s.cooldowns.units[star] ?? 0) <= 0 && !foeNearBase(s)) {
+    const cost = s.cfg.roster[star]?.def.cost ?? Infinity;
+    return cost <= s.energy.unit.value ? { type: "summon", rosterIndex: star } : null;
+  }
   let best = -1;
   let bestCost = -1;
   s.cfg.roster.forEach((r, i) => {
@@ -78,12 +121,14 @@ function moveCommand(s: BattleState): Command {
 
 /**
  * A simple player, using only the commands and on-screen information a person has:
- * summon the dearest unit it can afford, cast a skill when at least 3 monsters are in
+ * with `saveForStar`, save energy for the hero's dearest ★ unit while it is off cooldown and
+ * no monster is within BOT.dangerRange of the player base; otherwise summon the dearest unit
+ * it can afford; cast a skill when at least 3 monsters are in
  * its area, walk the hero with the front unit and pull it back below 30% hp.
  */
-export function botCommands(s: BattleState): Command[] {
+export function botCommands(s: BattleState, opts: BotOptions = {}): Command[] {
   const out: Command[] = [];
-  const summon = summonCommand(s);
+  const summon = summonCommand(s, opts.saveForStar ?? false);
   if (summon) out.push(summon);
   const cast = castCommand(s);
   if (cast) out.push(cast);
