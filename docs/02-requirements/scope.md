@@ -1,8 +1,8 @@
 # Danh mục chức năng
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
-> **Trạng thái:** 🟡 một phần — chương 1 đến chương 3
-> **Cập nhật:** 2026-12-18 · FR-56…FR-60 (chương 3) sang xong; FR-15 ghi chương 3 đã có bảng
+> **Trạng thái:** 🟡 một phần — chương 1 đến chương 3 xong, chương 4–5 đã thiết kế
+> **Cập nhật:** 2026-12-18 · thêm FR-61…FR-65 (chương 4–5, `docs/specs/chapters-4-5/design.md`)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -70,3 +70,8 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-58 | Địa hình Thành lũy: nền tường đất, rào gỗ, tháp canh; mây và cờ có hoạt ảnh | US-02 | xong |
 | FR-59 | Hai hiệu ứng kỹ năng mới: hồi máu nhà; gọi lính tạm có thời hạn (không tính nhiệm vụ triệu lính, không cho địch điểm giết) | US-02 | xong |
 | FR-60 | Đồ rơi theo tỷ lệ ở mọi màn (Dễ 10 · Thường 20 · Khó 30%, trùm luôn rơi), cấp cường hóa và trọng số món mới tăng theo chương; màn chuẩn bị hiện dòng đồ rơi ở mọi màn (ADR-0016) | US-02 | xong |
+| FR-61 | Nội dung chương 4: 10 màn (sông, đồng bằng, làng, núi), quân Nam Hán + quân Nguyên 6 loại + vạn hộ + trùm nguyên soái; Ngô Quyền (tặng) và Trần Hưng Đạo (mua), 4 lính ★, 2 kỹ năng ★ (Cọc Bạch Đằng, Hịch tướng sĩ), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | chưa |
+| FR-62 | Nội dung chương 5: 10 màn (đồng bằng, núi, làng, thành lũy), quân Minh + quân Thanh 6 loại + đề đốc + trùm tổng đốc; Quang Trung (tặng) và Lê Lợi (mua), 4 lính ★, 2 kỹ năng ★ (Thần tốc, Lam Sơn tụ nghĩa), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | chưa |
+| FR-63 | Bốn hiệu ứng kỹ năng mới: làm chậm quái trúng đòn; thêm máu tối đa tạm và hồi theo phần trăm cho lính; hồi chiêu triệu lính chạy nhanh trong một lúc; gọi lính tạm phía trước anh hùng | US-02 | chưa |
+| FR-64 | Nền xa Sông bằng ảnh AI (nhìn dọc dòng sông), mây và cò có hoạt ảnh | US-02 | chưa |
+| FR-65 | Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị gọn khi bảng rơi dài: biểu tượng món của chương đang chọn, phần còn lại gộp thành "+N" | US-02 | chưa |
