@@ -31,7 +31,6 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Chơi thử vai trò và kỹ năng cấp: khiên mây không đánh có cần thêm không, hiệu ứng kỹ năng có rối khi đông lính | FR-44 · FR-45 | cao | cân bằng dò theo bot spam lính rẻ, chưa ai chơi bằng tay |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
 | Bản đồ màn ở Hub, khung 375 px dọc: nhãn buff và tên nút chồng nhau (thấy ở cả chương 2 và 3; lỗi bố cục gọn có từ trước) | FR-15 | trung bình | chỉ lộ ra trên điện thoại dọc |
-| Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị bị chồng (bước = min(26,(pw-24)/số món); chương 3 có 20 biểu tượng, chương 5 khoảng 28): chỉ hiện biểu tượng của chương mới nhất + "+N" | FR-56…FR-60 · ADR-0016 | trung bình | phải xong trước chương 4 |
 
 ## Nợ kỹ thuật — cố ý làm tạm
 
