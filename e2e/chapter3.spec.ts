@@ -18,7 +18,7 @@ const chapter2Cleared = {
 };
 
 test.describe("chapter 3", () => {
-  test("a save that cleared chapter 2 opens chapter 3, is offered Ly Bi and starts 3-1 on the citadel", async ({ page }) => {
+  test("a save that cleared chapter 2 opens chapter 3, gets Ly Bi and starts 3-1 on the citadel", async ({ page }) => {
     await page.addInitScript(
       ([key, value]) => {
         if (!sessionStorage.getItem("seeded")) {
@@ -48,9 +48,7 @@ test.describe("chapter 3", () => {
     // Ly Bi joined (save repair on load) at the level of the strongest hero, and the battle starts on 3-1
     await press(page, "Trang bị");
     await waitText(page, "Lý Bí");
-    // KNOWN BUG (reported with Task 9): with three heroes the third card overlaps the loadout
-    // column, so a click on Ly Bi's card lands on the loadout instead. Until that layout is
-    // fixed this checks that Ly Bi is offered and starts with the default hero.
+    await press(page, "Lý Bí");
     await press(page, "Vào trận");
     await expect.poll(() => page.evaluate(() => window.__duck?.state !== undefined)).toBe(true);
     const battle = await page.evaluate(() => ({
@@ -58,6 +56,6 @@ test.describe("chapter 3", () => {
       hero: window.__duck?.state.cfg.hero.def.id,
       terrain: window.__duck?.state.cfg.stage.terrain,
     }));
-    expect(battle).toEqual({ stage: "c3s1", hero: "giong", terrain: "citadel" });
+    expect(battle).toEqual({ stage: "c3s1", hero: "lybi", terrain: "citadel" });
   });
 });

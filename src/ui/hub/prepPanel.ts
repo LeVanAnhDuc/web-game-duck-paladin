@@ -11,7 +11,7 @@ import { drawButton } from "../launcher";
 import { describeGear } from "../gearInfo";
 import { describeTerrainBuff, terrainBuff } from "../terrainBuff";
 import { gearTier, unitTier } from "../tiers";
-import { DIFFICULTIES, equipInPrep, prepModel, stageByOrder, type OwnedGear, type PrepSlot } from "./hubModel";
+import { DIFFICULTIES, equipInPrep, heroGrid, prepModel, stageByOrder, type OwnedGear, type PrepSlot } from "./hubModel";
 import type { HubContext } from "./panel";
 import { drawEnemyStep } from "./enemyPanel";
 import { DIFFICULTY_COLOR } from "./stageMap";
@@ -42,6 +42,8 @@ export interface PrepState {
 export const PREP_VIEWS = ["enemies", "loadout"] as const;
 export type PrepView = (typeof PREP_VIEWS)[number];
 
+/** Right edge of the hero column, from the panel left; the loadout column starts 16 px after it. */
+const HERO_COL_END = 300;
 const CELL = 88;
 const CELL_GAP = 12;
 /** Owned-gear grid per layout: on a phone fewer, wider cells keep names at the 12 px floor. */
@@ -149,25 +151,31 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
 
   // -- heroes
   const colA = area.x + 28;
+  const HERO_COL_W = HERO_COL_END - 28;
   label(colA, y0, t("ui.prep.hero"));
+  // cards wrap into rows (and shorten) so a third or later hero stays clear of the loadout column
+  const heroTop = y0 + 22;
+  const heroBottom = area.y + area.h - 24 - Math.max(76, mt) / 2 - Math.max(60, mt) / 2 - 44;
+  const grid = heroGrid(model.heroIds.length, HERO_COL_W, heroBottom - heroTop, { w: 128, h: compact ? 184 : 168, gap: 14 });
   model.heroIds.forEach((id, i) => {
-    const w = 128;
-    const h = compact ? 184 : 168;
-    const x = colA + i * (w + 14);
-    const y = y0 + 22;
+    const { w, h } = grid;
+    const at = grid.at(i);
+    const x = colA + at.x;
+    const y = heroTop + at.y;
     const selected = id === model.heroId;
     const g = s.add.graphics();
     tierPlate(g, x, y, w, h, unitTier(profile.heroes[id]?.level ?? 1), "unit", selected ? color.son : null);
     layer.add(g);
     // stacked from the top: portrait, name (up to two lines), level under the name
-    const picSize = compact ? 76 : 96;
+    const short = h < (compact ? 184 : 168);
+    const picSize = short ? Math.max(40, h - 74) : compact ? 76 : 96;
     const img = iconImage(s, { kind: "unit", id }, x + w / 2, y + 8 + picSize / 2, picSize);
     if (img) layer.add(img);
     const heroName = s.add.text(x + w / 2, y + 12 + picSize, t(id), { ...textStyleFor(s, "display", 20, css.ink), align: "center" }).setOrigin(0.5, 0);
-    layer.add(clampText(heroName, w - captionRoom(s), 2));
+    layer.add(clampText(heroName, w - captionRoom(s), short ? 1 : 2));
     layer.add(
       s.add
-        .text(x + w / 2, Math.max(heroName.y + heroName.height, y + 140), tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyleFor(s, "body", 14, css.goLo, "700"))
+        .text(x + w / 2, Math.max(heroName.y + heroName.height, short ? y + h - 26 : y + 140), tf("ui.prep.heroLevel", { n: profile.heroes[id]?.level ?? 1 }), textStyleFor(s, "body", 14, css.goLo, "700"))
         .setOrigin(0.5, 0),
     );
     if (!selected) {
@@ -180,7 +188,7 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
   });
 
   // -- loadout: ★ skill (fixed) + 3 skill slots, then 2 item slots
-  const colB = area.x + 316;
+  const colB = area.x + HERO_COL_END + 16;
   const slotCell = (slot: PrepSlot, kind: "skill" | "item", x: number, y: number): void => {
     const selected = !readonly && state.slot.kind === kind && state.slot.index === slot.index;
     const g = s.add.graphics();
