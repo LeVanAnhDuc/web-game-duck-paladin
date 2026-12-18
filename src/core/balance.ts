@@ -15,7 +15,7 @@ export const LEVEL = { min: 1, max: 30, statPctPerLevel: 0.06, priceGrowth: 1.15
 
 /**
  * Enemy stats by enemy level (ADR-0012, replaces STAGE_SCALING + CHAPTER_SCALING): hp and
- * atk follow the players' own curve, LEVEL.statPctPerLevel per level, with no cap at 20;
+ * atk follow the players' own curve, LEVEL.statPctPerLevel per level, with no cap at LEVEL.max;
  * speed and size grow per level up to their caps.
  */
 export const ENEMY_LEVEL = {

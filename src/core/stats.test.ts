@@ -36,7 +36,7 @@ describe("enemyLevelMultiplier (ADR-0012)", () => {
     expect(enemyLevelMultiplier(1)).toEqual({ hpAtk: 1, speed: 1, size: 1 });
     expect(enemyLevelMultiplier(6).hpAtk).toBeCloseTo(levelMultiplier(6));
     expect(enemyLevelMultiplier(20).hpAtk).toBeCloseTo(levelMultiplier(20));
-    // past the players' cap of 20 a monster keeps growing
+    // past the players' cap (LEVEL.max) a monster keeps growing
     expect(enemyLevelMultiplier(22).hpAtk).toBeCloseTo(1 + 21 * LEVEL.statPctPerLevel);
     const s = enemyLevelMultiplier(20);
     expect(s.speed).toBeCloseTo(1 + ENEMY_LEVEL.speedCap);

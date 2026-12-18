@@ -1,24 +1,18 @@
 import { MAX_ELAPSED_MS, TICK_MS } from "../balance";
 import { tickPool, trySpend } from "../energy";
-import { resolveStats } from "../stats";
 import { countdown, updateField } from "./combat";
 import { tickAi } from "./enemyAi";
 import { advanceMissions, countKills, recordRoundEnd } from "./missions";
 import { moveHero, tickHero } from "./hero";
 import { castSkill } from "./skills";
-import { addCombatant, summonCooldownMs, unitMatch, type BattleEvent, type BattleState, type Command } from "./state";
+import { addCombatant, resolvePlayerUnitStats, summonCooldownMs, type BattleEvent, type BattleState, type Command } from "./state";
 
 function summon(s: BattleState, rosterIndex: number): void {
   const entry = s.cfg.roster[rosterIndex];
   if (!entry || (s.cooldowns.units[rosterIndex] ?? 0) > 0) return;
   if (!trySpend(s.energy.unit, entry.def.cost)) return;
-  const { hero, stage, mods } = s.cfg;
-  const stats = resolveStats(entry.def.stats, {
-    level: entry.level,
-    buffed: entry.def.heroId === hero.def.id && hero.def.affinity === stage.terrain,
-    mods,
-    match: unitMatch(entry.def),
-  });
+  const { mods } = s.cfg;
+  const stats = resolvePlayerUnitStats(s.cfg, entry.def, entry.level);
   addCombatant(s, "player", entry.def, stats, s.bases.player.x, entry.level);
   const cooldown = summonCooldownMs(entry.def, mods);
   s.cooldowns.units[rosterIndex] = cooldown;

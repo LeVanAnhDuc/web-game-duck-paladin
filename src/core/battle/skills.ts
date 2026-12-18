@@ -1,9 +1,8 @@
 import { trySpend, addEnergy } from "../energy";
 import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
-import { resolveStats } from "../stats";
 import { dealDamage } from "./combat";
 import { advanceMissions } from "./missions";
-import { addCombatant, skillCooldownMs, unitMatch, type BattleState } from "./state";
+import { addCombatant, resolvePlayerUnitStats, skillCooldownMs, type BattleState } from "./state";
 
 export type SkillSlot = 0 | 1 | 2 | "sig";
 
@@ -99,14 +98,9 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
     case "summon": {
       const def = s.cfg.content.units[e.unitId];
       if (!def) return;
-      const { hero, stage, mods, roster } = s.cfg;
+      const { hero, roster } = s.cfg;
       const level = roster.find((r) => r.def.id === e.unitId)?.level ?? hero.level;
-      const stats = resolveStats(def.stats, {
-        level,
-        buffed: def.heroId === hero.def.id && hero.def.affinity === stage.terrain,
-        mods,
-        match: unitMatch(def),
-      });
+      const stats = resolvePlayerUnitStats(s.cfg, def, level);
       for (let i = 0; i < e.count; i++) {
         const x = Math.min(s.bases.enemy.x, Math.max(s.bases.player.x, heroX + i * e.spacing));
         const u = addCombatant(s, "player", def, stats, x, level);

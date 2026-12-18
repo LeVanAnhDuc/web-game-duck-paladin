@@ -5,7 +5,7 @@ import { rollMissions } from "./missions";
 import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
 import { resolveLevelSkill, roleOf, type ResolvedSkill } from "../levelSkills";
-import { enemyLevelFor, enemyLevelMultiplier, sumPct } from "../stats";
+import { enemyLevelFor, enemyLevelMultiplier, resolveStats, sumPct } from "../stats";
 import type {
   CombatStats,
   ContentIndex,
@@ -219,6 +219,20 @@ export interface BattleState {
 }
 
 /** Modifier target matcher for a unit: 'units', its class, or its id. */
+/**
+ * A player unit's combat stats at `level`: base stats through the level curve, the terrain
+ * buff (its own hero on the hero's affinity terrain) and the battle's modifiers.
+ */
+export function resolvePlayerUnitStats(cfg: BattleConfig, def: UnitDef, level: number): CombatStats {
+  const { hero, stage, mods } = cfg;
+  return resolveStats(def.stats, {
+    level,
+    buffed: def.heroId === hero.def.id && hero.def.affinity === stage.terrain,
+    mods,
+    match: unitMatch(def),
+  });
+}
+
 export function unitMatch(def: { id: string; unitClass: UnitClass }): (t: ModTarget) => boolean {
   return (t) => {
     if (t === "units") return true;
