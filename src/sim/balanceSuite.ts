@@ -98,7 +98,9 @@ export function describeHeroFloor(stageId: string, heroId: string, minNormal: nu
       let won = 0;
       for (let seed = 1; seed <= FLOOR_SEEDS; seed++) {
         const p = expectedProfileAt(content, order, undefined, seed, byChapter);
-        if (simulateStage(buildBattleConfig(p, content, stage, "normal", heroId, seed)) === "won") won++;
+        // the floor hero plays its ★ units: the bot saves for them (BotOptions.saveForStar)
+        const cfg = buildBattleConfig(p, content, stage, "normal", heroId, seed);
+        if (simulateStage(cfg, undefined, { saveForStar: true }) === "won") won++;
       }
       expect(won / FLOOR_SEEDS, `${heroId} ${stage.id} normal win rate`).toBeGreaterThanOrEqual(minNormal);
     });

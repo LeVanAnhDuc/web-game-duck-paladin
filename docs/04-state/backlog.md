@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-18 · chương 3 xây xong, chờ owner xem; trả nợ .gitattributes; thêm nợ nền citadel_far.png
+> **Cập nhật:** 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -18,7 +18,7 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Chương 3 · Lý Bí (`docs/specs/chapter-3/`)** trên nhánh `feat/chapter-3`, worktree `.worktrees/chapter-3`: đã xây xong 9 task (trần cấp 30, đồ rơi mọi màn, hồi máu nhà và gọi lính tạm, địa hình Thành lũy, nội dung và hình chương 3, quy tắc cấp quái, cân lại chương 1–3, e2e). Đang chờ owner xem trên trình duyệt, review, và quyết định về số Vạn Xuân đã tăng sức (`docs/specs/chapter-3/design.md` §4.2 ghi chú, nợ "Bot không gọi lính ★" bên dưới). Chưa gộp vào `main`. Nội dung gốc ở `docs/specs/chapters-2-5/design.md` §Chương 3.
+**Chương 3 · Lý Bí (`docs/specs/chapter-3/`)** trên nhánh `feat/chapter-3`, worktree `.worktrees/chapter-3`: đã xây xong 9 task (trần cấp 30, đồ rơi mọi màn, hồi máu nhà và gọi lính tạm, địa hình Thành lũy, nội dung và hình chương 3, quy tắc cấp quái, cân lại chương 1–3, e2e). Đang chờ owner xem trên trình duyệt, review, và quyết định về số Vạn Xuân đã tăng sức (`docs/specs/chapter-3/design.md` §4.2 ghi chú, nợ "Lính ★ Lý Bí lệch nhau" bên dưới). Chưa gộp vào `main`. Nội dung gốc ở `docs/specs/chapters-2-5/design.md` §Chương 3.
 
 **Đã gộp vào `main`** (PR #1…#12, không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
 
@@ -55,6 +55,6 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | `underlay` / `PlateArt` (`src/ui/uiArt.ts`, `plateArt.ts`) | Ảnh khung/ô của một Graphics được đặt chỗ và theo ẩn/alpha bằng một lượt đồng bộ mỗi khung, nên chỉ vào chỗ từ khung kế tiếp; đổi depth riêng Graphics ngoài container thì ảnh không theo | Giữ nguyên chữ ký mọi hàm vẽ tấm, nên panel cũ và panel của nhánh song song tự có ảnh (ADR-0014) | Khi một panel cần tween/đổi depth riêng một tấm: chuyển sang lớp widget đối tượng |
 | Nhãn nút dài (`fitLabel`) | Nhãn quá dài làm hoa văn hai đầu thu nhỏ, có khi gần phẳng ("Anh hùng" trên điện thoại), hoặc tấm nút rộng quá hộp vài px | Không đổi bố cục hay vùng chạm đã duyệt; chữ không bao giờ dưới sàn | Khi owner muốn giữ hoa văn: rộng nút phân đoạn ra |
 | Hoa văn góc khung bảng (`PANEL_SCALE` 0,32) | Hoa văn có thể nằm dưới chữ sát góc trên-trái (nhãn "Kho đồ" ở Lò rèn) | Đổi lề mọi panel là đụng bố cục đã duyệt; hoa văn nhỏ, chữ vẫn đọc được | Khi owner thấy vướng: tăng lề trong panel hoặc giảm `PANEL_SCALE` |
-| Bot không gọi lính ★ 45 năng lượng (`src/sim/bot.ts`) | Lính ★ chương 3 và Mai Thúc Loan chưa được đo; Vạn Xuân (400 / bán kính 120 / 9 s) chỉnh theo bot chỉ spam dân binh, nên Lý Bí mạnh hơn Gióng nhiều ở 3-1/3-5 | Sàn Lý Bí ≥ 0,45 phải giữ ngay; dạy bot gọi lính ★ là đổi sim, dịch cả ba chương | Khi owner chơi thử Lý Bí, hoặc trước chương 4: dạy bot gọi lính ★, rồi hạ Vạn Xuân và cân lại (`balance-sim.md` lần 6) |
+| Lính ★ Lý Bí lệch nhau (`quan_van_xuan`, `no_thanh`, `src/content/chapter3/units.ts`) và Vạn Xuân 400 | Sàn Lý Bí để dành cho quân Vạn Xuân (công 0, thắng hòa giá 45), 3-10 còn đúng 45%; để dành cho nỏ thành thì 100% kể cả Vạn Xuân giữ chỗ cũ. Vạn Xuân (400 / bán kính 120 / 9 s) chưa hạ được | Cân lính ★ là việc cân chương 3, ngoài việc trả nợ bot (chapters-4-5 §2.3) | Khi owner chơi thử Lý Bí: cân hai lính ★ (giá, công quân Vạn Xuân), rồi hạ Vạn Xuân (`balance-sim.md` lần 7) |
 | Nền `citadel_far.png` (~1,9 MB) | Nền các địa hình khác là SVG nhẹ, riêng nền Thành lũy là PNG 1536 × 768 từ AI | Không có bản vector; tải chậm hơn chút ở màn Thành lũy | Khi đo thấy chậm trên điện thoại: nén (palette/WebP) hoặc vẽ lại bằng SVG |
 | Hub tải thêm ~640 KB (`ui.png` 305 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |
