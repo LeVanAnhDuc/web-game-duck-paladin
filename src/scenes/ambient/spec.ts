@@ -13,11 +13,13 @@ export interface AmbientSpec {
   /** Kitchen smoke columns rising over the far roofs (code tile / painted tile). */
   smoke: { code: ReadonlyArray<readonly [number, number]>; art: ReadonlyArray<readonly [number, number]> } | null;
   /**
-   * Waving pennants on the painted far art: where each pennant's tip sits (texture px of the
-   * 1536 x 768 raster). The painted flag stays; a small red streamer flutters off its tip.
+   * Waving pennants on the painted far art, one entry per painted pennant (texture px of the
+   * 1536 x 768 raster): [hinge x, hinge y, length, droop angle in rad, cloth height]. The hinge is
+   * where the painted cloth meets its pole; a red streamer of that length and height is laid over
+   * the painted cloth and flutters there, so the painted flag itself seems to wave (no second flag).
    * Painted art only, the code tile has none.
    */
-  flags: { art: ReadonlyArray<readonly [number, number]> } | null;
+  flags: { art: ReadonlyArray<readonly [number, number, number, number, number]> } | null;
   /** Lanterns on a pole just behind the player gate. */
   lanterns: boolean;
   /** Mist bands drifting across the valley, at these screen heights. */
@@ -114,12 +116,13 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     sway: null,
     leaves: 0,
     smoke: null,
-    // pennant tips of the three tower tops on citadel_far (the imported file is 1536 x 768, measured on its red fill)
+    // painted pennants on the three tower tops of citadel_far (1536 x 768, hand-measured on the red
+    // fill and its ink edge): pole-top hinge, cloth length to the swallow-tail tip, droop, cloth height
     flags: {
       art: [
-        [190, 248],
-        [821, 223],
-        [1506, 241],
+        [114, 233, 84, 0.17, 18],
+        [739, 206, 88, 0.19, 22],
+        [1439, 225, 77, 0.22, 20],
       ],
     },
     lanterns: false,

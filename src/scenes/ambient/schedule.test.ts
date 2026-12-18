@@ -199,13 +199,17 @@ describe("battle scenery budget", () => {
     for (const t of ["village", "plain", "bamboo", "mountain", "river", "citadel"] as const) expect(AMBIENT[t]).toBeDefined();
   });
 
-  it("only the citadel has tower flags: three tips inside the 1536 x 768 raster, counted in the budget", () => {
+  it("only the citadel has tower flags: three painted pennants (hinge, length, droop, height) inside the 1536 x 768 raster, counted in the budget", () => {
     for (const t of ["village", "plain", "bamboo", "mountain", "river"] as const) expect(AMBIENT[t].flags).toBeNull();
     const flags = AMBIENT.citadel.flags;
     expect(flags?.art).toHaveLength(3);
-    for (const [x, y] of flags?.art ?? []) {
+    for (const [x, y, len, droop, h] of flags?.art ?? []) {
       expect(x).toBeGreaterThan(0);
-      expect(x).toBeLessThan(1536);
+      expect(x + len).toBeLessThan(1536);
+      expect(len).toBeGreaterThan(40);
+      expect(droop).toBeGreaterThan(0);
+      expect(droop).toBeLessThan(0.5);
+      expect(h).toBeGreaterThan(8);
       expect(y).toBeGreaterThan(0);
       expect(y).toBeLessThan(768 / 2);
     }

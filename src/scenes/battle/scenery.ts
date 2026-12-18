@@ -74,10 +74,17 @@ export function buildBattleScenery(
   }
 
   if (spec.flags && far?.hasArt) {
-    const tips: Array<{ x: number; y: number; flip: boolean }> = [];
-    for (const [x, y] of spec.flags.art) {
+    const tips: Array<{ x: number; y: number; len: number; droop: number; h: number; flip: boolean }> = [];
+    for (const [x, y, len, droop, h] of spec.flags.art) {
       for (const tile of far.tiles) {
-        tips.push({ x: tile.x + (tile.flip ? far.tileW - x * far.scale : x * far.scale), y: y * far.scale, flip: tile.flip });
+        tips.push({
+          x: tile.x + (tile.flip ? far.tileW - x * far.scale : x * far.scale),
+          y: y * far.scale,
+          len: len * far.scale,
+          droop,
+          h: h * far.scale,
+          flip: tile.flip,
+        });
       }
     }
     amb.flags(tips, factor, DEPTH.flag);
