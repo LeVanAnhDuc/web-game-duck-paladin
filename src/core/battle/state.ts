@@ -218,7 +218,6 @@ export interface BattleState {
   enemySkillLevel: number;
 }
 
-/** Modifier target matcher for a unit: 'units', its class, or its id. */
 /**
  * A player unit's combat stats at `level`: base stats through the level curve, the terrain
  * buff (its own hero on the hero's affinity terrain) and the battle's modifiers.
@@ -233,6 +232,7 @@ export function resolvePlayerUnitStats(cfg: BattleConfig, def: UnitDef, level: n
   });
 }
 
+/** Modifier target matcher for a unit: 'units', its class, or its id. */
 export function unitMatch(def: { id: string; unitClass: UnitClass }): (t: ModTarget) => boolean {
   return (t) => {
     if (t === "units") return true;
