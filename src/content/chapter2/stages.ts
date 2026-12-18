@@ -1,4 +1,5 @@
 import type { StageDef, TerrainId } from "../../core/types";
+import { buildChapterStages } from "../stageBuilder";
 
 /**
  * Village, plain, mountain and river (chapters-2-5 design §2). Hai Ba Trung (plain) and
@@ -56,35 +57,15 @@ const LEVELS = [8, 12, 13, 14, 14, 14, 14, 15, 15, 16];
 const NO = "han_no";
 const EXTRA: string[][] = [[NO, NO], [NO, NO], [], [NO, NO], [NO, NO, NO, NO], [NO, NO], [NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO]];
 
-/** A stage's pool: POOLS three times, then EXTRA. */
-const poolAt = (i: number): string[] => {
-  const base = POOLS[i] as string[];
-  return [...base, ...base, ...base, ...(EXTRA[i] as string[])];
-};
-
-function roundsFor(index: number): [number, number] {
-  if (index <= 3) return [3, 5];
-  if (index <= 6) return [4, 5];
-  return [4, 6];
-}
-
-export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
-  const index = i + 1;
-  const isBoss = index === 10;
-  return {
-    id: `c2s${index}`,
-    chapter: 2,
-    index,
-    terrain,
-    length: 2600 + Math.round(((index - 1) * 900) / 9),
-    rounds: roundsFor(index),
-    quotaPerRound: 200 + (index - 1) * 20,
-    boss: isBoss,
-    enemyPool: poolAt(i),
-    eliteId: "han_hieuuy",
-    ...(isBoss ? { bossId: "han_thaithu" } : {}),
-    goldReward: GOLD[i] as number,
-    missions: isBoss ? 2 : 1,
-    enemyLevel: LEVELS[i] as number,
-  };
+export const stages: StageDef[] = buildChapterStages({
+  chapter: 2,
+  terrains: TERRAINS,
+  gold: GOLD,
+  pools: POOLS,
+  extra: EXTRA,
+  levels: LEVELS,
+  eliteId: "han_hieuuy",
+  bossId: "han_thaithu",
+  length: { start: 2600, span: 900 },
+  quota: { start: 200, step: 20 },
 });
