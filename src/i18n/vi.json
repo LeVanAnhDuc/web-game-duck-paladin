@@ -209,6 +209,7 @@
   "ui.drops.title": "Có thể rơi",
   "ui.drops.pool": "{pct}% rơi 1 trong {total} món ({skills} kỹ năng, {items} vật phẩm), +{from} đến +{to}",
   "ui.drops.poolBoss": "Chắc chắn rơi 1 trong {total} món ({skills} kỹ năng, {items} vật phẩm), +{from} đến +{to}",
+  "ui.drops.more": "+{n}",
   "ui.drops.kind.skill": "Kỹ năng",
   "ui.drops.kind.item": "Vật phẩm",
   "ui.drops.new": "Mới!",

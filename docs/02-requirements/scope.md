@@ -74,4 +74,4 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-62 | Nội dung chương 5: 10 màn (đồng bằng, núi, làng, thành lũy), quân Minh + quân Thanh 6 loại + đề đốc + trùm tổng đốc; Quang Trung (tặng) và Lê Lợi (mua), 4 lính ★, 2 kỹ năng ★ (Thần tốc, Lam Sơn tụ nghĩa), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | chưa |
 | FR-63 | Bốn hiệu ứng kỹ năng mới: làm chậm quái trúng đòn; thêm máu tối đa tạm và hồi theo phần trăm cho lính; hồi chiêu triệu lính chạy nhanh trong một lúc; gọi lính tạm phía trước anh hùng | US-02 | chưa |
 | FR-64 | Nền xa Sông bằng ảnh AI (nhìn dọc dòng sông), mây và cò có hoạt ảnh | US-02 | chưa |
-| FR-65 | Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị gọn khi bảng rơi dài: biểu tượng món của chương đang chọn, phần còn lại gộp thành "+N" | US-02 | chưa |
+| FR-65 | Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị gọn khi bảng rơi dài: biểu tượng món của chương đang chọn, phần còn lại gộp thành "+N" | US-02 | xong |

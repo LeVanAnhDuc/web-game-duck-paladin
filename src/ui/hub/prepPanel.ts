@@ -5,7 +5,7 @@ import type { Profile } from "../../core/profile";
 import type { Difficulty } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
-import { describeDropPool } from "../dropText";
+import { describeDropPool, DROP_ICON_SLOT, dropIconRow } from "../dropText";
 import { clampText, compactLayout, fontPx, NUMBER_CSS_MIN, paperPlate, textStyleFor } from "../hud/draw";
 import { drawButton } from "../launcher";
 import { describeGear } from "../gearInfo";
@@ -374,13 +374,17 @@ export function drawPrepPanel(ctx: HubContext, state: PrepState, profile: Profil
       layer.add(clampText(title, pw - 24, 1));
       let ty = title.y + title.height + 2;
       if (!compact) {
-        // one small icon per piece in the pool, in table order
+        // the stage's own chapter first, then a "+N" cell for what does not fit (FR-65)
         const icon = 22;
-        const step = Math.min(icon + 4, (pw - 24) / pool.entries.length);
-        pool.entries.forEach((e, i) => {
-          const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * step, ty + icon / 2, icon);
+        const row = dropIconRow(pool.entries, pw - 24, stage.chapter);
+        row.shown.forEach((e, i) => {
+          const img = iconImage(s, { kind: "icon", id: e.defId }, px + 12 + icon / 2 + i * DROP_ICON_SLOT, ty + icon / 2, icon);
           if (img) layer.add(img);
         });
+        if (row.more > 0) {
+          const more = s.add.text(px + 12 + row.shown.length * DROP_ICON_SLOT, ty + icon / 2, tf("ui.drops.more", { n: row.more }), textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0.5);
+          layer.add(more);
+        }
         ty += icon + 2;
       }
       const line = s.add.text(px + 12, ty, poolText, textStyleFor(s, "body", 14, css.ink, "700")).setOrigin(0, 0);
