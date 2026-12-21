@@ -71,6 +71,19 @@ describe("skillEffectText chapter 3 effects", () => {
   });
 });
 
+describe("skillEffectText chapter 5 effects", () => {
+  it("a rush haste adds the faster summon cooldown, unscaled by power", () => {
+    const e = { kind: "haste", pct: 0.6, durationMs: 6000, summonCdPct: 1 } as const;
+    expect(skillEffectText(e)).toBe("Lính nhanh hơn 60% trong 6 giây, lính hồi nhanh 100%");
+    expect(skillEffectText(e, 1.5)).toBe("Lính nhanh hơn 90% trong 6 giây, lính hồi nhanh 100%");
+  });
+
+  it("a summon with offset says the allies land ahead", () => {
+    const e = { kind: "summon", unitId: "danbinh", count: 3, lifeMs: 10000, spacing: 30, offset: 160 } as const;
+    expect(skillEffectText(e)).toBe("Gọi 3 Dân binh phía trước trong 10 giây");
+  });
+});
+
 describe("skillEffectText", () => {
   it("scales the main number and keeps durations", () => {
     expect(skillEffectText({ kind: "shield", amount: 100, durationMs: 5000 }, 1.5)).toBe("Khiên 150 máu trong 5 giây");

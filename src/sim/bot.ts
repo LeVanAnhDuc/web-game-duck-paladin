@@ -42,6 +42,8 @@ function targetsFor(s: BattleState, def: SkillDef): number {
   if (e.kind === "damage") return monstersNear(s, x + e.offset, e.radius);
   if (e.kind === "wall") return monstersNear(s, x, e.radius);
   if (e.kind === "trample") return monstersNear(s, x + e.length / 2, e.length / 2);
+  // an ambush (Lam Son tu nghia) lands ahead of the hero: count the monsters it lands among
+  if (e.kind === "summon" && e.offset !== undefined) return monstersNear(s, x + e.offset, BOT.defaultSkillRadius);
   return monstersNear(s, x, BOT.defaultSkillRadius);
 }
 

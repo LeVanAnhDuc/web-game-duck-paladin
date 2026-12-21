@@ -234,6 +234,12 @@ export interface BattleState {
   enemyLevel: number;
   /** the level monsters' skills resolve at: the stage's Normal level, whatever the difficulty */
   enemySkillLevel: number;
+  /**
+   * A `haste` with `summonCdPct` running (Than toc): while `ms` > 0 unit cooldowns count down
+   * `1 + cdPct` times as fast and every player unit arriving gets `speedPct` haste for the time
+   * left. All 0 when idle.
+   */
+  rush: { speedPct: number; cdPct: number; ms: number };
 }
 
 /**
@@ -396,6 +402,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     pendingCommands: [],
     enemyLevel,
     enemySkillLevel: enemyLevelFor(stage, "normal"),
+    rush: { speedPct: 0, cdPct: 0, ms: 0 },
   };
   spawnHero(s);
   return s;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, enemyStats, addCombatant, type BattleState } from "../core/battle/state";
+import { createBattle, enemyStats, addCombatant, type BattleState, type Command } from "../core/battle/state";
 import { makeConfig, testContent } from "../core/testFixtures";
-import type { HeroDef, UnitDef } from "../core/types";
+import type { HeroDef, SkillDef, UnitDef } from "../core/types";
 import { BOT, botCommands } from "./bot";
 
 const militia = testContent.units.militia as UnitDef;
@@ -78,5 +78,35 @@ describe("bot summoning", () => {
 
   it("spends as before when the hero has no ★ unit in the roster", () => {
     expect(summons(battle(stars, [danbinh, militia], 20))).toEqual([1]);
+  });
+});
+
+describe("bot casting", () => {
+  const lamSon = (offset?: number): SkillDef => ({
+    id: "lamSon",
+    cost: 10,
+    cooldownMs: 5000,
+    effect: { kind: "summon", unitId: "militia", count: 3, lifeMs: 10000, spacing: 30, ...(offset === undefined ? {} : { offset }) },
+    plusPct: 0.1,
+    price: 0,
+    signature: false,
+  });
+
+  /** Hero at 100, three monsters clustered at 400 (out of the default radius around the hero). */
+  function casting(def: SkillDef): Command[] {
+    const base = makeConfig();
+    const s = createBattle(makeConfig({ skills: { signature: base.skills.signature, slots: [{ def, plus: 0 }, null, null] } }));
+    s.units = [];
+    s.hero.combatantId = null;
+    s.hero.x = 100;
+    s.energy.unit.value = 0;
+    s.energy.skill.value = def.cost; // the signature (cost 40) stays unaffordable
+    for (const x of [380, 400, 420]) addCombatant(s, "enemy", bandit, enemyStats(bandit, 1), x);
+    return botCommands(s).filter((c) => c.type === "cast");
+  }
+
+  it("counts targets around heroX + offset for an offset summon", () => {
+    expect(casting(lamSon(300))).toEqual([{ type: "cast", slot: 0 }]);
+    expect(casting(lamSon())).toEqual([]);
   });
 });

@@ -52,14 +52,23 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
       return tf("ui.shop.effect.shield", { n: n(e.amount), s: seconds(e.durationMs) });
     case "unitEnergy":
       return tf("ui.shop.effect.unitEnergy", { n: n(e.amount) });
-    case "haste":
-      return tf("ui.shop.effect.haste", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
+    case "haste": {
+      const pct = Math.round(e.pct * power * 100);
+      // power scales the speed, never the faster summon cooldown (core applyEffect)
+      return e.summonCdPct === undefined
+        ? tf("ui.shop.effect.haste", { pct, s: seconds(e.durationMs) })
+        : tf("ui.shop.effect.hasteRush", { pct, s: seconds(e.durationMs), cd: Math.round(e.summonCdPct * 100) });
+    }
     case "wall":
       return e.baseHeal
         ? tf("ui.shop.effect.wallHeal", { n: n(e.hp), heal: n(e.baseHeal) })
         : tf("ui.shop.effect.wall", { n: n(e.hp) });
     case "summon":
-      return tf("ui.shop.effect.summon", { count: e.count, unit: t(e.unitId), s: seconds(e.lifeMs * power) });
+      return tf(e.offset ? "ui.shop.effect.summonAhead" : "ui.shop.effect.summon", {
+        count: e.count,
+        unit: t(e.unitId),
+        s: seconds(e.lifeMs * power),
+      });
     case "rally":
       return tf("ui.shop.effect.rally", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
     case "trample":

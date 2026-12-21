@@ -2,7 +2,7 @@ import { trySpend, addEnergy } from "../energy";
 import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
 import { dealDamage } from "./combat";
 import { advanceMissions } from "./missions";
-import { addCombatant, resolvePlayerUnitStats, skillCooldownMs, type BattleState } from "./state";
+import { addCombatant, resolvePlayerUnitStats, skillCooldownMs, type BattleState, type Combatant } from "./state";
 
 export type SkillSlot = 0 | 1 | 2 | "sig";
 
@@ -32,6 +32,18 @@ function damageFoes(s: BattleState, centre: number, radius: number, amount: numb
     u.slowPct = u.slowMs > 0 ? Math.max(u.slowPct, slow.pct) : slow.pct;
     u.slowMs = Math.max(u.slowMs, slow.durationMs);
   }
+}
+
+/**
+ * While a rush runs, a newly arrived player unit (not the hero, not a wall) gets the rush's
+ * haste for the time left, kept stronger and longer as `haste` does. `inspire` has no such
+ * hook: only units on the field when it is cast are inspired.
+ */
+export function applyRushHaste(s: BattleState, u: Combatant): void {
+  const { rush } = s;
+  if (rush.ms <= 0 || u.side !== "player" || u.isHero || u.stationary) return;
+  u.hastePct = u.hasteMs > 0 ? Math.max(u.hastePct, rush.speedPct) : rush.speedPct;
+  u.hasteMs = Math.max(u.hasteMs, rush.ms);
 }
 
 function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: number): void {
@@ -76,6 +88,15 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
         // a second buff never weakens a running one: the stronger bonus, the longer time
         u.hastePct = u.hasteMs > 0 ? Math.max(u.hastePct, e.pct * power) : e.pct * power;
         u.hasteMs = Math.max(u.hasteMs, e.durationMs);
+      }
+      if (e.summonCdPct !== undefined) {
+        // power scales the speed only; a stopped rush (all 0) is simply replaced
+        const r = s.rush;
+        s.rush = {
+          speedPct: Math.max(r.speedPct, e.pct * power),
+          cdPct: Math.max(r.cdPct, e.summonCdPct),
+          ms: Math.max(r.ms, e.durationMs),
+        };
       }
       return;
     case "rally":
@@ -129,9 +150,11 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
       const level = roster.find((r) => r.def.id === e.unitId)?.level ?? hero.level;
       const stats = resolvePlayerUnitStats(s.cfg, def, level);
       for (let i = 0; i < e.count; i++) {
-        const x = Math.min(s.bases.enemy.x, Math.max(s.bases.player.x, heroX + i * e.spacing));
+        const at = heroX + (e.offset ?? 0) + i * e.spacing;
+        const x = Math.min(s.bases.enemy.x, Math.max(s.bases.player.x, at));
         const u = addCombatant(s, "player", def, stats, x, level);
         u.lifeMs = e.lifeMs * power;
+        applyRushHaste(s, u);
       }
       return;
     }
