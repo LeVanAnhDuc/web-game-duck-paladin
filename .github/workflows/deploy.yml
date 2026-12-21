@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Mỗi lần một deploy, và không bao giờ huỷ giữa chừng: một deploy bị cắt ngang có
+# thể để site phục vụ một artifact mới upload được một nửa.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Phiên bản pnpm lấy từ `packageManager` trong package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # `--frozen-lockfile`: lockfile là câu trả lời, `install` trần được phép
+      # ghi lại nó giữa chừng.
+      - run: pnpm install --frozen-lockfile
+
+      # Repo chưa có workflow CI cho pull request, và một commit đẩy thẳng vào
+      # `main` cũng không đi qua PR — nên deploy tự kiểm lại trước khi build.
+      # `typecheck` gồm cả e2e/tsconfig.json, thứ `build` không kiểm.
+      - run: pnpm typecheck
+
+      # Gồm smoke cân bằng 40 seed; cổng 200 seed (`test:balance`) quá chậm để
+      # chặn mỗi lần deploy và vẫn chạy tay theo invariants.md #10.
+      - run: pnpm test
+
+      # Pages phục vụ game ở `/<tên repo>/`, không phải gốc domain. `--base` được
+      # pnpm nối vào cuối script, tức là vào `vite build`. Mọi URL asset trong
+      # code đi qua `import.meta.env.BASE_URL` (src/art/loadArt.ts, src/ui/uiArt.ts)
+      # nên chỉ cần đặt base ở đây.
+      - run: pnpm build --base=/${{ github.event.repository.name }}/
+
+      # KHÔNG dùng `enablement: true`: nó cần quyền admin repo mà GITHUB_TOKEN
+      # không có ("Resource not accessible by integration"). Bật Pages với nguồn
+      # "GitHub Actions" là bước một lần, làm ngoài workflow.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
