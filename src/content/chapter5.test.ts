@@ -6,6 +6,7 @@ import { artRequestFor } from "../art/loadArt";
 import { hasIcon } from "../art/icons";
 import { heroChapter } from "../core/campaign";
 import { roleOf } from "../core/levelSkills";
+import { BARRIER_OFFSET } from "../core/balance";
 import type { UnitDef } from "../core/types";
 
 const table = vi as Record<string, string>;
@@ -55,6 +56,10 @@ describe("chapter 5 content (chapters-4-5 design §5, FR-62)", () => {
     }
     for (const s of ch5Stages.slice(3)) {
       expect(s.enemyPool.some((id) => qing.includes(id)), s.id).toBe(true);
+    }
+    // a ranged threat from the first stage (owner ruling 2026-12-21): melee-only pools read ~100%
+    for (const s of ch5Stages) {
+      expect(s.enemyPool.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
     }
     // the riders and rattan shields first, the guns from 5-5
     expect(ch5Stages[3]!.enemyPool).toContain("thanh_ky");
@@ -169,6 +174,9 @@ describe("chapter 5 content (chapters-4-5 design §5, FR-62)", () => {
     expect(tv.levelSkill?.effect.kind).toBe("stoneskin");
     expect(tv.cost).toBeLessThan(unit("danbinh").cost);
     expect(tv.stats.speed).toBeGreaterThan(unit("danbinh").stats.speed);
+    // the cheap stream must reach the enemy gate from the barrier: at range 59 Quang Trung's
+    // floor read 0% at 5-5, at 60 98% (design §6.5, balance-sim.md lần 8)
+    expect(tv.stats.range).toBeGreaterThanOrEqual(BARRIER_OFFSET);
 
     const voi = unit("voi_tayson");
     expect(voi).toMatchObject({ unitClass: "cavalry", heroId: "quangtrung" });

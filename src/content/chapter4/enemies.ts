@@ -46,7 +46,8 @@ export const enemyUnits: UnitDef[] = [
   // the Yuan: grey fur, brown leather
   {
     // a horse archer: luong_cung's bow on a fast horse (owner ruling 2026-12-21; the 140 px
-    // bow was no threat at any level, balance-sim.md lần 8). Cost: sqrt(hp * dps) as before.
+    // bow was no threat at any level, balance-sim.md lần 8). Cost held at 24 on purpose:
+    // sqrt(hp * dps) would now say ~25, but the chapter 4 pools were tuned at 24.
     id: "nguyen_kycung",
     side: "enemy",
     unitClass: "cavalry",

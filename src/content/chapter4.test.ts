@@ -62,10 +62,11 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
     for (const s of ch4Stages.slice(3)) {
       expect(s.enemyPool.some((id) => yuan.includes(id)), s.id).toBe(true);
     }
-    // the shields and the iron horse first, the horse archers no earlier than 4-4
+    // the shields and the iron horse first (4-4), the horse archers from 4-5
     expect(ch4Stages[3]!.enemyPool).toContain("nguyen_khien");
     expect(ch4Stages[3]!.enemyPool).toContain("nguyen_thietky");
-    expect(ch4Stages[5]!.enemyPool).toContain("nguyen_kycung");
+    for (const s of ch4Stages.slice(0, 4)) expect(s.enemyPool, s.id).not.toContain("nguyen_kycung");
+    expect(ch4Stages[4]!.enemyPool).toContain("nguyen_kycung");
     // 4-8 to 4-10 lean Yuan
     for (const s of ch4Stages.slice(7)) {
       const y = s.enemyPool.filter((id) => yuan.includes(id)).length;

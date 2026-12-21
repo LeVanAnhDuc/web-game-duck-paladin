@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-21 · thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
+> **Cập nhật:** 2026-12-21 · nợ hết giờ và dư địa cấp chương 5 (chapters-4-5 Task 9); thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -58,3 +58,5 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Lính ★ Lý Bí lệch nhau (`quan_van_xuan`, `no_thanh`, `src/content/chapter3/units.ts`) và Vạn Xuân 400 | Sàn Lý Bí để dành cho quân Vạn Xuân (công 0, thắng hòa giá 45), 3-10 còn đúng 45%; để dành cho nỏ thành thì 100% kể cả Vạn Xuân giữ chỗ cũ. Vạn Xuân (400 / bán kính 120 / 9 s) chưa hạ được | Cân lính ★ là việc cân chương 3, ngoài việc trả nợ bot (chapters-4-5 §2.3) | Khi owner chơi thử Lý Bí: cân hai lính ★ (giá, công quân Vạn Xuân), rồi hạ Vạn Xuân (`balance-sim.md` lần 7) |
 | Nền `citadel_far.png` (~1,9 MB), `river_far.png` (~1,8 MB) | Nền các địa hình khác là SVG nhẹ, riêng nền Thành lũy (PNG 1536 × 768) và Sông (PNG 1344 × 756) là ảnh AI | Không có bản vector; tải chậm hơn chút ở màn Thành lũy và Sông | Khi đo thấy chậm trên điện thoại: nén (palette/WebP) hoặc vẽ lại bằng SVG |
 | Hub tải thêm ~640 KB (`ui.png` 305 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |
+| Hết giờ chương 5 (`src/content/chapter5/stages.ts`) | Hết giờ (pháo tầm 280 + khiên mây phản đòn giữ lính cận chiến của bot tới 600 s) chỉ dọn bằng cách chọn bộ quái cho 0 hết giờ ở seed 1…200 (tối đa một khiên mây mỗi bộ gốc, pháo qua `EXTRA` ở 5-5…5-7, 5-9 cấp 29), không bằng cơ chế; pháo tốc 36, tầm 260, phản đòn [0,1; 0,2] đều không tự xóa được | Cổng cân bằng chạy đúng seed 1…200 và đỏ khi có một trận hết giờ, nên lỗi không lọt; chỉnh cơ chế (bot hay luật vòng cuối) là đổi lõi/bot | Khi đổi bộ quái, pháo hay phản đòn chương 5 (xem `balance-sim.md` lần 8) |
+| Dư địa cấp chương 5 | Profile kỳ vọng chạm trần 30 từ 5-6 và cấp Thường chạm 30 ở 5-10; chương 5 đã dùng hết cấp để cân | Trong ADR-0015, Thường ≤ 30; chương 5 vào dải bằng bộ quái | Đợt cân độ khó kế tiếp hoặc chương mới: cân bằng bộ quái, hoặc owner nâng trần theo ADR-0015 |

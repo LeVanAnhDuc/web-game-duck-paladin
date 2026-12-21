@@ -469,9 +469,19 @@ hình) để mỗi chương có quân đánh xa từ màn đầu:
 Núm mềm là **tỷ lệ quân đánh xa trong bộ**, không phải tầm: tầm của tướng trống `namhan_trong` 60 →
 150 làm 4-1 rơi từ 100% xuống 4% (vách đá, không dùng); tầm kỵ cung 170 → 200 gần như không dịch.
 
-Sàn Quang Trung, lính ★: với `tayson_vong` tầm 35, sàn là 18% / 0% / 0% (5-1 / 5-5 / 5-10), và
-không nhích khi đổi `than_toc`, giá voi, hay chỉ số vọng ×2. Tầm 50 vẫn 0%, tầm 60 là 95–98%. Vọng
-đánh bằng đòn khiêng, nên tầm 60 (vẫn `melee`). Chi tiết số: `balance-sim.md` lần 8.
+**Ngoài phán quyết trên (không phải quân địch): một số lính ★ đổi theo điều khoản sàn của plan Task 9**
+("signature/★ numbers … only if a floor fails"). Với `tayson_vong` tầm 35, sàn Quang Trung là 18 / 0 / 0%
+(5-1 / 5-5 / 5-10). Đổi `than_toc`, giá voi hay nhân đôi chỉ số vọng đều không làm sàn nhích. Tầm 60
+cho 95 / 98 / 95%. Vọng đánh bằng đòn khiêng, nên tầm 60 vẫn là `melee`. Đây là thay đổi cách chơi lính ★
+của một anh hùng, cần owner xem ở cổng review.
+
+**Cơ chế của bậc 59 → 60** (5-5: 0% ở tầm 59, 98% ở tầm 60): khi rào chắn còn dựng, lính ta dừng
+ở `barrierX` = nhà địch − `BARRIER_OFFSET` (60). Quái sinh ra ở cổng nhà địch, và cung/pháo đứng
+bắn từ đó. Lính tầm < 60 đứng ở rào không bao giờ chạm được chúng. Lính tầm ≥ 60 đánh quái ngay lúc
+sinh ra, như đội tre của Gióng (tầm 70). Bằng chứng là bậc rơi đúng vào hằng số này; tầm tướng
+trống địch gần như không đổi gì (vọng 35 với trống 30: 8%, vọng 50 với trống 45: 10%, vọng 60 với
+trống 70: 98%). Test `chapter5.test.ts` ghim `tayson_vong.range ≥ BARRIER_OFFSET`. Chi tiết số:
+`balance-sim.md` lần 8.
 
 ## 7. Hình
 

@@ -13,8 +13,10 @@ export const playerUnits: UnitDef[] = [
   // Quang Trung: the Tay Son army
   {
     // two carry one in a hammock and take turns: the forced march's cheap stream. They fight
-    // with the carrying poles, so a pole's reach (60): at a sword's 35 Quang Trung's floor read
-    // 0% at 5-5 and 5-10, at 60 95-98% (balance-sim.md, lần 8)
+    // with the carrying poles, so a pole's reach (60). Range must be at least BARRIER_OFFSET
+    // (60): player units stop at the barrier, 60 px short of the enemy gate where monsters
+    // spawn, so a shorter reach never hits the gate's archers and guns. At 59 Quang Trung's
+    // floor read 0% at 5-5, at 60 98% (balance-sim.md, lần 8; plan Task 9 floor clause)
     id: "tayson_vong",
     side: "player",
     unitClass: "infantry",

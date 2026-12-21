@@ -121,8 +121,11 @@ không xóa được (5-5). Vì thế chọn bộ có 0 hết giờ ở 200 seed
 **Sàn Quang Trung** (Thường, 40 seed, để dành cho lính ★): khi `tayson_vong` có tầm 35, sàn là
 18 / 0 / 0% ở 5-1 / 5-5 / 5-10. Ở 5-5 không thử nào nhích được nó: `than_toc` 1,0 / 8 s (0%), đổi
 `than_toc` thành đòn sát thương 120 (13%), voi giá 60 hay 45 với máu theo giá (0%), voi chỉ số ×2
-(5%), vọng chỉ số ×2 (3%), vọng `cleave` (0%). Tầm 50 vẫn 0%; tầm 60: 98%; tầm 70: 98%. Gióng cùng
-bot ở 5-5 đạt 90%. Đổi tầm 35 → 60 (vẫn `melee`, đánh bằng đòn khiêng), sàn còn 95 / 98 / 95%.
+(5%), vọng chỉ số ×2 (3%), vọng `cleave` (0%). Tầm 50 / 55 / 58 / 59: 0%. Tầm 60: 98%, tầm 70: 98%.
+Gióng cùng bot ở 5-5 đạt 90%. Bậc nằm đúng ở `BARRIER_OFFSET` (60): lính ta dừng ở rào chắn, cách cổng
+địch 60 px, nên lính tầm < 60 không chạm được quái đứng ở cổng (cung, pháo). Tầm tướng trống địch gần
+như không đổi kết quả (vọng 35 / trống 30: 8%; vọng 50 / trống 45: 10%; vọng 60 / trống 70: 98%). Đổi tầm 35 → 60 theo điều khoản sàn của plan Task 9 (vẫn `melee`, đánh bằng đòn
+khiêng); sàn là 95 / 98 / 95%. Test ghim `tayson_vong.range ≥ BARRIER_OFFSET`.
 
 **Sàn Ngô Quyền** (Thường, 40 seed): 100 / 100 / 100% ở 4-1 / 4-5 / 4-10. Cọc Bạch Đằng và lính ★
 giữ nguyên.
@@ -517,6 +520,7 @@ tặng ở 4-1 với `giftLevel` 26. Cổng: `src/sim/balance/chapter4-stage-*.t
   chỉ có cận chiến là 100% ở mọi cấp (lần 8).
 - Ngô Quyền mạnh hơn Gióng nhiều (sàn 100% so với Gióng 70–76% Thường). Trần Hưng Đạo không có sàn.
 - Gióng chỉ lên 26 → 28 trong chương: profile còn ít chỗ để mạnh thêm, nên cấp quái nhảy ở 4-4 và 4-6.
+- Dễ ở 4-2 (đồng bằng, sân của Gióng) là 97%, sát mép dải.
 
 ## Chương 5
 
@@ -542,5 +546,7 @@ tặng ở 5-1 với `giftLevel` 28. Cổng: `src/sim/balance/chapter5-stage-*.t
   cấp. Chương sau phải cân bằng bằng bộ quái, hoặc hỏi owner nâng trần (ADR-0015).
 - Hết giờ (pháo tầm 280 + khiên mây phản đòn) chỉ được dọn **ở seed 1…200**, bằng cách chọn bộ. Chưa
   dọn bằng cơ chế: một bộ khác có thể sinh lại hết giờ, nên đo lại khi đổi bộ quái chương 5.
-- Dễ ở 5-1 và 5-5 là 97%, sát mép dải.
+- Dễ ở 5-1 và 5-5 là 97%, Khó ở 5-7 là 50%, sát mép dải.
+- Quang Trung mạnh hơn Gióng nhiều (sàn 95–98% so với Gióng 69–78% Thường). Người chơi đem anh hùng
+  được tặng sẽ thấy chương 4–5 ở Thường dễ hơn bảng này (cả Ngô Quyền, xem chương 4).
 - Lê Lợi không có sàn và không được đo.
