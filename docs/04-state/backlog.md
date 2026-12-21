@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
+> **Cập nhật:** 2026-12-21 · thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -56,5 +56,5 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Nhãn nút dài (`fitLabel`) | Nhãn quá dài làm hoa văn hai đầu thu nhỏ, có khi gần phẳng ("Anh hùng" trên điện thoại), hoặc tấm nút rộng quá hộp vài px | Không đổi bố cục hay vùng chạm đã duyệt; chữ không bao giờ dưới sàn | Khi owner muốn giữ hoa văn: rộng nút phân đoạn ra |
 | Hoa văn góc khung bảng (`PANEL_SCALE` 0,32) | Hoa văn có thể nằm dưới chữ sát góc trên-trái (nhãn "Kho đồ" ở Lò rèn) | Đổi lề mọi panel là đụng bố cục đã duyệt; hoa văn nhỏ, chữ vẫn đọc được | Khi owner thấy vướng: tăng lề trong panel hoặc giảm `PANEL_SCALE` |
 | Lính ★ Lý Bí lệch nhau (`quan_van_xuan`, `no_thanh`, `src/content/chapter3/units.ts`) và Vạn Xuân 400 | Sàn Lý Bí để dành cho quân Vạn Xuân (công 0, thắng hòa giá 45), 3-10 còn đúng 45%; để dành cho nỏ thành thì 100% kể cả Vạn Xuân giữ chỗ cũ. Vạn Xuân (400 / bán kính 120 / 9 s) chưa hạ được | Cân lính ★ là việc cân chương 3, ngoài việc trả nợ bot (chapters-4-5 §2.3) | Khi owner chơi thử Lý Bí: cân hai lính ★ (giá, công quân Vạn Xuân), rồi hạ Vạn Xuân (`balance-sim.md` lần 7) |
-| Nền `citadel_far.png` (~1,9 MB) | Nền các địa hình khác là SVG nhẹ, riêng nền Thành lũy là PNG 1536 × 768 từ AI | Không có bản vector; tải chậm hơn chút ở màn Thành lũy | Khi đo thấy chậm trên điện thoại: nén (palette/WebP) hoặc vẽ lại bằng SVG |
+| Nền `citadel_far.png` (~1,9 MB), `river_far.png` (~1,8 MB) | Nền các địa hình khác là SVG nhẹ, riêng nền Thành lũy (PNG 1536 × 768) và Sông (PNG 1344 × 756) là ảnh AI | Không có bản vector; tải chậm hơn chút ở màn Thành lũy và Sông | Khi đo thấy chậm trên điện thoại: nén (palette/WebP) hoặc vẽ lại bằng SVG |
 | Hub tải thêm ~640 KB (`ui.png` 305 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |

@@ -29,10 +29,11 @@ export interface AmbientSpec {
   /** The painted sun of the code tile (x, y, r), which gets a breathing glow. */
   sun: { x: number; y: number; r: number } | null;
   /**
-   * The sun painted in the terrain's far art (texture px of the 1536 x 768 raster), which gets
-   * the glow instead. Without one, a terrain with a `sun` adds its own over the painted art.
+   * The sun painted in the terrain's far art (texture px of that imported file: plain_far is
+   * 1536 x 768), which gets the glow instead. Left out, a terrain with a `sun` adds its own over
+   * the painted art; `null` means the painted sky has its own light and gets no sun at all.
    */
-  artSun?: { x: number; y: number; r: number };
+  artSun?: { x: number; y: number; r: number } | null;
 }
 
 /** Sun positions mirror src/art/terrain.ts (the code far layer). */
@@ -109,6 +110,9 @@ export const AMBIENT: Record<TerrainId, AmbientSpec> = {
     mist: [],
     water: { top: 342, bottom: 512 },
     sun: { x: 400, y: 120, r: 50 },
+    // river_far (1344 x 756) paints no sun: its pale sky is lit evenly, and a sun laid over the
+    // painted clouds would sit on one copy of a tile whose vanishing point repeats
+    artSun: null,
   },
   citadel: {
     clouds: 4,
@@ -161,8 +165,9 @@ export function ambientCount(spec: AmbientSpec, worldW: number, farCopies: numbe
     (spec.lanterns ? 3 : 0) +
     spec.mist.length +
     (spec.water && !hasArt ? 1 + GLINTS : 0) +
-    // a glow per code-tile copy, or our own sun + glow over painted art
-    (spec.sun ? (hasArt && !spec.artSun ? 2 : farCopies) : 0)
+    // a glow per code-tile copy or painted sun, our own sun + glow over painted art without one,
+    // nothing over painted art whose sky has its own light
+    (spec.sun ? (!hasArt || spec.artSun ? farCopies : spec.artSun === null ? 0 : 2) : 0)
   );
 }
 

@@ -54,13 +54,14 @@ export function buildBattleScenery(
   };
 
   if (spec.sun && far) {
-    // glow over the painted sun of whichever far layer shows; painted art without one gets ours
+    // glow over the painted sun of whichever far layer shows; painted art without one gets ours,
+    // unless its spec says the painted sky has its own light (artSun: null)
     const painted = far.hasArt ? spec.artSun : spec.sun;
     if (painted) {
       const suns: Array<{ x: number; y: number }> = [];
       onTiles(painted.x, painted.y, suns);
       suns.forEach((p, i) => amb.sunGlow(p.x, p.y, painted.r * far.scale, factor, DEPTH.sun, i));
-    } else {
+    } else if (painted === undefined) {
       amb.sun(ART_SUN_X, 168, 34, reduced ? 0 : 0.06, DEPTH.sun);
     }
   }

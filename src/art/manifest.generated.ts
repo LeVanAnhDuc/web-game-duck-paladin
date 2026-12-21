@@ -61,6 +61,7 @@ export const GENERATED_ART: Record<string, GeneratedArt> = {
   citadel_far: { file: "art/backgrounds/citadel_far.png", group: "backgrounds", ext: "png", facing: "right" },
   mountain_far: { file: "art/backgrounds/mountain_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
   plain_far: { file: "art/backgrounds/plain_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
+  river_far: { file: "art/backgrounds/river_far.png", group: "backgrounds", ext: "png", facing: "right" },
   village_far: { file: "art/backgrounds/village_far.svg", group: "backgrounds", ext: "svg", facing: "right" },
 };
 

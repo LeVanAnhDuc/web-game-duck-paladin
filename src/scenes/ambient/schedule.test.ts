@@ -187,8 +187,9 @@ describe("battle scenery budget", () => {
   it("every chapter stage stays under the object cap, on painted art (narrowest tile) and code tiles", () => {
     for (const stage of content.stages) {
       const worldW = stage.length + WORLD_MARGIN * 2;
-      // painted far art: 1536 x 768 shown 563 px tall -> ~1126 px tiles; code tile 2048 x 512 -> ~2252
-      for (const [tileW, hasArt] of [[1126, true], [2252, false]] as const) {
+      // painted far art shown 563 px tall: river_far 1344 x 756 -> ~1001 px tiles (the narrowest),
+      // 1536 x 768 -> ~1126; code tile 2048 x 512 -> ~2252
+      for (const [tileW, hasArt] of [[1001, true], [1126, true], [2252, false]] as const) {
         const copies = farTiles({ tileW, viewW: 1280, worldW, worldX0: -WORLD_MARGIN, factor: 0.3 }).length;
         expect(ambientCount(AMBIENT[stage.terrain], worldW, copies, hasArt)).toBeLessThanOrEqual(AMBIENT_CAP);
       }
@@ -217,6 +218,31 @@ describe("battle scenery budget", () => {
     expect(ambientCount(AMBIENT.citadel, 3000, 2, true) - ambientCount(base, 3000, 2, true)).toBe(3 * 2);
     // code tile has no painted flags
     expect(ambientCount(AMBIENT.citadel, 3000, 2, false)).toBe(ambientCount(base, 3000, 2, false));
+  });
+
+  it("the painted river (river_far, 1344 x 756) adds no water and no sun, and stays under the cap, moving or still", () => {
+    const river = AMBIENT.river;
+    expect(river.artSun).toBeNull();
+    const noWater = { ...river, water: null };
+    const noSun = { ...river, sun: null };
+    expect(ambientCount(river, 3000, 3, true)).toBe(ambientCount(noWater, 3000, 3, true));
+    expect(ambientCount(river, 3000, 3, true)).toBe(ambientCount(noSun, 3000, 3, true));
+    // the code tile keeps its ripples, glints and sun glow
+    expect(ambientCount(river, 3000, 2, false)).toBeGreaterThan(ambientCount(noWater, 3000, 2, false));
+    expect(ambientCount(river, 3000, 2, false)).toBeGreaterThan(ambientCount(noSun, 3000, 2, false));
+    // the longest stage, painted 1344 x 756 art at ~1001 px tiles; reduced motion pins the far
+    // layer (factor 0), which changes how many copies it lays
+    const longest = Math.max(...content.stages.map((s) => s.length)) + WORLD_MARGIN * 2;
+    for (const factor of [0.3, 0]) {
+      const copies = farTiles({ tileW: 1001, viewW: 1280, worldW: longest, worldX0: -WORLD_MARGIN, factor }).length;
+      expect(ambientCount(river, longest, copies, true)).toBeLessThanOrEqual(AMBIENT_CAP);
+    }
+  });
+
+  it("a painted far layer without its own sun gets ours (sun + glow); one marked artSun: null gets none", () => {
+    const base = { ...AMBIENT.river, artSun: undefined };
+    expect(ambientCount(base, 3000, 3, true) - ambientCount({ ...base, sun: null }, 3000, 3, true)).toBe(2);
+    expect(ambientCount(AMBIENT.plain, 3000, 3, true) - ambientCount({ ...AMBIENT.plain, sun: null }, 3000, 3, true)).toBe(3);
   });
 
   it("the scenery code takes its randomness from the seeded hash, never Math.random", () => {
