@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-21 · chương 6 xây xong, chờ review cuối và gộp; thêm nợ hình giữ chỗ chương 6, ô sát mép dải chương 4–6, bot làm bộ quái dễ hơn; sửa nợ hết giờ và dư địa cấp; chương 4–5 đã gộp (PR #15) · thêm nợ Lam Sơn kẹp theo căn cứ và `art:stage` không tên (review cuối); chương 4–5 xây xong, chờ gộp; thêm nợ rig-lite, hình mờ bảng bộ phận, dư địa vật cảnh Làng; nợ hết giờ và dư địa cấp chương 5 (chapters-4-5 Task 9); thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
+> **Cập nhật:** 2026-12-21 · chương 7 mở đợt (thiết kế + kế hoạch), chương 6 đã gộp (PR #16); chương 6 xây xong, chờ review cuối và gộp; thêm nợ hình giữ chỗ chương 6, ô sát mép dải chương 4–6, bot làm bộ quái dễ hơn; sửa nợ hết giờ và dư địa cấp; chương 4–5 đã gộp (PR #15) · thêm nợ Lam Sơn kẹp theo căn cứ và `art:stage` không tên (review cuối); chương 4–5 xây xong, chờ gộp; thêm nợ rig-lite, hình mờ bảng bộ phận, dư địa vật cảnh Làng; nợ hết giờ và dư địa cấp chương 5 (chapters-4-5 Task 9); thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -18,9 +18,9 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Chương 6 · Lý Thường Kiệt (`docs/specs/chapter-6/`)** trên nhánh `feat/chapter-6`, worktree `.worktrees/chapter-6`: đã xây xong nội dung (10 màn, quân Tống, 2 anh hùng, 4 lính ★, 2 kỹ năng ★ cùng 2 kỹ năng chung, 2 vật phẩm, 4 thẻ), hai hiệu ứng kỹ năng mới (làm yếu, choáng do kỹ năng), tab chương chỉ ghi số (FR-66…FR-69), dồn cấp quái chương 4–5 để giữ trần cấp 30 (ADR-0017), cân bằng lần 9 và e2e. Còn lại: lượt xem bằng mắt, review cuối toàn nhánh, PR và gộp. Hình chương 6 đang là hình giữ chỗ (xem §Nợ kỹ thuật).
+**Chương 7 · Phùng Hưng (`docs/specs/chapter-7/`)** trên nhánh `feat/chapter-7`, worktree `.worktrees/chapter-7`: đã viết thiết kế, ADR-0018 (hệ số uy lực quái sau trần cấp 30) và kế hoạch 6 task (FR-70…FR-73); chưa có dòng code nào. Bước tiếp theo: Task 1 của `plan.md` (uy lực quái). Chương 6 đã gộp vào `main` (PR #16).
 
-**Đã gộp vào `main`** (PR #1…#13, gồm chương 3 · Lý Bí ở PR #13, và chương 4–5 ở PR #15; không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
+**Đã gộp vào `main`** (PR #1…#16, gồm chương 3 · Lý Bí ở PR #13, chương 4–5 ở PR #15 và chương 6 ở PR #16; không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
 
 ## Việc tiếp theo
 
