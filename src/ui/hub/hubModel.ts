@@ -273,3 +273,70 @@ export function chapterTabRects(count: number, areaX: number, areaW: number, mt:
   const right = areaX + areaW - TAB_INSET;
   return Array.from({ length: count }, (_, i) => ({ x: right - (count - 1 - i) * (w + gap) - w / 2, w }));
 }
+
+/** Map title: font size, the width one character is estimated at, the ribbon tails and the inset from the plate's left edge. */
+export const TITLE_FONT_PX = 32;
+const TITLE_CHAR_EM = 0.65;
+const TITLE_TAIL = 80;
+export const TITLE_INSET = 28;
+
+/** True if `label` (starting at `titleX`, 0.65 em per character, plus the ribbon tails) ends before `tabsLeft`. */
+export function chapterTitleFits(label: string, titleX: number, tabsLeft: number, fontPx = TITLE_FONT_PX): boolean {
+  return titleX + label.length * fontPx * TITLE_CHAR_EM + TITLE_TAIL <= tabsLeft;
+}
+
+export interface ChapterStepper {
+  prev: TabRect;
+  /** The box between the buttons that names the current chapter. */
+  label: TabRect;
+  next: TabRect;
+}
+
+/** "‹ 7 ›" right-aligned like the tabs: three boxes, each at least the touch floor wide. */
+export function chapterStepperRects(areaX: number, areaW: number, mt: number): ChapterStepper {
+  const w = Math.max(TAB_W, mt);
+  const gap = w > TAB_W ? 4 : TAB_GAP;
+  const right = areaX + areaW - TAB_INSET;
+  const at = (fromEnd: number): TabRect => ({ x: right - fromEnd * (w + gap) - w / 2, w });
+  return { prev: at(2), label: at(1), next: at(0) };
+}
+
+export interface ChapterHeader {
+  /** Tab per chapter, or a compact "‹ n ›" stepper when even the hero-only title would meet the tab row. */
+  row: "tabs" | "stepper";
+  /** The full "Chương N · …" title, or the hero-only one. */
+  title: "full" | "short";
+  tabs: TabRect[];
+  stepper: ChapterStepper | null;
+  /** Left edge of the control row: the title must end before it. */
+  left: number;
+}
+
+/**
+ * Three levels of fit for the map header. The row (tabs or stepper) is chosen on `titles.widestShort`
+ * - the widest hero-only title of any chapter - so it does not flip as the player changes chapter;
+ * the title is chosen on the shown chapter's own `full` label, else its `short` one.
+ */
+export function chapterHeaderLayout(
+  count: number,
+  areaX: number,
+  areaW: number,
+  mt: number,
+  titles: { full: string; short: string; widestShort: string },
+): ChapterHeader {
+  const titleX = areaX + TITLE_INSET;
+  const tabs = chapterTabRects(count, areaX, areaW, mt);
+  const first = tabs[0];
+  const tabsLeft = first ? first.x - first.w / 2 : areaX + areaW - TAB_INSET;
+  const stepped = chapterStepperRects(areaX, areaW, mt);
+  const tight = count >= 2 && !chapterTitleFits(titles.widestShort, titleX, tabsLeft);
+  const row = tight ? "stepper" : "tabs";
+  const left = tight ? stepped.prev.x - stepped.prev.w / 2 : tabsLeft;
+  return {
+    row,
+    title: chapterTitleFits(titles.full, titleX, left) ? "full" : "short",
+    tabs: tight ? [] : tabs,
+    stepper: tight ? stepped : null,
+    left,
+  };
+}
