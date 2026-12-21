@@ -227,7 +227,7 @@ Thêm một kiểu (Claude chọn):
   gồm cấp, vật phẩm, thẻ) (Claude chọn); `maxHp += add`, `hp += add`; ghi `inspireAdd = add`,
   `inspireMs = durationMs`. Đang được hịch: chỉ làm mới `inspireMs`, **không** cộng thêm máu tối đa.
 - Sau đó hồi `maxHp × healPct × power`, không vượt `maxHp`.
-- Hết hạn: `maxHp −= inspireAdd`, `hp = min(hp, maxHp)` (không giết ai); xóa `inspireAdd`.
+- Hết hạn: `maxHp = inspireBase` (máu tối đa lúc trước khi hịch, khôi phục đúng, không trừ nên không dư số lẻ, b60e08a), `hp = min(hp, maxHp)` (không giết ai); xóa `inspireAdd` và `inspireBase`. `inspireAdd` (phần máu cộng thêm) chỉ được ghi và xóa trong code chạy thật; còn lại chỉ test đọc nó.
 - `power` chỉ nhân phần hồi. Khởi điểm theo gốc: `hpPct` 0,20, `healPct` 0,15, 8 s (Claude chọn
   thời hạn). Số hồi hiện như hồi máu lính hiện có.
 
