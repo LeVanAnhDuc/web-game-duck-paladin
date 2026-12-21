@@ -14,6 +14,9 @@ import {
   skillShake,
   slowTintOver,
   stakeCount,
+  statusWash,
+  tintOver,
+  WEAKEN_TINT,
 } from "./skillFx";
 
 const def = (id: string): SkillDef => {
@@ -137,5 +140,23 @@ describe("chapter 4 effects", () => {
     const warmed = slowTintOver(0xff8040);
     expect(warmed >> 16).toBe(SLOW_TINT >> 16);
     expect(warmed & 0xff).toBe(Math.round((0x40 * (SLOW_TINT & 0xff)) / 255));
+  });
+});
+
+describe("weaken effect (chapter 6)", () => {
+  const base = { cost: 1, cooldownMs: 1, plusPct: 0, price: 0, signature: true };
+  const weak: SkillDef = { ...base, id: "x", effect: { kind: "weaken", pct: 0.3, radius: 200, offset: 160, durationMs: 5000 } };
+
+  it("a weaken gets its own effect over its own area", () => {
+    expect(skillFxFor(weak)).toBe("weaken");
+    expect(skillArea(weak, 300)).toEqual({ centre: 460, radius: 200 });
+    expect(drawsAreaMark("weaken", true)).toBe(true);
+  });
+
+  it("the status wash is grey for weaken, water for slow, both multiplied, none otherwise", () => {
+    expect(statusWash({ slowMs: 0, weakenMs: 0 })).toBeNull();
+    expect(statusWash({ slowMs: 100, weakenMs: 0 })).toBe(SLOW_TINT);
+    expect(statusWash({ slowMs: 0, weakenMs: 100 })).toBe(WEAKEN_TINT);
+    expect(statusWash({ slowMs: 100, weakenMs: 100 })).toBe(tintOver(SLOW_TINT, WEAKEN_TINT));
   });
 });

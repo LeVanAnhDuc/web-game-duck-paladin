@@ -105,7 +105,9 @@ export interface HeroDef {
 export type SkillEffect =
   /**
    * `slow`: every living foe hit walks `pct` slower for `durationMs` (attack interval untouched);
-   * a running slow keeps the stronger pct and the longer time. `power` scales the damage only.
+   * a running slow keeps the stronger pct and the longer time. `stun`: every foe hit and still
+   * alive stands still and does not attack for `ms` (a boss for `ms / 2`; walls and the hero
+   * never); a running stun keeps the longer time. `power` scales the damage only.
    */
   | {
       kind: "damage";
@@ -113,7 +115,14 @@ export type SkillEffect =
       radius: number;
       offset: number;
       slow?: { pct: number; durationMs: number };
+      stun?: { ms: number };
     }
+  /**
+   * every living foe within `radius` of `heroX + offset` deals `pct` less damage with all its
+   * hits for `durationMs` (the damage it takes is unchanged); a running weaken keeps the
+   * stronger pct and the longer time. `power` scales nothing.
+   */
+  | { kind: "weaken"; pct: number; radius: number; offset: number; durationMs: number }
   | { kind: "heal"; amount: number }
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }

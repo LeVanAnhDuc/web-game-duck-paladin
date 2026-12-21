@@ -3,7 +3,7 @@ import { ensureRigFrames, rigAtlasKey } from "../../../art/loadArt";
 import { TOKENS } from "../../../art/tokens";
 import { prefersReducedMotion } from "../../../platform/device";
 import { FLASH_WHITE } from "../fx";
-import { slowTintOver } from "../fx/skillFx";
+import { tintOver } from "../fx/skillFx";
 import {
   ATTACK_HIT,
   DEFAULT_PARAMS,
@@ -66,10 +66,10 @@ export class RigView {
   private readonly arrow?: Phaser.GameObjects.Graphics;
   /** Rider: the weapon arm is currently drawn behind the rider piece. */
   private armBehind = false;
-  /** The white hit flash is on; the slow wash waits under it. */
+  /** The white hit flash is on; the status wash waits under it. */
   private flashing = false;
-  /** Slowed: every part carries the pale water wash (skillFx SLOW_TINT). */
-  private washed = false;
+  /** The status wash every part carries (skillFx statusWash: slow, weaken or both), or null. */
+  private washed: number | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -235,21 +235,21 @@ export class RigView {
     this.arrow?.setVisible(!on);
   }
 
-  /** The pale water wash of a slowed unit on every part, or off; a running flash wins. */
-  slowWash(on: boolean): void {
-    if (this.washed === on) return;
-    this.washed = on;
+  /** A status wash (skillFx statusWash) on every part, or off with null; a running flash wins. */
+  statusWash(wash: number | null): void {
+    if (this.washed === wash) return;
+    this.washed = wash;
     if (this.flashing) return;
     this.images.forEach((img, i) => {
       if (img) this.restTint(img, i);
     });
   }
 
-  /** A part's tint when not flashing: its own colour correction (a mount warmed to match its painting), washed if slowed. */
+  /** A part's tint when not flashing: its own colour correction (a mount warmed to match its painting), washed if slowed or weakened. */
   private restTint(img: Phaser.GameObjects.Image, i: number): void {
     img.clearTint();
     const tint = this.skel.bones[i]!.tint;
-    if (this.washed) img.setTint(slowTintOver(tint));
+    if (this.washed !== null) img.setTint(tintOver(tint, this.washed));
     else if (tint !== undefined) img.setTint(tint);
   }
 }

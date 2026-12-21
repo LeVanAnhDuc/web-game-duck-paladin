@@ -51,6 +51,9 @@ export interface Combatant {
   /** walk speed cut (fraction) from a damage skill's `slow` while `slowMs` > 0 */
   slowPct: number;
   slowMs: number;
+  /** cut (fraction) of every hit this unit deals, from a `weaken` skill while `weakenMs` > 0 */
+  weakenPct: number;
+  weakenMs: number;
   /** max hp an `inspire` skill added, taken back when `inspireMs` runs out */
   inspireAdd: number;
   /** max hp before the `inspire`, restored exactly at expiry (subtracting the add leaves float residue) */
@@ -93,6 +96,8 @@ export function statusDefaults(): Pick<
   | "hastePct"
   | "slowPct"
   | "slowMs"
+  | "weakenPct"
+  | "weakenMs"
   | "inspireAdd"
   | "inspireBase"
   | "inspireMs"
@@ -118,6 +123,8 @@ export function statusDefaults(): Pick<
     hastePct: 0,
     slowPct: 0,
     slowMs: 0,
+    weakenPct: 0,
+    weakenMs: 0,
     inspireAdd: 0,
     inspireBase: 0,
     inspireMs: 0,
