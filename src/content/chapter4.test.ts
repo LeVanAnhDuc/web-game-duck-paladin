@@ -125,6 +125,7 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
 
   it("gives every stage a Normal enemy level that never falls within the chapter", () => {
     const levels = ch4Stages.map((s) => s.enemyLevel ?? 0);
+    expect(levels).toEqual([18, 19, 19, 20, 21, 22, 23, 24, 25, 25]); // ADR-0017: compressed to leave room for chapter 6
     for (const l of levels) expect(l).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < levels.length; i++) expect(levels[i], `stage ${i + 1}`).toBeGreaterThanOrEqual(levels[i - 1] as number);
   });

@@ -124,6 +124,7 @@ describe("chapter 5 content (chapters-4-5 design §5, FR-62)", () => {
 
   it("gives every stage a Normal enemy level that never falls and never passes 30 (ADR-0015)", () => {
     const levels = ch5Stages.map((s) => s.enemyLevel ?? 0);
+    expect(levels).toEqual([22, 22, 23, 24, 25, 25, 26, 27, 27, 28]); // ADR-0017: compressed to leave room for chapter 6
     for (const l of levels) {
       expect(l).toBeGreaterThanOrEqual(3);
       expect(l).toBeLessThanOrEqual(30);

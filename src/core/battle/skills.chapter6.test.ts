@@ -258,12 +258,13 @@ function battleHash(heroId: string, seed: number): { hash: number; ticks: number
 describe("chapters 1–5 are untouched by weaken and skill stun", () => {
   it("chapters 1–5 skills are tick-identical (c5s5, fixed seeds)", () => {
     const got = [battleHash("quangtrung", 1), battleHash("ngoquyen", 2)];
-    // recorded on cf4ea03, before weaken and skill stun existed. This also runs the expected
+    // recorded on cf4ea03, before weaken and skill stun existed; re-recorded for ADR-0017 (c5s5
+    // Normal level 26 -> 25: data only, no combat code touched). This also runs the expected
     // profile and the bot: if a later change to those breaks it, prove chapters 1–5 combat is
     // unchanged before re-recording the hashes.
     expect(got, "chapters 1–5 battle drifted; re-record only after proving the change is not in c1–5 combat").toEqual([
-      { hash: 965133363, ticks: 7707, phase: "won" },
-      { hash: 2881578411, ticks: 12028, phase: "lost" },
+      { hash: 3628108423, ticks: 7660, phase: "won" },
+      { hash: 4068564203, ticks: 12149, phase: "lost" },
     ]);
   });
 });

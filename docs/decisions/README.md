@@ -23,6 +23,7 @@
 | [ADR-0014](0014-image-backed-widgets-with-code-fallback.md) | Widget vẽ bằng ảnh 9-slice, giữ bản vẽ code làm dự phòng | 2026-12-13 | accepted |
 | [ADR-0015](0015-level-cap-30-overlapping-chapter-levels.md) | Trần cấp người chơi 30; cấp quái chia theo quy tắc chồng chương, không theo dải cố định | 2026-12-17 | accepted |
 | [ADR-0016](0016-drops-on-every-stage-scaled-by-chapter.md) | Đồ rơi theo tỷ lệ ở mọi màn, chất lượng tăng theo chương | 2026-12-17 | accepted |
+| [ADR-0017](0017-level-cap-held-at-30-by-compressing-chapters.md) | Giữ trần cấp 30, dồn dải cấp các chương sau cùng khi thêm chương 6 | 2026-12-21 | accepted |
 
 Trạng thái: `accepted` · `superseded by ADR-00xx` · `deprecated`
 
