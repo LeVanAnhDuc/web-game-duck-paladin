@@ -2,7 +2,7 @@
 
 > **Trả lời:** Đang làm gì, tiếp theo làm gì, và đang nợ những gì?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-21 · nợ hết giờ và dư địa cấp chương 5 (chapters-4-5 Task 9); thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
+> **Cập nhật:** 2026-12-21 · chương 4–5 xây xong, chờ gộp; thêm nợ rig-lite, hình mờ bảng bộ phận, dư địa vật cảnh Làng; nợ hết giờ và dư địa cấp chương 5 (chapters-4-5 Task 9); thêm `river_far` vào nợ nền PNG nặng; 2026-12-18 · trả nợ bot gọi lính ★ (sàn anh hùng), thay bằng nợ lính ★ Lý Bí lệch nhau
 > **Cập nhật khi:** bắt đầu/kết thúc một việc · brainstorm ra việc mới · cố ý đi đường tắt
 
 <!-- CÁCH ĐIỀN
@@ -18,9 +18,9 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Chương 3 · Lý Bí (`docs/specs/chapter-3/`)** trên nhánh `feat/chapter-3`, worktree `.worktrees/chapter-3`: đã xây xong 9 task (trần cấp 30, đồ rơi mọi màn, hồi máu nhà và gọi lính tạm, địa hình Thành lũy, nội dung và hình chương 3, quy tắc cấp quái, cân lại chương 1–3, e2e). Đang chờ owner xem trên trình duyệt, review, và quyết định về số Vạn Xuân đã tăng sức (`docs/specs/chapter-3/design.md` §4.2 ghi chú, nợ "Lính ★ Lý Bí lệch nhau" bên dưới). Chưa gộp vào `main`. Nội dung gốc ở `docs/specs/chapters-2-5/design.md` §Chương 3.
+**Chương 4 · Ngô Quyền và chương 5 · Quang Trung (`docs/specs/chapters-4-5/`)** trên nhánh `feat/chapters-4-5`, worktree `.worktrees/chapters-4-5`: đã xây xong nội dung hai chương (20 màn, 4 anh hùng, 8 lính ★, 4 kỹ năng ★), bốn hiệu ứng kỹ năng mới (làm chậm, hịch, thần tốc, phục binh), nền Sông bằng ảnh AI, hàng biểu tượng đồ rơi gọn (FR-65), cân bằng lần 7–8 và e2e. Đang chờ owner xem trên trình duyệt, review và gộp vào `main`. Chưa gộp. Nội dung gốc ở `docs/specs/chapters-2-5/design.md`.
 
-**Đã gộp vào `main`** (PR #1…#12, không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
+**Đã gộp vào `main`** (PR #1…#13, gồm chương 3 · Lý Bí ở PR #13; không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
 
 ## Việc tiếp theo
 
@@ -60,3 +60,6 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Hub tải thêm ~640 KB (`ui.png` 305 KB + `hub_bg.jpg` 335 KB) | Lần vào Hub đầu tiên nặng hơn ~5% phần hình | Ảnh nạp một lần, dùng lại; JPEG 1536 px chất lượng 74 | Khi đo thấy vào Hub chậm trên điện thoại (cùng mục atlas rig ở trên) |
 | Hết giờ chương 5 (`src/content/chapter5/stages.ts`) | Hết giờ (pháo tầm 280 + khiên mây phản đòn giữ lính cận chiến của bot tới 600 s) chỉ dọn bằng cách chọn bộ quái cho 0 hết giờ ở seed 1…200 (tối đa một khiên mây mỗi bộ gốc, pháo qua `EXTRA` ở 5-5…5-7, 5-9 cấp 29), không bằng cơ chế; pháo tốc 36, tầm 260, phản đòn [0,1; 0,2] đều không tự xóa được | Cổng cân bằng chạy đúng seed 1…200 và đỏ khi có một trận hết giờ, nên lỗi không lọt; chỉnh cơ chế (bot hay luật vòng cuối) là đổi lõi/bot | Khi đổi bộ quái, pháo hay phản đòn chương 5 (xem `balance-sim.md` lần 8) |
 | Dư địa cấp chương 5 | Profile kỳ vọng chạm trần 30 từ 5-6 và cấp Thường chạm 30 ở 5-10; chương 5 đã dùng hết cấp để cân | Trong ADR-0015, Thường ≤ 30; chương 5 vào dải bằng bộ quái | Đợt cân độ khó kế tiếp hoặc chương mới: cân bằng bộ quái, hoặc owner nâng trần theo ADR-0015 |
+| Anh hùng và lính chương 4–5 chạy rig-lite (`src/art/rig/`) | Không có mục `RIG_MANIFEST` hay `templates.ts` cho id chương 4–5; các bảng bộ phận đã có ở `assets/staging/chapters-4-5/parts/` nhưng chưa dùng | Nhập bảng bộ phận cần rig mẫu và chỉnh tay từng id, ngoài phạm vi đợt này; hình toàn thân + rig-lite vẫn chơi được | Khi làm đợt rig cho chương 4–5 (cùng việc "vẽ bảng bộ phận" ở bảng việc tiếp theo) |
+| Hình mờ Gemini trên bảng bộ phận chương 4–5 (`assets/staging/chapters-4-5/parts/`) | Các bảng bộ phận còn dấu sao Gemini; phần xóa của `art:stage` (`WATERMARKS` trong `src/art/watermarks.ts`) chỉ phủ các PNG đã nhập | Bảng chưa nhập vào game nên dấu chưa hiện ra; xóa sớm là làm hai lần | Trước `pnpm art:import` các bảng này: thêm vùng xóa vào `WATERMARKS` |
+| Vật cảnh địa hình Làng chương 5 (`src/scenes/ambient/spec.ts` `AMBIENT_CAP`) | Màn Làng chương 5 dùng 60 trên trần 64 (đo trên ảnh nền 1126 px), còn dư 4 vật cảnh | Trần 64 là giới hạn hiệu năng; test ngân sách vật cảnh vẫn xanh | Khi thêm vật cảnh vào Làng hoặc có màn Làng dài hơn: nén bớt khói/lá hoặc nâng trần có đo |

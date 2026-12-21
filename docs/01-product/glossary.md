@@ -2,7 +2,7 @@
 
 > **Trả lời:** Khái niệm này gọi là gì trong code, và hiện ra sao trên UI?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** — · commit —
+> **Cập nhật:** 2026-12-21 · thêm 4 thuật ngữ chương 4–5 (làm chậm, hịch, thần tốc, phục binh)
 > **Cập nhật khi:** xuất hiện một khái niệm nghiệp vụ mới trong code hoặc UI
 
 <!-- CÁCH ĐIỀN
@@ -62,3 +62,7 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 | Màn | Một màn chơi chương 1, id `c1s1` đến `c1s10` | `StageDef` | Màn 1-1 … Màn 1-10 | Stage |
 
 **Tên bị cấm:** <!-- TODO: những từ đồng nghĩa đã loại, để không ai dùng lại. Ví dụ: dùng `Task`, không dùng `Todo`/`Item`/`Job`. -->
+| Làm chậm | Hiệu ứng kỹ năng sát thương: quái trúng đòn đi chậm đi một phần trong một lúc (Cọc Bạch Đằng) | `slow` (`SkillEffect.damage.slow`, `Unit.slowPct`/`slowMs`) | Làm chậm | |
+| Hịch | Hiệu ứng kỹ năng: lính thêm máu tối đa tạm thời và hồi máu theo phần trăm (Hịch tướng sĩ) | `inspire` (`SkillEffect` kind, `Unit.inspireMs`) | Hịch tướng sĩ | |
+| Thần tốc | Hiệu ứng kỹ năng: hồi chiêu triệu lính chạy nhanh hơn và lính mới ra cũng chạy nhanh trong một lúc | `rush` (`BattleState.rush`, `summonCdPct`) | Thần tốc | |
+| Phục binh | Lệch vị trí gọi lính tạm so với anh hùng, để lính hiện ra phía trước (Lam Sơn tụ nghĩa) | `summon.offset` (`SkillEffect.summon.offset`) | Lam Sơn tụ nghĩa | |
