@@ -132,7 +132,9 @@ describe("rush (Than toc)", () => {
     const rostered = s.units.filter((u) => !before.has(u.id));
     expect(rostered).toHaveLength(1);
     expect(rostered[0]!.hastePct).toBe(0.6);
-    // the same step's status tick has already taken one tick off the new unit's haste
+    // the same step's status tick has already taken one tick off the new unit's haste: a roster
+    // summon lands before that tick, so `left - TICK_MS` is the intended same-step lag, not a bug
+    // (a skill summon, cast between steps below, gets the full `left`)
     expect(rostered[0]!.hasteMs).toBeCloseTo(left - TICK_MS, 6);
 
     const seen = new Set(s.units.map((u) => u.id));

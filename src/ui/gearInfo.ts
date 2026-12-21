@@ -64,7 +64,7 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
         ? tf("ui.shop.effect.wallHeal", { n: n(e.hp), heal: n(e.baseHeal) })
         : tf("ui.shop.effect.wall", { n: n(e.hp) });
     case "summon":
-      return tf(e.offset ? "ui.shop.effect.summonAhead" : "ui.shop.effect.summon", {
+      return tf(e.offset !== undefined ? "ui.shop.effect.summonAhead" : "ui.shop.effect.summon", {
         count: e.count,
         unit: t(e.unitId),
         s: seconds(e.lifeMs * power),
