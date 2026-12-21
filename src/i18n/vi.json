@@ -175,6 +175,7 @@
   "ui.chapter.4": "Chương 4 · Ngô Quyền",
   "ui.chapter.5": "Chương 5 · Quang Trung",
   "ui.chapter.tab": "Chương {n}",
+  "ui.chapter.tabShort": "{n}",
   "ui.chapter.locked": "Thắng màn trùm chương {n} để mở",
   "ui.result.gift": "{hero} gia nhập! Chương {n} đã mở",
   "ui.shop.chapterLocked": "Mở ở chương {n}",

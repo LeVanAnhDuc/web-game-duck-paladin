@@ -9,7 +9,7 @@ import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../h
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
 import { drawButton, drawPanelTitle } from "../launcher";
-import type { ChapterTab, StageNode } from "./hubModel";
+import { TAB_GAP, chapterTabRects, type ChapterTab, type StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -245,19 +245,20 @@ export function drawStageMap(
 function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown: number, onChapter: (id: number) => void): void {
   if (chapters.length < 2) return;
   const { scene: s, layer, area, mt } = ctx;
-  const w = 150;
   const h = Math.max(48, mt);
-  const gap = 10;
-  const right = area.x + area.w - 24;
+  const rects = chapterTabRects(chapters.length, area.x, area.w, mt);
   chapters.forEach((ch, i) => {
-    const x = right - (chapters.length - 1 - i) * (w + gap) - w / 2;
+    const rect = rects[i];
+    if (!rect) return;
+    const { x, w } = rect;
     drawButton(s, layer, {
       x,
       y: area.y + 12 + h / 2,
       w,
       h,
       minTouch: mt,
-      label: tf("ui.chapter.tab", { n: ch.id }),
+      label: tf("ui.chapter.tabShort", { n: ch.id }),
+      hint: tf("ui.chapter.tab", { n: ch.id }),
       fontSize: 22,
       selected: ch.id === shown,
       enabled: ch.unlocked,
@@ -269,7 +270,7 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
       const why = s.add
         .text(x, area.y + 12 + h + 14, tf("ui.chapter.locked", { n: ch.id - 1 }), textStyleFor(s, "body", 12, css.goLo, "700"))
         .setOrigin(0.5, 0);
-      layer.add(clampText(why, w + gap * 2, 2));
+      layer.add(clampText(why, w + TAB_GAP * 2, 2));
     }
   });
 }

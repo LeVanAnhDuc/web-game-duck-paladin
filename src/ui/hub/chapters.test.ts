@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../content";
 import { newProfile, type Profile } from "../../core/profile";
-import { chapterTabs, mapChapter, presetChapterTabs, stageByOrder, stageNodes } from "./hubModel";
+import { chapterTabRects, chapterTabs, mapChapter, presetChapterTabs, stageByOrder, stageNodes } from "./hubModel";
 import { shopModel } from "./shopModel";
 
 function cleared(chapter: number): Profile {
@@ -64,5 +64,24 @@ describe("shop heroes across chapters", () => {
     const p = cleared(1);
     p.heroes.haibatrung = { level: 1 };
     expect(shopModel(p, content).heroes.find((e) => e.id === "haibatrung")?.state).toBe("owned");
+  });
+});
+
+describe("chapter tab row (FR-69)", () => {
+  it("six chapter tabs and the title fit the map row without overlap", () => {
+    // the map plate at the 1280 game width: area.x 40, area.w 1200; touch floor 48
+    const area = { x: 40, w: 1200 };
+    const tabs = chapterTabRects(6, area.x, area.w, 48);
+    expect(tabs).toHaveLength(6);
+    // the widest title ("Chương 6 · Lý Thường Kiệt", 32 px Baloo) over-estimated at 0.65 em per char,
+    // plus the ribbon tails
+    const label = "Chương 6 · Lý Thường Kiệt";
+    const titleRight = area.x + 28 + label.length * 32 * 0.65 + 80;
+    for (const tab of tabs) expect(tab.x - tab.w / 2).toBeGreaterThanOrEqual(titleRight);
+    for (let i = 1; i < tabs.length; i++) {
+      expect(tabs[i]!.x - tabs[i]!.w / 2).toBeGreaterThan(tabs[i - 1]!.x + tabs[i - 1]!.w / 2);
+    }
+    const last = tabs[5]!;
+    expect(last.x + last.w / 2).toBeLessThanOrEqual(area.x + area.w);
   });
 });
