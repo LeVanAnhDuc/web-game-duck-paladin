@@ -9,7 +9,7 @@ import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../h
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
 import { drawButton, drawPanelTitle } from "../launcher";
-import { TAB_GAP, chapterTabRects, type ChapterTab, type StageNode } from "./hubModel";
+import { chapterTabRects, type ChapterTab, type StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
