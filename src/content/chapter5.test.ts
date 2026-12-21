@@ -105,10 +105,10 @@ describe("chapter 5 content (chapters-4-5 design §5, FR-62)", () => {
     });
   });
 
-  it("makes the fire lance a short heavy bow and the gun outrange every player unit", () => {
+  it("makes the fire lance a heavy bow of luong_cung's reach and the gun outrange every player unit", () => {
     const ht = unit("minh_hoathuong").stats;
     const cung = unit("luong_cung").stats;
-    expect(ht.range).toBeLessThan(cung.range);
+    expect(ht.range).toBe(cung.range);
     expect(ht.atk).toBeGreaterThan(cung.atk);
     expect(ht.atkIntervalMs).toBeGreaterThan(cung.atkIntervalMs);
     const phao = unit("thanh_phao").stats;

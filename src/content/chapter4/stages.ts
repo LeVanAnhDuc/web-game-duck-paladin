@@ -18,7 +18,11 @@ const TERRAINS: TerrainId[] = [
   "river",
 ];
 
-/** Normal win reward: picks up above chapter 3's last stage (1200) and keeps rising. Placeholder. */
+/**
+ * Normal win reward: picks up above chapter 3's last stage (1200) and keeps rising. Kept from
+ * the content pass: Gióng is 26-28 through the chapter and every cell sits in its band with it
+ * (balance-sim.md, lần 8).
+ */
 const GOLD = [1250, 1275, 1300, 1325, 1350, 1375, 1400, 1425, 1450, 1500];
 
 const THUY = "namhan_thuy";
@@ -30,34 +34,34 @@ const KHIEN = "nguyen_khien";
 
 /**
  * Enemy pool per stage; a repeated id is a weight. History's order: the Southern Han alone on
- * 4-1 to 4-3, the Yuan shields and iron horse joining from 4-4, the horse archers from 4-6,
- * the Yuan over half the pool from 4-8. Placeholder until the chapter 4 balance pass (plan
- * Task 9).
+ * 4-1 to 4-3, the Yuan shields and iron horse joining from 4-4, the horse archers from 4-5,
+ * the Yuan over half the pool from 4-8. The ranged share is the dial: melee-only pools read
+ * 100% at any level up to 30, so the crossbow junk is in every stage from 4-1 (owner ruling
+ * 2026-12-21). Tuned with `pnpm sim 200 --chapter 4` (docs/specs/chapter-1/balance-sim.md,
+ * lần 8).
  */
 const POOLS: string[][] = [
-  [THUY, THUY, TRONG],
-  [THUY, THUY, TRONG],
-  [THUY, THUY, TRONG, TRONG],
-  [THUY, THUY, TRONG, KHIEN, THIETKY],
-  [THUY, TRONG, THUYEN, KHIEN, THIETKY],
-  [THUY, TRONG, THUYEN, KHIEN, THIETKY, KYCUNG],
-  [THUY, THUY, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
-  [THUY, THUYEN, KHIEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
-  [THUY, THUYEN, TRONG, KHIEN, THIETKY, THIETKY, KYCUNG, KYCUNG],
-  [THUY, TRONG, THUYEN, KHIEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
+  [THUY, TRONG, THUYEN, THUYEN],
+  [THUY, TRONG, THUYEN, THUYEN, THUYEN],
+  [THUY, TRONG, THUYEN, THUYEN],
+  [TRONG, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY],
+  [TRONG, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG],
+  [TRONG, THUYEN, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
+  [THUY, TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
 ];
 
 /**
  * Enemy level per stage at Normal (ADR-0015): 4-1 opens at chapter 3's middle stage (3-5,
- * level 18) and climbs to 26 (design §6.1).
+ * level 18). The steps at 4-4 and 4-6 are where the sim asked for them: the plain (4-6) is
+ * Gióng's terrain and read Easy 97-100% below level 26.
  */
-const LEVELS = [18, 19, 19, 20, 22, 22, 23, 24, 25, 26];
+const LEVELS = [18, 19, 19, 24, 24, 26, 26, 26, 28, 28];
 
-/**
- * The fine dial, as chapter 3's: extra ids after the tripled pool. The war junk is the heavy
- * dial, as chapter 3's catapult: it comes in here, once, before it joins the pools.
- */
-const EXTRA: string[][] = [[], [THUYEN], [THUYEN], [THUYEN], [], [], [], [THUY], [THUYEN], [KYCUNG]];
+/** The fine dial, as chapter 3's: extra ids after the tripled pool. */
+const EXTRA: string[][] = [[TRONG], [], [THUY, TRONG], [], [], [], [], [], [], []];
 
 export const stages: StageDef[] = buildChapterStages({
   chapter: 4,

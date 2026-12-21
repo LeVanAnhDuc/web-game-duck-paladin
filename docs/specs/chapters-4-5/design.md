@@ -249,9 +249,9 @@ Lính ★ đắt nhất của mỗi anh hùng là lính bot mới để dành (�
 | Id | Lớp / vai | Năng lực | Kỹ năng cấp | Gốc chỉ số |
 | --- | --- | --- | --- | --- |
 | `namhan_thuy` | giáo | — | `pierce` (giáo móc) | như `luong_giao` |
-| `namhan_thuyen` | khiên, chậm, máu trâu | — | `cleave` | như `han_thuy` (lâu thuyền chương 2) |
+| `namhan_thuyen` | cung (`ranged`), chậm | — | `volley` | cung nỏ `han_no` trên thân thuyền, máu 120 (§6.5, phán quyết owner 2026-12-21; trước: khiên như `han_thuy`, `cleave`) |
 | `namhan_trong` | hỗ trợ (`drummer`) | `aura` công +, `defPct` | `tempo` | như `han_quansai` |
-| `nguyen_kycung` | kỵ, `role: "ranged"`, nhanh | — | `volley` | cung ngắn hơn `luong_cung`, chạy nhanh hơn |
+| `nguyen_kycung` | kỵ, `role: "ranged"`, nhanh | — | `volley` | cung `luong_cung` (tầm 170, công 14) trên ngựa nhanh (§6.5; trước: tầm 140, công 12) |
 | `nguyen_thietky` | kỵ | `charge` | `stun` | nặng hơn `duong_ky`, chậm hơn |
 | `nguyen_khien` | khiên | — | `stoneskin` | như `duong_khien` |
 | `nguyen_vanho` | tinh nhuệ, bộ binh | — | `cleave` | như `duong_douy` |
@@ -264,9 +264,8 @@ khai tay với lớp `cavalry`.
 
 Màn, theo thứ tự sử (Nam Hán 938 trước, Nguyên 1288 sau), như chương 3:
 
-- 4-1…4-3: chỉ Nam Hán (lính thủy, tướng trống; thuyền chiến từ 4-2, là "núm nặng" như máy bắn đá
-  chương 3 — vào qua `EXTRA` trước).
-- 4-4…4-7: Nam Hán + Nguyên (khiên và thiết kỵ trước, kỵ cung từ 4-6).
+- 4-1…4-3: chỉ Nam Hán (lính thủy, tướng trống, thuyền chiến bắn nỏ **từ 4-1** — §6.5).
+- 4-4…4-7: Nam Hán + Nguyên (khiên và thiết kỵ trước, kỵ cung từ 4-5).
 - 4-8…4-10: nghiêng về Nguyên (quân Nguyên > nửa pool); trùm **nguyên soái** ở 4-10.
 - Tinh nhuệ **vạn hộ** ở mọi màn, kể cả màn chỉ Nam Hán (một tinh nhuệ mỗi chương, theo gốc §1 — chương
   3 cũng để đô úy Đường ở màn chỉ Lương).
@@ -365,7 +364,7 @@ tóc. Tên hiển thị "quân Minh", "quân Thanh".
 | Id | Lớp / vai | Năng lực | Kỹ năng cấp | Gốc chỉ số |
 | --- | --- | --- | --- | --- |
 | `minh_giao` | giáo | — | `pierce` | như `luong_giao` |
-| `minh_hoathuong` | cung (`ranged`), tầm ngắn, đòn nặng chậm | — | `volley` | như `luong_cung`, tầm ngắn hơn |
+| `minh_hoathuong` | cung (`ranged`), đòn nặng chậm | — | `volley` | như `luong_cung`, cùng tầm 170 (§6.5; trước: tầm 130) |
 | `minh_tuongtrong` | hỗ trợ (`drummer`) | `aura` công +, `defPct` | `tempo` | như `han_quansai` |
 | `thanh_ky` | kỵ | `charge` | `knockback` | như `duong_ky` |
 | `thanh_khienmay` | khiên | — | `reflect` | như `duong_khien` |
@@ -381,7 +380,7 @@ Cùng lý do, kiểm lại `knockback` của lính ★ chương 4: `thuy_binh_th
 Màn, theo thứ tự sử (Minh 1418–1427 trước, Thanh 1789 sau):
 
 - 5-1…5-3: chỉ Minh (giáo, hỏa thương, tướng trống).
-- 5-4…5-7: Minh + Thanh (kỵ, khiên mây vào dần; pháo từ 5-5 qua `EXTRA`).
+- 5-4…5-7: Minh + Thanh (kỵ, khiên mây vào dần; pháo từ 5-5 qua `EXTRA`, vào bộ gốc từ 5-8).
 - 5-8…5-10: nghiêng về Thanh; trùm **tổng đốc** ở 5-10. Tinh nhuệ **đề đốc** ở mọi màn.
 
 Quang Trung là quà nhưng quân của ông (Thanh) đến sau quân Minh của Lê Lợi: giữ thứ tự sử thay vì
@@ -421,12 +420,22 @@ thứ tự anh hùng (Claude chọn; sàn Quang Trung vẫn đo ở 5-1/5-5/5-10
   chỗ "quái vượt 30". Nếu cân bằng đòi Thường > 30 thì dừng và hỏi owner (nâng trần theo ADR-0015),
   không tự vượt.
 - Plan có task cân bằng dò trong quy tắc; chương 1 không đổi cấp.
+- **Sau cân bằng (plan Task 9, balance-sim.md lần 8):**
+
+  | Chương | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 4 | 18 | 19 | 19 | 24 | **24** | 26 | 26 | 26 | 28 | 28 |
+  | 5 | 25 | 25 | 25 | 26 | 26 | 27 | 27 | 28 | 29 | 30 |
+
+  5-1 = 25 = giữa chương 4 (24) + 1; > 18, ≤ 28. Thường không vượt 30.
 
 ### 6.2 Quà chương và giá
 
 `giftLevel` chương 4 và 5 đo bằng `pnpm sim --chapter 4|5` như chương 3 (cấp Gióng trong hồ sơ kỳ
 vọng khi tới 4-1 / 5-1, chặn ở anh hùng mạnh nhất). Hồ sơ kỳ vọng nhiều khả năng đã chạm 30 ở chương
 5: khi đó `giftLevel` = 30. Vàng thưởng đủ cho đường giá tới cấp quái của chương (dò bằng sim).
+Đo (Task 9): Gióng **26** khi tới 4-1 và **28** khi tới 5-1 (chưa chạm 30: chạm từ 5-6), nên
+`giftLevel` 26 / 28. Vàng giữ như bản nội dung (1250…1500, 1550…1800): mọi ô vào dải với nó.
 
 ### 6.3 Đồ rơi (ADR-0016, không đổi luật)
 
@@ -440,6 +449,29 @@ Cùng dải, cùng quy trình chương 3: bảng chương 4–5 thêm vào `bala
 `src/sim/balance/chapter4-stage-*.test.ts`, `chapter5-stage-*.test.ts`; sàn anh hùng tặng như §1. Mô
 phỏng vẫn chơi Gióng cho chương 4–5 trừ khi số đo đòi đổi (lý do `chapter-2/design.md` §3), nay với
 bot gọi lính ★ (§2.3).
+
+### 6.5 Phán quyết owner 2026-12-21: "Đổi quân địch"
+
+Task 9 dừng ở lần dò đầu (BLOCKED): với bộ quái của Task 7–8, chương 4 **100% mọi ô ở mọi cấp tới
+30**. 4-1 chỉ Nam Hán (cận chiến) ở cấp 19, 22, 25, 28 đều 100/100 (Thường/Khó), cấp 30 99/97. Bot và
+profile chương 4 dọn sạch quân cận chiến; ở chương 2–3 mối đe dọa đến từ cung nỏ (`han_no`,
+`luong_cung` tầm 170) và máy bắn đá. Owner cho đổi chỉ số và vai quân địch chương 4–5 (giữ id, giữ
+hình) để mỗi chương có quân đánh xa từ màn đầu:
+
+- `namhan_thuyen`: thuyền chiến chở lính nỏ. Lớp `archer`, cung `han_no` (công 14, 1100 ms, tầm 170)
+  trên thân thuyền chậm (tốc 40), máu 120, kỹ năng cấp `volley` (`no_ban_loat`), giá 34 giữ nguyên
+  (√(máu × dps) so với 22 của `han_no`). Được vào 4-1 (bỏ luật "từ 4-2").
+- `nguyen_kycung`: cung của `luong_cung` (tầm 170, công 14) trên ngựa nhanh; giá 24 giữ. Vào từ 4-5.
+- `minh_hoathuong`: tầm 130 → 170 (bằng `luong_cung`), giữ đòn nặng chậm; giá 22 giữ.
+- `thanh_phao` giữ nguyên (tầm 280, tốc 30). Hết giờ từ 5-5 dọn bằng dữ liệu: khiên mây tối đa một
+  bản mỗi bộ gốc, pháo vào qua `EXTRA` ở 5-5…5-7. Ở bộ chốt seed 1…200 không còn hết giờ.
+
+Núm mềm là **tỷ lệ quân đánh xa trong bộ**, không phải tầm: tầm của tướng trống `namhan_trong` 60 →
+150 làm 4-1 rơi từ 100% xuống 4% (vách đá, không dùng); tầm kỵ cung 170 → 200 gần như không dịch.
+
+Sàn Quang Trung, lính ★: với `tayson_vong` tầm 35, sàn là 18% / 0% / 0% (5-1 / 5-5 / 5-10), và
+không nhích khi đổi `than_toc`, giá voi, hay chỉ số vọng ×2. Tầm 50 vẫn 0%, tầm 60 là 95–98%. Vọng
+đánh bằng đòn khiêng, nên tầm 60 (vẫn `melee`). Chi tiết số: `balance-sim.md` lần 8.
 
 ## 7. Hình
 

@@ -4,7 +4,8 @@ export const skills: SkillDef[] = [
   // signature skills (come with the hero, never sold)
   {
     // Than toc: the forced march, every unit runs faster and the summons come back twice as
-    // fast for a while (chapters-4-5 design §5.3a). Cost and cooldown are placeholders.
+    // fast for a while (chapters-4-5 design §5.3a). Cost and cooldown kept by the balance pass:
+    // Quang Trung's floor did not move with the skill (balance-sim.md lần 8).
     id: "than_toc",
     cost: 40,
     cooldownMs: 14000,

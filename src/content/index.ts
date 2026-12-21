@@ -56,12 +56,12 @@ const chapters: ChapterDef[] = [
   { id: 3, heroIds: heroes3.map((h) => h.id), giftHeroIds: ["lybi"], giftLevel: 24,
     dropIds: ["da_lan", "phong_hoa_dai", "lay_no_dong", "giap_la"],
   },
-  // giftLevel: a placeholder until the chapter 4 balance pass measures it (plan Task 9)
+  // giftLevel: Giong's level in the expected profile on arrival at 4-1 (pnpm sim --chapter 4)
   { id: 4, heroIds: heroes4.map((h) => h.id), giftHeroIds: ["ngoquyen"], giftLevel: 26,
     dropIds: ["thuyen_moi", "hoi_dien_hong", "mai_cheo", "mui_giao_sat"],
   },
-  // giftLevel: a placeholder until the chapter 5 balance pass measures it (plan Task 9)
-  { id: 5, heroIds: heroes5.map((h) => h.id), giftHeroIds: ["quangtrung"], giftLevel: 30,
+  // giftLevel: Giong's level in the expected profile on arrival at 5-1 (pnpm sim --chapter 5)
+  { id: 5, heroIds: heroes5.map((h) => h.id), giftHeroIds: ["quangtrung"], giftLevel: 28,
     dropIds: ["hoa_phao", "an_tet_som", "guom_thuan_thien", "co_lenh"],
   },
 ];

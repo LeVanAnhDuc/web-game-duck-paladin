@@ -4,7 +4,7 @@ export const skills: SkillDef[] = [
   // signature skills (come with the hero, never sold)
   {
     // Coc Bach Dang: stakes rise in front of the hero, wound and slow the foes on them
-    // (chapters-4-5 design §4.3a). Blow and radius are placeholders for the balance pass.
+    // (chapters-4-5 design §4.3a). Blow and radius kept by the balance pass (floor 100%).
     id: "coc_bach_dang",
     cost: 40,
     cooldownMs: 10000,

@@ -54,16 +54,17 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
     for (const s of ch4Stages.slice(0, 3)) {
       for (const id of s.enemyPool) expect(southernHan, `${s.id} ${id}`).toContain(id);
     }
-    // the war junk comes up from 4-2
-    expect(ch4Stages[0]!.enemyPool).not.toContain("namhan_thuyen");
-    expect(ch4Stages[1]!.enemyPool).toContain("namhan_thuyen");
+    // a ranged threat from the first stage: the war junk's crossbows (owner ruling 2026-12-21)
+    for (const s of ch4Stages) {
+      expect(s.enemyPool.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
+    }
+    expect(ch4Stages[0]!.enemyPool).toContain("namhan_thuyen");
     for (const s of ch4Stages.slice(3)) {
       expect(s.enemyPool.some((id) => yuan.includes(id)), s.id).toBe(true);
     }
-    // the shields and the iron horse first, the horse archers from 4-6
+    // the shields and the iron horse first, the horse archers no earlier than 4-4
     expect(ch4Stages[3]!.enemyPool).toContain("nguyen_khien");
     expect(ch4Stages[3]!.enemyPool).toContain("nguyen_thietky");
-    for (const s of ch4Stages.slice(0, 5)) expect(s.enemyPool, s.id).not.toContain("nguyen_kycung");
     expect(ch4Stages[5]!.enemyPool).toContain("nguyen_kycung");
     // 4-8 to 4-10 lean Yuan
     for (const s of ch4Stages.slice(7)) {
@@ -85,7 +86,8 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
     expect(unit("nguyen_vanho").elite).toBe(true);
     expect(unit("nguyen_nguyensoai").boss).toBe(true);
     expect(unit("namhan_thuy").unitClass).toBe("spear");
-    expect(unit("namhan_thuyen").unitClass).toBe("shield");
+    expect(unit("namhan_thuyen").unitClass).toBe("archer");
+    expect(roleOf(unit("namhan_thuyen"))).toBe("ranged");
     expect(unit("namhan_trong").ability).toMatchObject({ kind: "aura", stat: "atk" });
     const drum = unit("namhan_trong").ability;
     if (drum?.kind === "aura") expect(drum.defPct).toBeGreaterThan(0);
@@ -98,7 +100,7 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
     const kinds = Object.fromEntries(ch4Enemies.map((id) => [id, unit(id).levelSkill?.effect.kind]));
     expect(kinds).toEqual({
       namhan_thuy: "pierce",
-      namhan_thuyen: "cleave",
+      namhan_thuyen: "volley",
       namhan_trong: "tempo",
       nguyen_kycung: "volley",
       nguyen_thietky: "stun",
@@ -108,10 +110,11 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
     });
   });
 
-  it("makes the horse archer a shorter, faster bow and the iron horse a heavier, slower rider", () => {
+  it("makes the horse archer luong_cung's bow on a faster horse and the iron horse a heavier, slower rider", () => {
     const kc = unit("nguyen_kycung").stats;
     const cung = unit("luong_cung").stats;
-    expect(kc.range).toBeLessThan(cung.range);
+    expect(kc.range).toBe(cung.range);
+    expect(kc.atk).toBe(cung.atk);
     expect(kc.speed).toBeGreaterThan(cung.speed);
     const tk = unit("nguyen_thietky").stats;
     const ky = unit("duong_ky").stats;

@@ -20,14 +20,17 @@ export const enemyUnits: UnitDef[] = [
     levelSkill: { id: "giao_moc", effect: { kind: "pierce", extra: [1, 2], pct: 0.5, depth: 50 } },
   },
   {
-    // as han_thuy (chapter 2's tower ship): slow, a wall of hp; a shield because it soaks
+    // a war junk with crossbowmen aboard (owner ruling 2026-12-21): han_no's bow on a slow hull
+    // with 2.5x its hp. The Southern Han had no other ranged troop, and a melee-only army cannot
+    // threaten the expected profile at any level (balance-sim.md, lần 8). Cost: sqrt(hp * dps)
+    // against han_no's 22.
     id: "namhan_thuyen",
     side: "enemy",
-    unitClass: "shield",
+    unitClass: "archer",
     cost: 34,
     cooldownMs: 0,
-    stats: { hp: 367, atk: 12.2, atkIntervalMs: 1400, range: 40, speed: 40, size: 1.5 },
-    levelSkill: { id: "dam_man", effect: { kind: "cleave", targets: [2, 3] } },
+    stats: { hp: 120, atk: 14, atkIntervalMs: 1100, range: 170, speed: 40, size: 1.5 },
+    levelSkill: { id: "no_ban_loat", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {
     // as han_quansai: the war drummer hits little, the troops around him hit harder and hold
@@ -42,14 +45,15 @@ export const enemyUnits: UnitDef[] = [
   },
   // the Yuan: grey fur, brown leather
   {
-    // a horse archer: a shorter bow than luong_cung, on a fast horse
+    // a horse archer: luong_cung's bow on a fast horse (owner ruling 2026-12-21; the 140 px
+    // bow was no threat at any level, balance-sim.md lần 8). Cost: sqrt(hp * dps) as before.
     id: "nguyen_kycung",
     side: "enemy",
     unitClass: "cavalry",
     role: "ranged",
     cost: 24,
     cooldownMs: 0,
-    stats: { hp: 60, atk: 12, atkIntervalMs: 1100, range: 140, speed: 110, size: 1.3 },
+    stats: { hp: 60, atk: 14, atkIntervalMs: 1100, range: 170, speed: 110, size: 1.3 },
     levelSkill: { id: "cung_ngua", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {

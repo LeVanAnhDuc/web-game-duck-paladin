@@ -12,7 +12,9 @@ import type { UnitDef } from "../../core/types";
 export const playerUnits: UnitDef[] = [
   // Quang Trung: the Tay Son army
   {
-    // two carry one in a hammock and take turns: the forced march's cheap stream
+    // two carry one in a hammock and take turns: the forced march's cheap stream. They fight
+    // with the carrying poles, so a pole's reach (60): at a sword's 35 Quang Trung's floor read
+    // 0% at 5-5 and 5-10, at 60 95-98% (balance-sim.md, lần 8)
     id: "tayson_vong",
     side: "player",
     unitClass: "infantry",
@@ -21,7 +23,7 @@ export const playerUnits: UnitDef[] = [
     cooldownMs: 1500,
     heroId: "quangtrung",
     levelPriceBase: 25,
-    stats: { hp: 75, atk: 10, atkIntervalMs: 900, range: 35, speed: 112, size: 0.95 },
+    stats: { hp: 75, atk: 10, atkIntervalMs: 900, range: 60, speed: 112, size: 0.95 },
     levelSkill: { id: "thay_vong", effect: { kind: "stoneskin", pct: [0.1, 0.2] } },
   },
   {

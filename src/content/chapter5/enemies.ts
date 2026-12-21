@@ -20,13 +20,14 @@ export const enemyUnits: UnitDef[] = [
     levelSkill: { id: "giao_minh", effect: { kind: "pierce", extra: [1, 2], pct: 0.5, depth: 50 } },
   },
   {
-    // the fire lance: luong_cung's dps in fewer, heavier shots from closer in
+    // the fire lance: luong_cung's dps and reach in fewer, heavier shots (owner ruling
+    // 2026-12-21: at 130 px the Ming had no threat on 5-1 to 5-3, balance-sim.md lần 8)
     id: "minh_hoathuong",
     side: "enemy",
     unitClass: "archer",
     cost: 22,
     cooldownMs: 0,
-    stats: { hp: 48, atk: 22, atkIntervalMs: 1700, range: 130, speed: 64, size: 1 },
+    stats: { hp: 48, atk: 22, atkIntervalMs: 1700, range: 170, speed: 64, size: 1 },
     levelSkill: { id: "hoa_mai", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {
