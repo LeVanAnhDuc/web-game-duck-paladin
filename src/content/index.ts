@@ -21,6 +21,13 @@ import { items as items3 } from "./chapter3/items";
 import { skills as skills3 } from "./chapter3/skills";
 import { stages as stages3 } from "./chapter3/stages";
 import { playerUnits as playerUnits3 } from "./chapter3/units";
+import { cards as cards4 } from "./chapter4/cards";
+import { enemyUnits as enemyUnits4 } from "./chapter4/enemies";
+import { heroes as heroes4 } from "./chapter4/heroes";
+import { items as items4 } from "./chapter4/items";
+import { skills as skills4 } from "./chapter4/skills";
+import { stages as stages4 } from "./chapter4/stages";
+import { playerUnits as playerUnits4 } from "./chapter4/units";
 
 function byId<T extends { id: string }>(list: T[]): Record<string, T> {
   return Object.fromEntries(list.map((x) => [x.id, x]));
@@ -42,15 +49,22 @@ const chapters: ChapterDef[] = [
   { id: 3, heroIds: heroes3.map((h) => h.id), giftHeroIds: ["lybi"], giftLevel: 24,
     dropIds: ["da_lan", "phong_hoa_dai", "lay_no_dong", "giap_la"],
   },
+  // giftLevel: a placeholder until the chapter 4 balance pass measures it (plan Task 9)
+  { id: 4, heroIds: heroes4.map((h) => h.id), giftHeroIds: ["ngoquyen"], giftLevel: 26,
+    dropIds: ["thuyen_moi", "hoi_dien_hong", "mai_cheo", "mui_giao_sat"],
+  },
 ];
 
 export const content: ContentIndex = {
-  units: byId([...playerUnits, ...playerUnits2, ...playerUnits3, ...enemyUnits, ...enemyUnits2, ...enemyUnits3]),
-  heroes: byId([...heroes, ...heroes2, ...heroes3]),
-  skills: byId([...skills, ...skills2, ...skills3]),
-  items: byId([...items, ...items2, ...items3]),
-  cards: byId([...cards, ...cards2, ...cards3]),
-  stages: [...stages, ...stages2, ...stages3],
+  units: byId([
+    ...playerUnits, ...playerUnits2, ...playerUnits3, ...playerUnits4,
+    ...enemyUnits, ...enemyUnits2, ...enemyUnits3, ...enemyUnits4,
+  ]),
+  heroes: byId([...heroes, ...heroes2, ...heroes3, ...heroes4]),
+  skills: byId([...skills, ...skills2, ...skills3, ...skills4]),
+  items: byId([...items, ...items2, ...items3, ...items4]),
+  cards: byId([...cards, ...cards2, ...cards3, ...cards4]),
+  stages: [...stages, ...stages2, ...stages3, ...stages4],
   missionTemplates,
   // the start gift is chapter 1's, one source of truth for both lists
   giftHeroIds: chapters[0]!.giftHeroIds,

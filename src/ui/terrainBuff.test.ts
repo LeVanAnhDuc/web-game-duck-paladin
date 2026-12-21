@@ -89,7 +89,7 @@ describe("mapTerrainBuff (chapter map)", () => {
 
   it("is null on a terrain no hero favours", () => {
     expect(mapTerrainBuff(content, "village")).toBeNull();
-    expect(mapTerrainBuff(content, "river")).toBeNull();
+    expect(mapTerrainBuff(content, "river", ["giong", "sontinh"])).toBeNull();
   });
 });
 
@@ -100,10 +100,13 @@ describe("river (Sông)", () => {
     heroes: { ...content.heroes, giong: { ...content.heroes["giong"]!, affinity: "river" as const } },
   };
 
-  it("chapter 1: no hero is buffed on the river, and every text says so", () => {
-    expect(terrainHeroIds(content, "river")).toEqual([]);
+  it("chapter 1: no hero is buffed on the river, and the text names chapter 4's river hero", () => {
+    expect(terrainHeroIds(content, "river")).toEqual(["ngoquyen", "tranhungdao"]);
     expect(terrainBuff(content, "river", "giong").active).toBe(false);
-    expect(describeTerrainBuff(content, "river", "giong", ["giong"])).toBe("Không có buff địa hình ở màn này");
+    expect(describeTerrainBuff(content, "river", "giong", ["giong"])).toBe(
+      "Không có buff địa hình ở màn này · Ngô Quyền (chưa có) hợp Sông",
+    );
+    expect(mapTerrainBuff(content, "river", ["giong", "sontinh"])).toBeNull();
     expect(heroTerrainBuffLabel(content.heroes["giong"]!, "river")).toBeNull();
   });
 
@@ -111,7 +114,8 @@ describe("river (Sông)", () => {
     expect(describeTerrainBuff(withRiverHero, "river", "giong", ["giong"])).toBe(
       `Sông: Thánh Gióng +${PCT}% máu, +${PCT}% công · Lính ★ (Ngựa sắt, Đội tre) +${PCT}% máu, +${PCT}% công`,
     );
-    expect(mapTerrainBuff(withRiverHero, "river")).toBe(`★ Thánh Gióng +${PCT}% máu, công`);
+    expect(mapTerrainBuff(withRiverHero, "river", ["giong", "sontinh"])).toBe(`★ Thánh Gióng +${PCT}% máu, công`);
+    expect(mapTerrainBuff(content, "river")).toBe(`★ Ngô Quyền, Hưng Đạo +${PCT}%`);
     expect(favouredTerrainLabel(withRiverHero, "ngua_sat")).toBe(`Mạnh hơn ở Sông: +${PCT}% máu, công`);
   });
 });

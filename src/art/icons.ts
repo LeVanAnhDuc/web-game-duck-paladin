@@ -184,6 +184,50 @@ const PICTOGRAMS: Record<string, string> = {
     `<path d="M30 46 L98 46 M29 64 L99 64 M28 84 L100 84" fill="none" stroke="${css.chamLo}" stroke-width="4"/>` +
     `<path d="M42 28 L42 104 M56 26 L56 108 M72 26 L72 108 M86 28 L86 104" fill="none" stroke="${css.chamHi}" stroke-width="3"/>` +
     `<path d="M50 18 Q64 28 78 18" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>`,
+  // chapter 4 — sharpened stakes rising out of the river
+  coc_bach_dang:
+    `<path d="M22 108 L22 46 L32 18 L42 46 L42 108 Z M54 108 L54 36 L64 8 L74 36 L74 108 Z M86 108 L86 46 L96 18 L106 46 L106 108 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M24 46 L40 46 M56 36 L72 36 M88 46 L104 46" fill="none" stroke="${css.goLo}" stroke-width="4"/>` +
+    `<path d="M10 84 Q24 76 38 84 Q52 92 66 84 Q80 76 94 84 Q108 92 120 84 L120 116 L10 116 Z" fill="${css.cham}" ${S}/>` +
+    `<path d="M18 100 Q30 94 42 100 M70 100 Q82 94 94 100" fill="none" stroke="${css.chamHi}" stroke-width="4" stroke-linecap="round"/>`,
+  // the proclamation: an unrolled scroll with a red seal
+  hich_tuong_si:
+    `<path d="M28 22 L100 22 L100 102 L28 102 Z" fill="${css.paperDot}" ${S}/>` +
+    `<rect x="18" y="14" width="92" height="12" rx="6" fill="${css.go}" ${S}/>` +
+    `<rect x="18" y="98" width="92" height="12" rx="6" fill="${css.go}" ${S}/>` +
+    `<path d="M88 36 L88 84 M74 36 L74 76 M60 36 L60 84 M46 36 L46 66" fill="none" ${S2}/>` +
+    `<rect x="36" y="72" width="18" height="18" fill="${css.son}" ${S2}/>`,
+  // a decoy boat on the waves, a straw figure and a flag aboard
+  thuyen_moi:
+    `<path d="M14 76 L114 76 Q104 98 82 100 L42 100 Q22 98 14 76 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M24 86 L104 86" fill="none" stroke="${css.goLo}" stroke-width="4"/>` +
+    `<path d="M64 76 L64 20" fill="none" ${S}/>` +
+    `<path d="M64 22 L92 30 L64 40 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M40 76 L40 50 M30 58 L50 58" fill="none" stroke="${css.ngheLo}" stroke-width="7" stroke-linecap="round"/>` +
+    `<circle cx="40" cy="44" r="7" fill="${css.nghe}" ${S2}/>` +
+    `<path d="M8 110 Q24 102 40 110 Q56 118 72 110 Q88 102 104 110 Q114 116 122 110" fill="none" stroke="${css.cham}" stroke-width="5" stroke-linecap="round"/>`,
+  // one mind: a round shield with three raised hands behind it
+  hoi_dien_hong:
+    `<path d="M34 60 L34 22 M64 52 L64 12 M94 60 L94 22" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M34 60 L34 22 M64 52 L64 12 M94 60 L94 22" fill="none" stroke="${css.nghe}" stroke-width="7" stroke-linecap="round"/>` +
+    `<circle cx="64" cy="80" r="32" fill="${css.cham}" ${S}/>` +
+    `<circle cx="64" cy="80" r="20" fill="none" stroke="${css.chamHi}" stroke-width="4"/>` +
+    `<path d="M64 66 L68 76 L78 78 L70 84 L72 94 L64 88 L56 94 L58 84 L50 78 L60 76 Z" fill="${css.son}" ${S2}/>`,
+  // an oar across the frame, blade down in the water
+  mai_cheo:
+    `<path d="M100 16 L48 76" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M100 16 L48 76" fill="none" stroke="${css.go}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M50 70 Q20 88 22 110 Q44 112 58 82 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M90 26 L98 34" fill="none" stroke="${css.son}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M10 104 Q26 96 42 104 M74 104 Q90 96 106 104" fill="none" stroke="${css.cham}" stroke-width="5" stroke-linecap="round"/>`,
+  // an iron spear head on its shaft, a red tassel at the socket
+  mui_giao_sat:
+    `<path d="M64 76 L64 120" fill="none" stroke="${css.ink}" stroke-width="12" stroke-linecap="round"/>` +
+    `<path d="M64 76 L64 120" fill="none" stroke="${css.go}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M64 8 L84 54 L72 68 L56 68 L44 54 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M64 14 L64 62" fill="none" stroke="${css.ink}" stroke-width="3"/>` +
+    `<path d="M56 70 L72 70 L70 80 L58 80 Z" fill="${css.ngheLo}" ${S2}/>` +
+    `<path d="M58 80 Q48 92 52 104 M64 80 Q62 94 64 106 M70 80 Q80 92 76 104" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
 };
 
 const FALLBACK =
