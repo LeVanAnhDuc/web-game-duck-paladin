@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { svgDataUrl } from "../../art/loadArt";
-import { terrainLayers } from "../../art/terrain";
+import { TERRAINS, terrainLayers } from "../../art/terrain";
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import type { Difficulty, TerrainId } from "../../core/types";
@@ -14,7 +14,6 @@ import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
 
-const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
 const thumbKey = (terrain: TerrainId): string => `hub:thumb:${terrain}`;
 const THUMB_FRAME = "thumb";
 /** The code far layer rasterised small: 512 × 128, of which the left 170 × 128 is the thumbnail. */

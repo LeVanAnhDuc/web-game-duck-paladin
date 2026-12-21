@@ -5,7 +5,7 @@ import { rollMissions } from "./missions";
 import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
 import { resolveLevelSkill, roleOf, type ResolvedSkill } from "../levelSkills";
-import { enemyLevelFor, enemyLevelMultiplier, sumPct } from "../stats";
+import { enemyLevelFor, enemyLevelMultiplier, resolveStats, sumPct } from "../stats";
 import type {
   CombatStats,
   ContentIndex,
@@ -162,6 +162,8 @@ export type BattleEvent =
   | { type: "spawned"; id: number; side: Side; unitId: string }
   | { type: "died"; id: number; side: Side; unitId: string }
   | { type: "baseHit"; side: Side }
+  /** a skill restored `amount` hp (the hp actually gained) to the player base */
+  | { type: "baseHealed"; side: "player"; amount: number }
   | { type: "roundStarted"; round: number }
   | { type: "barrierDown" }
   | { type: "skillCast"; skillId: string; x: number }
@@ -214,6 +216,20 @@ export interface BattleState {
   enemyLevel: number;
   /** the level monsters' skills resolve at: the stage's Normal level, whatever the difficulty */
   enemySkillLevel: number;
+}
+
+/**
+ * A player unit's combat stats at `level`: base stats through the level curve, the terrain
+ * buff (its own hero on the hero's affinity terrain) and the battle's modifiers.
+ */
+export function resolvePlayerUnitStats(cfg: BattleConfig, def: UnitDef, level: number): CombatStats {
+  const { hero, stage, mods } = cfg;
+  return resolveStats(def.stats, {
+    level,
+    buffed: def.heroId === hero.def.id && hero.def.affinity === stage.terrain,
+    mods,
+    match: unitMatch(def),
+  });
 }
 
 /** Modifier target matcher for a unit: 'units', its class, or its id. */

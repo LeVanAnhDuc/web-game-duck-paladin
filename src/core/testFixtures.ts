@@ -137,10 +137,6 @@ export const bossStage: StageDef = {
   boss: true,
   bossId: "anBoss",
   goldReward: 300,
-  drops: [
-    { kind: "item", defId: "bronzeHelm", plus: [1, 3], weight: 1 },
-    { kind: "skill", defId: "fireRain", plus: [2, 4], weight: 3 },
-  ],
 };
 
 export const testContent: ContentIndex = {

@@ -1,4 +1,5 @@
 import type { TerrainId } from "../core/types";
+import { TERRAINS } from "./terrain";
 import type { Anchor } from "./rig/slice";
 import { SHEET_COLS, SHEET_ROWS, TEMPLATE_PARTS, declaredTemplate, type RigTemplate } from "./rig/templates";
 
@@ -11,7 +12,6 @@ export const CONTENT_GROUPS = ["heroes", "units", "enemies"] as const;
 export const SCENERY_GROUPS = ["bases", "backgrounds"] as const;
 export const ALL_GROUPS: readonly ArtGroup[] = [...CONTENT_GROUPS, ...SCENERY_GROUPS];
 
-const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
 
 export const BASE_IDS = ["base_player", "base_enemy"] as const;
 export const farArtId = (t: TerrainId): string => `${t}_far`;

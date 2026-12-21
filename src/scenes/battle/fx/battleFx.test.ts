@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../../content";
-import { isHeavy } from "./battleFx";
+import { baseHealLabel, isHeavy } from "./battleFx";
 
 const stats = (size: number) => ({ hp: 1, atk: 1, atkIntervalMs: 1000, range: 30, speed: 40, size });
 
@@ -15,5 +15,12 @@ describe("isHeavy", () => {
   it("is false for ordinary soldiers", () => {
     expect(isHeavy({ unitId: "danbinh", stats: stats(1) }, content)).toBe(false);
     expect(isHeavy({ unitId: "an_giao", stats: stats(1.2) }, content)).toBe(false);
+  });
+});
+
+describe("baseHealLabel", () => {
+  it("floats the whole hp that was restored, signed", () => {
+    expect(baseHealLabel(200)).toBe("+200");
+    expect(baseHealLabel(49.6)).toBe("+50");
   });
 });

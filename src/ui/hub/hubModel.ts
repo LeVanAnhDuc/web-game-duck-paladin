@@ -173,6 +173,43 @@ function owned(profile: Profile, kind: "skill" | "item"): OwnedGear[] {
     });
 }
 
+/** One hero card of the prep panel and the gap between cards. */
+export interface HeroCardSize {
+  w: number;
+  h: number;
+  gap: number;
+}
+
+/** Where the prep panel's hero cards go, relative to the top-left of their column. */
+export interface HeroGrid {
+  cols: number;
+  rows: number;
+  w: number;
+  h: number;
+  at: (index: number) => { x: number; y: number };
+}
+
+/**
+ * Lays `count` hero cards inside a column `availW` x `availH` wide. Cards keep their width and
+ * wrap into rows; when the rows would not fit the height, the cards get shorter (never below
+ * `HERO_CARD_MIN_H`), so a third, fourth... hero never runs into the loadout column.
+ */
+export function heroGrid(count: number, availW: number, availH: number, card: HeroCardSize): HeroGrid {
+  const cols = Math.max(1, Math.floor((availW + card.gap) / (card.w + card.gap)));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  const fit = Math.floor((availH - card.gap * (rows - 1)) / rows);
+  const h = rows === 1 ? card.h : Math.max(HERO_CARD_MIN_H, Math.min(card.h, fit));
+  return {
+    cols,
+    rows,
+    w: card.w,
+    h,
+    at: (i) => ({ x: (i % cols) * (card.w + card.gap), y: Math.floor(i / cols) * (h + card.gap) }),
+  };
+}
+
+export const HERO_CARD_MIN_H = 96;
+
 export function prepModel(profile: Profile, c: ContentIndex, heroId: string): PrepModel {
   const heroIds = Object.keys(c.heroes).filter((id) => profile.heroes[id] !== undefined);
   const id = heroIds.includes(heroId) ? heroId : (heroIds[0] ?? heroId);

@@ -14,6 +14,10 @@ import { buildSkeleton, type RigOptions, type Skeleton } from "./skeleton";
 const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   an_giao: 1.25,
   giaobinh: 1.15,
+  maithucloan: 1.1,
+  luong_giao: 1,
+  quan_van_xuan: 1,
+  duong_douy: 1,
   giong: 1.05,
   danbinh: 1,
   doi_tre: 0.95,
@@ -21,6 +25,7 @@ const WEAPON_LENGTH: Readonly<Record<string, number>> = {
   sontinh: 0.9,
   an_phuthuy: 0.85,
   cungthu: 0.8,
+  luong_cung: 0.8,
   an_cung: 0.75,
 };
 
@@ -38,14 +43,25 @@ const MOUNTS: Readonly<Record<string, RigOptions>> = {
   an_phuthuy: { mount: "back" },
   an_tinhnhue: { mount: "back" },
   an_tuong: { mount: "back" },
+  maithucloan: { mount: "back" },
+  duong_douy: { mount: "back" },
+  duong_doho: { mount: "back" },
+  no_thanh: { mount: "back" },
+  luong_cung: { mount: "back" },
+  // the herb-carrier's basket
+  dan_phu_da: { mount: "back" },
   // shields on the near forearm, the weapon in the far hand
   an_giao: { mount: "shield" },
   khienmay: { mount: "shield" },
   an_khien: { mount: "shield" },
+  quan_van_xuan: { mount: "shield" },
+  duong_khien: { mount: "shield" },
   // a skirt, a drum worn at the chest and a herb basket
   sontinh: { mount: "waist" },
   trongdong: { mount: "chest" },
   thaylang: { mount: "hip" },
+  // the general's fan
+  luong_thaytuong: { mount: "hip" },
   // the moss tuft of the rock soldier
   son_binh: { mount: "head" },
   // the iron horse breathes fire when it charges
@@ -58,6 +74,7 @@ const MOUNTS: Readonly<Record<string, RigOptions>> = {
   haibatrung: { trunk: true, shoulder: [0.74, 0.47], hold: [0.3, 0.55], mountTint: ELEPHANT_WARM },
   batrieu: { trunk: true, shoulder: [0.66, 0.47], mountTint: ELEPHANT_WARM },
   han_ky: { mirror: "all", shoulder: [0.5, 0.33] },
+  duong_ky: { mirror: "all", shoulder: [0.5, 0.33] },
 };
 
 /** Per-id rig options: the mount and mirroring above plus the weapon length. */

@@ -94,7 +94,7 @@ function kindBadge(s: Phaser.Scene, layer: Phaser.GameObjects.Container, x: numb
 /**
  * The barracks: owned heroes and units (★ included) in a scrolling grid (FR-43) under a Tất cả / Anh hùng / Lính filter (FR-42); the selected one
  * shows its level, stats now → next and the price of the next level, with "Nâng cấp"
- * (core levelHero / levelUnit, then `ctx.commit`). Level 20 shows "Tối đa". Every size
+ * (core levelHero / levelUnit, then `ctx.commit`). LEVEL.max shows "Tối đa". Every size
  * below is a floor-raised font size, so rows grow with the text on a phone.
  */
 export function drawBarracksPanel(ctx: HubContext, state: BarracksUiState): void {

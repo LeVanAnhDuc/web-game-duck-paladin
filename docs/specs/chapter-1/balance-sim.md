@@ -1,8 +1,8 @@
 # Chương 1 · Mô phỏng cân bằng
 
-> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-13 · lần 5: vai trò lính, kỹ năng cấp, cấp quái thay hệ số màn/chương (unit-roles, ADR-0012)
-> **Chạy lại:** `pnpm sim 200` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con, ~5 phút) · `pnpm sim 50 normal` để xem nhanh
+> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–3 bao nhiêu phần trăm?
+> **Cập nhật:** 2026-12-18 · lần 6: trần cấp 30, chia lại cấp quái chương 2, cân chương 3 (chapter-3, ADR-0015)
+> **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
 
@@ -24,6 +24,9 @@ Cột Level là level của Gióng; lính có level riêng (bảng profile bên 
 
 Lần 5 (unit-roles, sau review): **200 seed mỗi ô (seed 1…200)**, đúng cổng `pnpm test:balance`.
 Cấp quái là cấp ở Thường; Dễ −2, Khó +2, từ cấp 17 là ±3 (ADR-0012).
+
+Lần 6 (trần cấp 30, profile tiêu vàng tới cấp 30): `pnpm sim 200 --chapter 1` ra **đúng từng ô** bảng trên.
+Trong chương 1 Gióng chưa chạm cấp 20 nên trần mới không đổi gì; dữ liệu chương 1 không đụng tới.
 
 Mục tiêu (spec §2 và buổi duyệt của product owner), ở **mọi** màn: **Dễ 85–97%**, **Thường
 60–80%**, **Khó 25–50%**. Dễ không còn là thắng chắc, Khó thắng được. Test giữ mục tiêu đó:
@@ -72,6 +75,92 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 6 · trần cấp 30, chương 2 chia lại, chương 3 (chapter-3, ADR-0015)
+
+Đổi luật (`docs/specs/chapter-3/design.md` §2): `LEVEL.max` 30, profile kỳ vọng tiêu vàng nâng cấp
+tới 30, cấp quái chia theo quy tắc chồng chương (ADR-0015, `src/content/levels.test.ts`). Tất cả số
+dưới đây là 200 seed (seed 1…200, đúng cổng), trừ sàn anh hùng (40 seed).
+
+**Profile kỳ vọng không tính đồ rơi.** `expectedSpendAt` mở `newProfile` và chỉ mua lính, cấp anh
+hùng, cấp lính và nhận thẻ; không có gear, không có vật phẩm hay kỹ năng chung trong ô. Đồ rơi mọi
+màn (ADR-0016) vì vậy là phần người chơi thật mạnh hơn bot, giống vàng nhiệm vụ.
+
+**Chương 1:** không đổi (xem bảng trên). Ngưỡng dừng của owner (§2: ô chương 1 rời dải thì dừng) không chạm.
+
+**Chương 2, trước:** cấp 7…16 của Task 7, profile cấp 30: Gióng 17…24, Thường 2-1…2-6 là
+98/99/99/98/97/92% (Dễ 98–100, Khó 73–92), 2-7…2-10 trong dải nhưng 2-8 Khó 59%. Cấp đầu chương
+chỉ được 6…8 (giữa chương 1 là 7), nên 2-1 cân bằng bộ quái, còn từ 2-2 cấp nhảy lên.
+
+| Dữ liệu chương 2 | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| `LEVELS` | 7…16, mỗi màn +1 | 8, 12, 13, 14, 14, 14, 14, 15, 15, 16 | 2-1 là trần quy tắc (8); 2-2…2-6 cần 12–14 để Thường về ~70% |
+| `EXTRA` 2-1 | — | 2 nỏ `han_no` | ở cấp 8 bộ gốc vẫn 92% Thường; +1 nỏ: 98/79/61, +2: 92/66/37 (100 seed) |
+| `EXTRA` 2-7 | 3 nỏ | 2 nỏ | ở cấp 14, 3 nỏ ra Thường 63%; 2 nỏ: 94/75/46 |
+| `LEVELS` 2-8 | 14 | 15 | Khó 57% ở cấp 14; cấp 15: 90/66/46 (100 seed) |
+
+Cấp 2-5 (giữa chương 2) là 14, nên chương 3 mở ở 13…15.
+
+**Chương 3, trước** (cấp chỗ giữ chỗ dời lên 14/15, giftLevel 24): 3-1 94% Thường; **từ 3-2 trở đi
+0–1%** ở mọi đường cấp thử (14…23). Thủ phạm là máy bắn đá `luong_mayda`: một con trong bộ (×3) là
+đủ thua. Bot giữ anh hùng sát lính đầu, nên đòn lan của máy bắn đá luôn trúng anh hùng, và kỹ năng
+cấp `cleave` (2–3 mục tiêu) nhân đòn lan đó lên 2–3 lần. Gióng tụt dưới 30% máu, lui về nhà và không
+ra lại. Bỏ lan (giữ cleave) vẫn 4%; công 5 vẫn 26%; đổi `cleave` sang hất lùi + công 12: 33% (ở 3-2
+cấp 14, 100 seed), rồi cân bằng bộ quái.
+
+| Dữ liệu chương 3 | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| `luong_mayda` kỹ năng cấp | `may_bac_da` cleave 2–3 | `da_vang` hất lùi 30–50 | cleave × lan × anh hùng sát lính đầu = thua chắc (trên) |
+| `luong_mayda` công | 26 | 12 | hất lùi + 26: 1%, + 12: 33% (3-2, cấp 14) |
+| Máy bắn đá trong bộ | ×3 từ 3-2 | qua `EXTRA` 1–2 lần ở 3-2…3-5 và 3-7; ×3 ở 3-6, 3-8, 3-10; ×3 + 1 ở 3-9 | thêm hay bớt một con dịch 15–30 điểm (3-7: ×3 ra 81/59/35, ×1 ra 99/94/85 ở cấp 17–18, 100 seed) |
+| `LEVELS` | 11…20 (giữ chỗ) | 15, 15, 15, 17, 18, 18, 19, 19, 21, 21 | 3-1 = giữa chương 2 + 1; Gióng 24…26 suốt chương |
+| `POOLS`/`EXTRA` | giữ chỗ | xem `src/content/chapter3/stages.ts` | dò từng màn; bộ nhiều khiên nén dải Dễ–Khó và sinh hết giờ (bot lui anh hùng, hai bên giằng co tới 600 s), nên 3-7…3-9 thêm giáo |
+| `giftLevel` | 17 (giữ chỗ) | **24** | cấp Gióng trong profile kỳ vọng khi tới 3-1 (cột Level bảng chương 3) |
+| `GOLD` | 950…1200 | giữ nguyên | tăng dần, màn đầu trên 2-10 (900); với nó dân binh của profile lên 17 → 23 trong chương |
+| Mai Thúc Loan `price` | 3000 | giữ nguyên | ≈ 2,5 × vàng 3-10 (1200), như Sơn Tinh 1500 ≈ 2,5 × 600 và Bà Triệu 2500 ≈ 2,8 × 900 |
+| Vạn Xuân | 45 năng lượng, hồi 13 s, sát thương 40, bán kính 60 | 40, 9 s, **400**, **120** | sàn Lý Bí (dưới) |
+
+**Sàn Lý Bí** (Thường ≥ 45%, 40 seed, chương 3 chơi Lý Bí từ 3-1): với Vạn Xuân giữ chỗ là
+**5% / 0% / 2,5%** ở 3-1 / 3-5 / 3-10. Lý do không nằm ở chỉ số anh hùng (công 34–40, máu 900: 3-10
+vẫn 7,5–10%) mà ở bot: bot luôn gọi lính rẻ nhất có thể ngay khi đủ năng lượng. Với Gióng đó là đội
+tre (15, cleave, lính ★ của Gióng); với Lý Bí đội tre và ngựa sắt rời đội hình, nên bot chỉ gọi dân
+binh (10 trận 3-10: 995 dân binh, 27 cung thủ, không một lính ★ nào). Vạn Xuân bán kính 60 gần như
+không được tung (bot đòi 3 quái trong bán kính; một lần trong 80 s ở 3-1). Đã thử:
+
+| Vạn Xuân: sát thương, bán kính, năng lượng, hồi | 3-1 | 3-5 | 3-10 |
+| --- | --- | --- | --- |
+| 40, 60, 45, 13 s (giữ chỗ) | 5% | 0% | 2,5% |
+| 40, 120, 45, 13 s | 5% | 0% | 5% |
+| 220, 60, 45, 13 s | 27,5% | 10% | 7,5% |
+| 220, 120, 45, 13 s | 77,5% | 60% | 10% |
+| 160, 120, 40, 9 s | 75% | 55% | 10% |
+| 360, 120, 40, 9 s | 97,5% | 92,5% | 27,5% |
+| **400, 120, 40, 9 s** | **97,5%** | **95%** | **67,5%** |
+| 450, 120, 40, 9 s | 97,5% | 95% | 67,5% |
+| 400, 100, 40, 9 s | 95% | 92,5% | 55% |
+| 400, 120, 45, 13 s | 75% | 75% | 30% |
+| 200 / 160, bán kính 200 / 260, 40, 9 s | 100% | 97,5% | 22,5–27,5%, 13–26 hết giờ |
+
+3-10 nhảy bậc giữa 360 và 400, khoảng chỗ một đòn hạ máy bắn đá cấp 21 (180 máu × 2,2); 450 không
+hơn, nên 400 không nằm ở mép bậc. Giảm máy bắn đá ở 3-10 cho Lý Bí qua được với 220 (một con qua
+`EXTRA`: 65%) thì Gióng ở 3-10 lên 79–92,5% Thường ngay cả ở cấp 22–29: Gióng chỉ sợ máy bắn đá, Lý Bí
+sợ cả máy bắn đá lẫn cấp. Nên giữ 3-10 cân cho Gióng và mạnh Vạn Xuân lên.
+
+Sàn Hai Bà Trưng sau khi chia lại chương 2 (40 seed): 2-1 90% · 2-5 87,5% · 2-10 75%.
+
+**Quyết định từ review Task 6:**
+- **Chỉ số quái chương 3 so với chương 2:** giáo/cung/thầy tướng/kỵ/khiên Lương–Đường mạnh hơn
+  bản Hán cùng giá 2–6%. Đã **đặt đúng bằng chỉ số Hán** (`han_kich`, `han_no`, `han_quansai`, `han_ky`,
+  `han_khien`) thay vì tính lại giá: ADR-0012 để chỉ số gốc trung lập theo chương, bước chương nằm ở
+  cấp màn; chênh 2–6% là một bước chương giấu trong chỉ số gốc. Máy bắn đá, đô úy, đô hộ không có
+  bản Hán nên giữ (đô úy 600/20 giá 75 so với hiệu úy 567/19,2 giá 70 đã tính giá).
+- **`lay_no_dong` nhắm `unitClass: "archer"`** (thiết kế §4.6 nói "lính tầm xa"): giữ. `ModTarget`
+  chỉ có `unitClass`/`unitId`, không có vai (`role`); nhắm theo vai là đổi lõi, ngoài việc cân bằng.
+  Lẫy nỏ là bộ phận của cung nỏ, nên dân phu khiêng đá (bộ binh ném đá) không hưởng là đúng nghĩa.
+  Profile kỳ vọng không có gear, nên quyết định này không dịch số nào ở trên.
+- **`nghia_binh_hoan_chau` vai `reach`** (thiết kế nói cận chiến): giữ. Không bảng nào cho bot chơi
+  Mai Thúc Loan, nên cân bằng không cho lý do đổi; tầm 70 giống nữ binh, lính rẻ của Hai Bà Trưng
+  (lần 5: ở tầm 30 sàn bà còn 25/0/0%).
 
 ### Lần 5 · vai trò lính, kỹ năng cấp, cấp quái (unit-roles)
 
@@ -233,34 +322,60 @@ trọng số. Bộ quái là núm chỉnh riêng từng màn, tìm bằng mô ph
 
 ## Chương 2
 
-`pnpm sim 100 --chapter 2`, cùng bot và cùng dải với chương 1, trên sim của đợt thẻ (thẻ bốc
-theo seed trận, `hpAtkPerStage = 0.053`). Profile kỳ vọng đi theo vị trí chiến dịch (thắng mọi màn
-trước ở Thường, nhận Hai Bà Trưng khi thắng 1-10); bot vẫn chơi **Thánh Gióng**
-(`docs/specs/chapter-2/design.md` §3). Cột Level là cấp của Gióng. Gate: `pnpm test:balance`
-(`src/sim/balance/chapter2-stage-*.test.ts`), 30/30 xanh; thêm sàn Hai Bà Trưng (`chapter2-haibatrung-*`, Thường ≥ 45% ở 2-1/2-5/2-10, 40 seed), 3/3 xanh. Bot chỉ nâng cấp và chọn thẻ cho anh hùng nó đem ra trận.
+`pnpm sim 200 --chapter 2` (lần 6), cùng bot và cùng dải với chương 1. Profile kỳ vọng đi theo vị
+trí chiến dịch (thắng mọi màn trước ở Thường, nhận Hai Bà Trưng khi thắng 1-10); bot vẫn chơi
+**Thánh Gióng** (`docs/specs/chapter-2/design.md` §3). Cột Level là cấp của Gióng. Gate: `pnpm test:balance`
+(`src/sim/balance/chapter2-stage-*.test.ts`); thêm sàn Hai Bà Trưng (`chapter2-haibatrung-*`, Thường ≥ 45% ở 2-1/2-5/2-10, 40 seed). Bot chỉ nâng cấp và chọn thẻ cho anh hùng nó đem ra trận.
 
-| Stage | Terrain | Level | Easy | Normal | Hard | Timeouts |
-| --- | --- | --- | --- | --- | --- | --- |
-| c2s1 | village | 17 | 89% | 72% | 44% | 0 |
-| c2s2 | plain | 18 | 91% | 68% | 32% | 0 |
-| c2s3 | mountain | 19 | 90% | 71% | 41% | 0 |
-| c2s4 | river | 20 | 85% | 67% | 41% | 0 |
-| c2s5 | plain | 20 | 87% | 66% | 35% | 0 |
-| c2s6 | mountain | 20 | 88% | 74% | 46% | 0 |
-| c2s7 | village | 20 | 90% | 67% | 31% | 0 |
-| c2s8 | river | 20 | 88% | 67% | 34% | 0 |
-| c2s9 | mountain | 20 | 90% | 67% | 33% | 0 |
-| c2s10 | plain | 20 | 88% | 68% | 36% | 0 |
+| Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c2s1 | village | 8 | 17 | 90% | 66% | 40% | 0 |
+| c2s2 | plain | 12 | 18 | 91% | 68% | 32% | 0 |
+| c2s3 | mountain | 13 | 19 | 90% | 71% | 41% | 0 |
+| c2s4 | river | 14 | 20 | 85% | 67% | 41% | 0 |
+| c2s5 | plain | 14 | 21 | 91% | 67% | 40% | 0 |
+| c2s6 | mountain | 14 | 22 | 90% | 71% | 46% | 0 |
+| c2s7 | village | 14 | 23 | 92% | 75% | 45% | 0 |
+| c2s8 | river | 15 | 23 | 89% | 67% | 46% | 0 |
+| c2s9 | mountain | 15 | 24 | 91% | 76% | 42% | 0 |
+| c2s10 | plain | 16 | 24 | 89% | 73% | 44% | 0 |
 
-Lần 5 (unit-roles, sau review): 200 seed mỗi ô, cấp quái 11…20 (mỗi màn +1) thay ×1,25 mỗi chương (ADR-0012).
+Lần 6: cấp quái chia lại theo quy tắc chồng chương (ADR-0015), xem mục Lần 6. Lần 5: cấp 11…20 thay ×1,25 mỗi chương (ADR-0012).
 **Đã chỉnh (lần 4):** chỉ bộ quái `POOLS` trong `src/content/chapter2/stages.ts` (dò từng id một quanh
 một đạo quân gốc). Từ lần 5 cấp quái thay `CHAPTER_SCALING` (xem mục Lần 5).
 
 **Bảng này chưa nói:**
-- **Gióng chạm cấp 20 từ 2-4**, lính cũng sát trần; từ giữa chương người chơi chỉ còn mạnh lên nhờ
-  thẻ và đồ. Quái vẫn +5,3%/màn, nên các màn cuối cân nhờ bộ quái nhẹ dần chứ không nhờ người chơi
-  mạnh lên. Chương 3 sẽ chạm vấn đề này nặng hơn (ADR-0009, điều kiện xem lại).
-- **Hai Bà Trưng không được đo**: cùng profile, bà thắng ít hơn Gióng nhiều (Hịch Mê Linh chỉ
-  tăng công lính, không dọn đám đông). Cần chơi thử rồi mới chỉnh kỹ năng.
+- Lần 5 Gióng chạm trần 20 từ 2-4; lần 6 (trần 30) Gióng lên 17…24 trong chương và cấp quái 2-5…2-7
+  đứng ở 14 vì profile mạnh lên kịp. Gióng 24 khi tới 3-1.
+- Hai Bà Trưng chỉ được đo bằng sàn (trên), không bằng dải.
 - Tỷ lệ rất nhạy với một id trong bộ quái (lâu thuyền `han_thuy` và cung nỏ `han_no` dịch 10–30
   điểm); coi các bộ quái là đã dò, không phải đã thiết kế.
+
+## Chương 3
+
+`pnpm sim 200 --chapter 3` (lần 6), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng** (thiết kế
+chương 3 §4.7); Lý Bí nhận ở 3-1 với `giftLevel` 24. Gate: `src/sim/balance/chapter3-stage-*.test.ts`
+và sàn Lý Bí `chapter3-lybi-c3s{1,5,10}` (Thường ≥ 45%, 40 seed): 97,5% / 95% / 67,5%.
+
+| Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c3s1 | citadel | 15 | 24 | 91% | 76% | 45% | 0 |
+| c3s2 | plain | 15 | 24 | 89% | 72% | 43% | 0 |
+| c3s3 | village | 15 | 24 | 90% | 76% | 44% | 0 |
+| c3s4 | mountain | 17 | 25 | 94% | 77% | 45% | 0 |
+| c3s5 | citadel | 18 | 25 | 91% | 73% | 43% | 0 |
+| c3s6 | plain | 18 | 25 | 92% | 73% | 48% | 0 |
+| c3s7 | village | 19 | 26 | 88% | 73% | 48% | 0 |
+| c3s8 | mountain | 19 | 26 | 89% | 74% | 45% | 0 |
+| c3s9 | plain | 21 | 26 | 90% | 74% | 45% | 0 |
+| c3s10 | citadel | 21 | 26 | 87% | 68% | 41% | 0 |
+
+**Bảng này chưa nói:**
+- **Lý Bí mạnh hơn Gióng nhiều** ở 3-1/3-5 (sàn 95–97,5% so với Gióng 73–76% Thường): Vạn Xuân 400
+  là cái giá để bot, vốn chỉ spam dân binh, qua được 3-10. Người chơi thật có lính ★ và lũy dùng được;
+  cần chơi thử rồi hạ Vạn Xuân nếu Lý Bí làm chương 3 quá dễ.
+- **Máy bắn đá là nút nặng nhất chương**, nặng hơn cấp: Gióng ở 3-10 bớt máy bắn đá thì 79–92,5%
+  Thường dù cấp 22–29.
+- Mai Thúc Loan không có sàn và không được đo.
+- Bot không bao giờ gọi lính ★ 45 năng lượng (quân Vạn Xuân, nỏ thành): luôn có lính rẻ hơn đủ tiền
+  trước. Chỉ số lính ★ chương 3 chưa được cân bằng đo.

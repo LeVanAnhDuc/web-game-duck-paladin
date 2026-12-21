@@ -20,6 +20,7 @@ export const AMB = {
   glint: "amb:glint",
   pole: "amb:pole",
   lantern: "amb:lantern",
+  streamer: "amb:streamer",
   hills: "amb:hills",
 } as const;
 
@@ -122,6 +123,14 @@ export function ensureAmbientTextures(scene: Phaser.Scene): void {
     g.fillEllipse(11, 6, 17, 7);
     g.lineStyle(1, color.lucLo, 1);
     g.lineBetween(3, 6, 19, 6);
+  });
+  make(scene, AMB.streamer, 40, 14, (g) => {
+    // a short swallow-tail pennant end, hinged at its left edge (x 0, y 7), flat red with an ink edge
+    const cloth = [v(1, 3), v(30, 1), v(38, 7), v(30, 13), v(1, 11)];
+    g.fillStyle(color.son, 1);
+    g.fillPoints(cloth, true);
+    g.lineStyle(stroke.small, color.ink, 1);
+    g.strokePoints([v(1, 3), v(30, 1), v(38, 7), v(30, 13), v(1, 11)], false);
   });
   make(scene, AMB.puff, 40, 40, (g) => {
     // soft-edged: stacked translucent discs, no ink line (an inked ring reads as a bubble)

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import type { TerrainId } from "../core/types";
-import { groundUnderToken, terrainLayers } from "./terrain";
+import { TERRAINS, groundUnderToken, terrainLayers } from "./terrain";
 import { TOKENS } from "./tokens";
 
-const ALL: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river"];
+const ALL: TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
 const EMOJI = /\p{Extended_Pictographic}/u;
 const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
 
@@ -92,5 +92,13 @@ describe("terrainLayers", () => {
 
   it("is deterministic", () => {
     expect(terrainLayers("village")).toEqual(terrainLayers("village"));
+  });
+});
+
+describe("TERRAINS", () => {
+  it("covers every TerrainId (typecheck cannot catch a missing entry in a list)", () => {
+    // a Record forces a new TerrainId to be added here, which then fails the list below
+    const all: Record<TerrainId, true> = { village: true, plain: true, bamboo: true, mountain: true, river: true, citadel: true };
+    expect([...TERRAINS].sort()).toEqual(Object.keys(all).sort());
   });
 });

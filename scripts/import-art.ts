@@ -48,6 +48,7 @@ import {
 import { packAtlas } from "../src/art/rig/atlas";
 import { slicePartSheet } from "../src/art/rig/slice";
 import { TEMPLATE_PARTS } from "../src/art/rig/templates";
+import { makeSeamless } from "../src/art/seamless";
 import { stripBackground } from "../src/art/stripBackground";
 import { downscale, stripPaperPng } from "../src/art/stripPaperPng";
 import type { Rgba } from "../src/art/rig/slice";
@@ -56,6 +57,11 @@ import jpeg from "jpeg-js";
 
 /** Longest side of an imported character PNG; the battle draws heroes ~150 px, bosses ~190. */
 const PNG_MAX_SIDE = 512;
+/** Longest side of an imported painted backdrop: the 1536 x 768 far-layer raster. */
+const BACKDROP_MAX_SIDE = 1536;
+/** Columns at each edge of an AI backdrop that are cross-faded so its left and right edges meet. */
+/** Wider than this the mirrored edge ghosts the towers and flag at the edges of citadel_far. */
+const SEAM_BAND = 24;
 /** Width and JPEG quality of the Hub backdrop. */
 const HUB_BG_WIDTH = 1536;
 const HUB_BG_QUALITY = 74;
@@ -116,6 +122,15 @@ for (const e of plan.entries) {
     const out = new PNG({ width: cut.width, height: cut.height });
     out.data.set(cut.data);
     writeFileSync(to, PNG.sync.write(out));
+  } else if (e.group === "backgrounds") {
+    // a painted backdrop is tiled by the battle: cross-fade its edges so the join does not show
+    const png = PNG.sync.read(readFileSync(from));
+    // at the raster the battle scenery and the ambient flag positions use (1536 px wide)
+    const small = downscale({ width: png.width, height: png.height, data: new Uint8Array(png.data) }, BACKDROP_MAX_SIDE);
+    const tiled = makeSeamless(small, SEAM_BAND);
+    const out = new PNG({ width: tiled.width, height: tiled.height });
+    out.data.set(tiled.data);
+    writeFileSync(to, PNG.sync.write(out, { deflateLevel: 9 }));
   } else {
     copyFileSync(from, to);
   }

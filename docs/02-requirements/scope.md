@@ -1,8 +1,8 @@
 # Danh mục chức năng
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
-> **Trạng thái:** 🟡 một phần — chương 1 và chương 2
-> **Cập nhật:** 2026-12-13 · thêm FR-44…FR-48 (unit-roles), bỏ FR-33; thêm FR-55 (ui-restyle)
+> **Trạng thái:** 🟡 một phần — chương 1 đến chương 3
+> **Cập nhật:** 2026-12-18 · FR-56…FR-60 (chương 3) sang xong; FR-15 ghi chương 3 đã có bảng
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -20,28 +20,28 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 
 | ID | Chức năng | Thuộc luồng | Trạng thái |
 | --- | --- | --- | --- |
-| FR-01 | Trận đánh trên làn ngang: nhà hai phe, lính tự đi và đánh, thắng/thua | US-02 | chưa |
-| FR-02 | Camera bám anh hùng, nền nhiều lớp, bản đồ thu nhỏ, cảnh báo ở mép | US-02 | chưa |
-| FR-03 | Điều khiển anh hùng: di chuyển, tự đánh, hồi sinh | US-02 | chưa |
-| FR-04 | Hai thanh năng lượng (lính, kỹ năng) tự hồi | US-02 | chưa |
-| FR-05 | Triệu lính: dãy lính chung + lính đặc thù, giá, thời gian hồi | US-02 | chưa |
-| FR-06 | Skill riêng của anh hùng + 3 ô skill chung | US-02 | chưa |
-| FR-07 | Máy địch: năng lượng riêng, tung quân ngẫu nhiên theo round, trùm | US-02 | chưa |
-| FR-08 | Độ khó Dễ/Thường/Khó chọn trước màn | US-02 | chưa |
-| FR-09 | Quái mạnh dần theo màn và theo chương | US-02 | chưa |
-| FR-10 | Địa hình: nền + mặt đất riêng, tăng sức mạnh anh hùng/lính hợp địa hình | US-02 | chưa |
-| FR-11 | Nhiệm vụ nhỏ → chọn 1 trong 3 thẻ nâng cấp vĩnh viễn, có cấp tối đa | US-02 | chưa |
-| FR-12 | Vàng: thưởng qua màn theo độ khó | US-03 | chưa |
-| FR-13 | Cửa hàng: mua anh hùng, skill chung, item | US-03 | chưa |
-| FR-14 | Lưu tiến trình trên máy, có phiên bản | US-01 | chưa |
-| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động (rig chạy từ bảng bộ phận, ADR-0006; người cưỡi voi/ngựa dùng mẫu `rider`, ADR-0013; chương 1 đủ 20 id, chương 2 đủ 14 id; chương 3+ còn chờ bảng AI) | US-02 | đang |
-| FR-16 | Bản đồ chương, màn hình chuẩn bị (anh hùng, skill, item, độ khó), kết quả | US-01 | chưa |
-| FR-17 | Phím tắt máy tính: 1–0 lính, J K L skill, Space skill riêng | US-02 | chưa |
+| FR-01 | Trận đánh trên làn ngang: nhà hai phe, lính tự đi và đánh, thắng/thua | US-02 | xong |
+| FR-02 | Camera bám anh hùng, nền nhiều lớp, bản đồ thu nhỏ, cảnh báo ở mép | US-02 | xong |
+| FR-03 | Điều khiển anh hùng: di chuyển, tự đánh, hồi sinh | US-02 | xong |
+| FR-04 | Hai thanh năng lượng (lính, kỹ năng) tự hồi | US-02 | xong |
+| FR-05 | Triệu lính: dãy lính chung + lính đặc thù, giá, thời gian hồi | US-02 | xong |
+| FR-06 | Skill riêng của anh hùng + 3 ô skill chung | US-02 | xong |
+| FR-07 | Máy địch: năng lượng riêng, tung quân ngẫu nhiên theo round, trùm | US-02 | xong |
+| FR-08 | Độ khó Dễ/Thường/Khó chọn trước màn | US-02 | xong |
+| FR-09 | Quái mạnh dần theo màn và theo chương (nay bằng cấp quái, FR-48) | US-02 | xong |
+| FR-10 | Địa hình: nền + mặt đất riêng, tăng sức mạnh anh hùng/lính hợp địa hình | US-02 | xong |
+| FR-11 | Nhiệm vụ nhỏ → chọn 1 trong 3 thẻ nâng cấp vĩnh viễn, có cấp tối đa | US-02 | xong |
+| FR-12 | Vàng: thưởng qua màn theo độ khó | US-03 | xong |
+| FR-13 | Cửa hàng: mua anh hùng, skill chung, item | US-03 | xong |
+| FR-14 | Lưu tiến trình trên máy, có phiên bản | US-01 | xong |
+| FR-15 | Hình vector kiểu Đông Hồ + đổ bóng, nhân vật ghép bộ phận có chuyển động (rig chạy từ bảng bộ phận, ADR-0006; người cưỡi voi/ngựa dùng mẫu `rider`, ADR-0013; chương 1 đủ 20 id, chương 2 đủ 14 id; chương 3 đủ 14 id có bảng bộ phận trừ máy bắn đá `luong_mayda` chạy hình toàn thân + rig-lite; chương 4+ còn chờ bảng AI) | US-02 | đang |
+| FR-16 | Bản đồ chương, màn hình chuẩn bị (anh hùng, skill, item, độ khó), kết quả | US-01 | xong |
+| FR-17 | Phím tắt máy tính: 1–0 lính, J K L skill, Space skill riêng | US-02 | xong |
 | FR-18 | Tùy chỉnh phím | US-02 | chưa |
-| FR-19 | Item trang bị cho anh hùng | US-03 | chưa |
-| FR-20 | Mở khóa lính chung bằng vàng; nâng level 1–20 cho lính và anh hùng bằng vàng | US-03 | chưa |
+| FR-19 | Item trang bị cho anh hùng | US-03 | xong |
+| FR-20 | Mở khóa lính chung bằng vàng; nâng level cho lính và anh hùng bằng vàng (trần 20; nâng lên 30 ở chương 3, ADR-0015) | US-03 | xong |
 | FR-21 | Cường hóa skill/item +0…+10, tỷ lệ thành công, ép tối đa 5 nguyên liệu (tab Lò rèn trong Hub) | US-03 | xong |
-| FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên; màn chuẩn bị hiện bảng đồ rơi, bảng kết quả hiện món rơi và "Mới!" | US-02 | xong |
+| FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên; màn chuẩn bị hiện bảng đồ rơi, bảng kết quả hiện món rơi và "Mới!" (phần "chỉ trùm rơi" và +0…+2 cố định thay bằng FR-60) | US-02 | xong |
 | FR-23 | Hiệu ứng kỹ năng: đạn bay, tia lửa va chạm, giảm hạt 30% khi giảm chuyển động | US-02 | xong |
 | FR-24 | Hiện buff địa hình ở màn chuẩn bị, bản đồ, thanh trên của trận và Doanh trại | US-02 | xong |
 | FR-25 | Cài đặt: giảm chuyển động (Tự động/Bật/Tắt), ngôn ngữ, danh sách phím chỉ đọc, xóa dữ liệu hai bước (chưa có âm lượng: chưa có âm thanh) | US-01 | xong |
@@ -65,3 +65,8 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-47 | Doanh trại và bảng thông tin lính hiện kỹ năng cấp, cấp mở và số hiện tại; dấu kỹ năng trên ô khi đã mở | US-03 | xong |
 | FR-48 | Cấp quái từng màn thay hệ số màn/chương (ADR-0012); Dễ −2 cấp, Khó +2 cấp; quái từ cấp 8 có kỹ năng theo vai | US-02 | xong |
 | FR-55 | Giao diện vẽ bằng bộ ảnh Đông Hồ (khung bảng, nút thường/nhấn/tắt, tab, ô đồ thường/đang chọn, dải tiêu đề, huy hiệu, thanh, nút tròn) và ảnh sân đình làm nền Hub; thiếu ảnh thì vẽ code như cũ | US-01 | xong |
+| FR-56 | Trần cấp anh hùng và lính lên 30 (trần hiện tại, nâng tiếp khi chương mới cần); màu bậc 16–29 hồng, 30 vàng; cấp quái chia theo quy tắc chồng chương, chương 2 chia lại (ADR-0015) | US-03 | xong |
+| FR-57 | Nội dung chương 3: 10 màn, quân Lương + quân Đường 6 loại + đô úy + trùm đô hộ; Lý Bí (tặng) và Mai Thúc Loan (mua), 4 lính ★, 2 kỹ năng ★ (Vạn Xuân, Nghĩa quân Hoan Châu), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | xong |
+| FR-58 | Địa hình Thành lũy: nền tường đất, rào gỗ, tháp canh; mây và cờ có hoạt ảnh | US-02 | xong |
+| FR-59 | Hai hiệu ứng kỹ năng mới: hồi máu nhà; gọi lính tạm có thời hạn (không tính nhiệm vụ triệu lính, không cho địch điểm giết) | US-02 | xong |
+| FR-60 | Đồ rơi theo tỷ lệ ở mọi màn (Dễ 10 · Thường 20 · Khó 30%, trùm luôn rơi), cấp cường hóa và trọng số món mới tăng theo chương; màn chuẩn bị hiện dòng đồ rơi ở mọi màn (ADR-0016) | US-02 | xong |

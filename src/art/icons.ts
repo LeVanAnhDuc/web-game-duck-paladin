@@ -145,6 +145,45 @@ const PICTOGRAMS: Record<string, string> = {
     `<path d="M40 40 Q50 30 62 28" fill="none" stroke="${css.lucHi}" stroke-width="5" stroke-linecap="round"/>` +
     `<path d="M64 96 L56 116 M64 96 L72 116" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>` +
     `<circle cx="64" cy="96" r="6" fill="${css.son}" ${S2}/>`,
+  // chapter 3 — a timber rampart with a red Van Xuan pennant, a healing cross on the gate
+  van_xuan:
+    `<path d="M20 104 L20 50 L30 40 L40 50 L40 104 Z M44 104 L44 46 L54 36 L64 46 L64 104 Z M68 104 L68 46 L78 36 L88 46 L88 104 Z M92 104 L92 50 L102 40 L112 50 L112 104 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M16 66 L116 66 M16 88 L116 88" fill="none" stroke="${css.goLo}" stroke-width="5"/>` +
+    `<path d="M78 36 L78 12" fill="none" ${S2}/>` +
+    `<path d="M78 12 L100 18 L78 26 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M54 74 l0 16 M46 82 l16 0" stroke="${css.lucHi}" stroke-width="6" stroke-linecap="round"/>`,
+  // three spear heads rising side by side: the levies called up
+  nghia_quan_hoan_chau:
+    `<path d="M34 112 L34 40 M64 112 L64 28 M94 112 L94 40" fill="none" stroke="${css.ink}" stroke-width="9" stroke-linecap="round"/>` +
+    `<path d="M34 112 L34 40 M64 112 L64 28 M94 112 L94 40" fill="none" stroke="${css.go}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M34 18 L42 40 L26 40 Z M64 6 L72 28 L56 28 Z M94 18 L102 40 L86 40 Z" fill="${css.thep}" ${S2}/>` +
+    `<path d="M26 48 L42 48 M56 36 L72 36 M86 48 L102 48" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>`,
+  // a boulder rolling down a slope, dust behind
+  da_lan:
+    `<path d="M10 108 L118 108 L118 96 Z" fill="${css.ngheLo}" ${S2}/>` +
+    `<circle cx="70" cy="62" r="32" fill="${css.paperDot}" ${S}/>` +
+    `<path d="M52 46 Q62 56 56 70 M78 40 Q72 58 88 70 M62 84 Q72 78 82 86" fill="none" ${S2}/>` +
+    `<path d="M14 70 L30 70 M10 84 L28 84 M18 56 L32 58" stroke="${css.ink}" stroke-width="5" stroke-linecap="round"/>`,
+  // a beacon tower with its fire lit
+  phong_hoa_dai:
+    `<path d="M40 112 L50 54 L78 54 L88 112 Z" fill="${css.paperDot}" ${S}/>` +
+    `<path d="M46 76 L82 76 M43 94 L85 94" fill="none" ${S2}/>` +
+    `<path d="M44 54 L84 54 L84 46 L44 46 Z" fill="${css.go}" ${S2}/>` +
+    `<path d="M64 46 Q40 40 50 22 Q54 32 60 30 Q58 16 68 6 Q70 22 80 26 Q88 36 64 46 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M64 44 Q54 38 60 30 Q64 36 68 32 Q72 40 64 44 Z" fill="${css.ngheHi}"/>`,
+  // a bronze crossbow trigger: the lock box and its hooked lever
+  lay_no_dong:
+    `<path d="M30 40 L98 40 L98 70 L30 70 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M44 40 L44 24 L56 24 L56 40 M74 40 L74 28 Q80 20 86 28 L86 40" fill="${css.ngheLo}" ${S2}/>` +
+    `<path d="M60 70 L60 104 Q60 112 70 110 L76 108" fill="none" stroke="${css.ink}" stroke-width="10" stroke-linecap="round"/>` +
+    `<path d="M60 70 L60 104 Q60 112 70 110 L76 108" fill="none" stroke="${css.thep}" stroke-width="5" stroke-linecap="round"/>` +
+    `<circle cx="64" cy="55" r="5" fill="${css.ink}"/>`,
+  // lamellar armour: rows of small plates laced together
+  giap_la:
+    `<path d="M30 26 L50 18 Q64 28 78 18 L98 26 L102 104 Q64 114 26 104 Z" fill="${css.cham}" ${S}/>` +
+    `<path d="M30 46 L98 46 M29 64 L99 64 M28 84 L100 84" fill="none" stroke="${css.chamLo}" stroke-width="4"/>` +
+    `<path d="M42 28 L42 104 M56 26 L56 108 M72 26 L72 108 M86 28 L86 104" fill="none" stroke="${css.chamHi}" stroke-width="3"/>` +
+    `<path d="M50 18 Q64 28 78 18" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>`,
 };
 
 const FALLBACK =

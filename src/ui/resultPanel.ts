@@ -94,13 +94,13 @@ export interface ResultPanelOptions {
 
 const PANEL_W = 640;
 const ROW_ICON = 44;
-/** Height of the boss-drop plate. */
+/** Height of the drop plate. */
 const DROP_H = 96;
 /** Height of the "X joins, chapter N opens" line. */
 const GIFT_H = 44;
 
 /**
- * The battle result: Thắng / Thua, the gold earned, the boss drop with its icon, the cards
+ * The battle result: Thắng / Thua, the gold earned, the gear drop (any stage can drop) with its icon, the cards
  * gained this battle, and Chơi lại / Màn tiếp (won and a next stage exists) / Về.
  */
 export class ResultPanel {
@@ -223,7 +223,7 @@ export class ResultPanel {
   }
 
   /**
-   * The boss drop as its own nghe-hi plate: the piece's icon in a paper cell, "Đồ rơi" with the
+   * The gear drop (any stage can drop) as its own nghe-hi plate: the piece's icon in a paper cell, "Đồ rơi" with the
    * kind, the name with its plus large, and a son "Mới!" stamp when the player had none of it.
    * Pops in after the panel unless motion is reduced.
    */

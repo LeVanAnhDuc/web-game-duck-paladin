@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../content";
 import { buildBattleConfig } from "../core/battle/config";
-import { campaignStages, grantChapterGifts } from "../core/campaign";
+import { campaignStages, grantChapterGifts, heroChapter } from "../core/campaign";
 import { cardOwnership, meetsCardRequires } from "../core/cards";
 import { levelHero, levelUnit, newProfile, unlockUnit, type Profile } from "../core/profile";
 import type { CardDef, StageDef } from "../core/types";
@@ -46,7 +46,12 @@ describe("expectedProfileAt", () => {
         if (b.kind === "gift") {
           // a chapter gift: the boss win before it opens the chapter, core grants the hero
           p = structuredClone(p);
-          for (const s of campaignStages(content).slice(0, i - 1)) p.stages[s.id] = "normal";
+          // only the chapters before the gift's are won, so a later chapter's gift is not
+          // granted early (at the level of a hero not yet levelled)
+          const giftChapter = heroChapter(content, b.id);
+          for (const s of campaignStages(content).slice(0, i - 1)) {
+            if (s.chapter < giftChapter) p.stages[s.id] = "normal";
+          }
           expect(grantChapterGifts(p, content), `stage ${i}: gift ${b.id}`).toContain(b.id);
           continue;
         }

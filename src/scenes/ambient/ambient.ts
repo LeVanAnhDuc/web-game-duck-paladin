@@ -253,6 +253,37 @@ export class Ambient {
     });
   }
 
+  /**
+   * Pennants fluttering on a layer scrolling at `factor`: a red streamer laid over each painted
+   * pennant, hinged at the pole top, the painted cloth's length and height, drooping like it. It
+   * swings in a wind wave, so the painted flag itself looks like it waves. Still under reduced motion.
+   */
+  flags(
+    hinges: ReadonlyArray<{ x: number; y: number; len: number; droop: number; h: number; flip: boolean }>,
+    factor: number,
+    depth: number,
+  ): void {
+    hinges.forEach((hinge, i) => {
+      // on a mirrored far tile the pennant points left: hinge on the streamer's right edge
+      const dir = hinge.flip ? -1 : 1;
+      // the streamer texture is 38 px of cloth long and 8 px tall at its hinge
+      const sx = hinge.len / 38;
+      const sy = hinge.h / 8;
+      const flag = this.img(hinge.x, hinge.y, AMB.streamer, depth, factor).setOrigin(hinge.flip ? 1 : 0, 0.5).setScale(sx, sy).setFlipX(hinge.flip);
+      const phase = hash01(23, i) * Math.PI * 2;
+      this.mover(
+        (t) => {
+          flag.rotation = dir * (hinge.droop + sway(t, 1500, 0.12, phase) + sway(t, 620, 0.05, phase * 2));
+          flag.scaleX = sx * (1 + sway(t, 1500, 0.08, phase + 1.2));
+        },
+        () => {
+          flag.rotation = dir * hinge.droop;
+          flag.scaleX = sx;
+        },
+      );
+    });
+  }
+
   /** Long mist bands drifting slowly across the view at screen heights `ys`. */
   mist(ys: readonly number[], seed: number, depth: number, parallax: number): void {
     const margin = 450;

@@ -1,6 +1,9 @@
 import type { TerrainId } from "../core/types";
 import { TOKENS } from "./tokens";
 
+/** Every terrain, in campaign order: one list so a new TerrainId is added in one place (see terrain.test.ts). */
+export const TERRAINS: readonly TerrainId[] = ["village", "plain", "bamboo", "mountain", "river", "citadel"];
+
 const { css, stroke } = TOKENS;
 const W = 2048;
 const FAR_H = 512;
@@ -170,6 +173,33 @@ function boat(cx: number, y: number): string {
   );
 }
 
+/** A wooden watchtower on a stone-and-earth foot, with a pennant on its roof (the citadel's far layer). */
+function tower(cx: number, baseY: number, s: number): string {
+  const footW = 90 * s;
+  const footH = 120 * s;
+  const cabW = 64 * s;
+  const cabH = 46 * s;
+  const roofH = 30 * s;
+  const top = baseY - footH - cabH;
+  const pole = `<path d="M${r(cx)} ${r(top - roofH)} L${r(cx)} ${r(top - roofH - 36 * s)}" ${INK}/>`;
+  const flag = `<path d="M${r(cx)} ${r(top - roofH - 36 * s)} L${r(cx + 34 * s)} ${r(top - roofH - 30 * s)} L${r(cx + 24 * s)} ${r(top - roofH - 22 * s)} L${r(cx + 36 * s)} ${r(top - roofH - 14 * s)} L${r(cx)} ${r(top - roofH - 16 * s)} Z" fill="${css.son}" ${INK2}/>`;
+  return (
+    `<path d="M${r(cx - footW / 2)} ${baseY} L${r(cx - cabW / 2)} ${r(baseY - footH)} L${r(cx + cabW / 2)} ${r(baseY - footH)} L${r(cx + footW / 2)} ${baseY} Z" fill="${css.nghe}" ${INK}/>` +
+    `<rect x="${r(cx - cabW / 2)}" y="${r(top)}" width="${r(cabW)}" height="${r(cabH)}" fill="${css.go}" ${INK}/>` +
+    `<rect x="${r(cx - cabW * 0.32)}" y="${r(top + cabH * 0.3)}" width="${r(cabW * 0.64)}" height="${r(cabH * 0.4)}" fill="${css.goLo}" ${INK2}/>` +
+    `<path d="M${r(cx - cabW / 2 - 12 * s)} ${r(top)} L${r(cx - cabW / 2 + 8 * s)} ${r(top - roofH)} L${r(cx + cabW / 2 - 8 * s)} ${r(top - roofH)} L${r(cx + cabW / 2 + 12 * s)} ${r(top)} Z" fill="${css.thep}" ${INK}/>` +
+    pole + flag
+  );
+}
+
+/** A run of sharpened palisade stakes along the wall top, from x0 to x1. */
+function palisade(x0: number, x1: number, baseY: number): string {
+  let d = "";
+  for (let x = x0; x < x1; x += 24) d += `M${x} ${baseY}v-34l10-12l10 12v34Z`;
+  const out = `<path d="${d}" fill="${css.go}" ${INK2}/>`;
+  return out;
+}
+
 function svgOpen(w: number, h: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
 }
@@ -254,6 +284,19 @@ function farLayer(t: TerrainId): string {
         back += wrap(1500, 50, (cx) => boat(cx, 410)) + wrap(200, 50, (cx) => boat(cx, 440));
         return { back, edge: { first: bank.first, last: bank.last } };
       });
+    case "citadel":
+      return far(css.paper, () => {
+        const hills = ridge(330, 20, 3, 0.8, FAR_H, css.lucLo);
+        const wallTop = 400;
+        let back = sun(1500, 130, 56) + clouds([90, 140, 100], 91) + hills.svg;
+        // the earth wall, its palisade, then a tower every ~680 px and a gate in the middle
+        back += palisade(0, W, wallTop);
+        back += `<rect x="0" y="${wallTop}" width="${W}" height="${FAR_H - wallTop}" fill="${css.nghe}"/><path d="M0 ${wallTop} L${W} ${wallTop}" ${INK}/>`;
+        for (let x = 0; x < W; x += 128) back += `<path d="M${x} ${wallTop + 40} L${x + 64} ${wallTop + 40}" fill="none" ${INK2}/>`;
+        for (const x of [120, 800, 1480]) back += wrap(x, 60, (cx) => tower(cx, FAR_H - 10, 1));
+        back += wrap(1140, 80, (cx) => `<rect x="${cx - 60}" y="${wallTop + 30}" width="120" height="${FAR_H - wallTop - 40}" fill="${css.goLo}" ${INK}/>`);
+        return { back, edge: { first: hills.first, last: hills.last } };
+      });
   }
 }
 
@@ -305,6 +348,8 @@ function groundLayer(t: TerrainId): string {
     plain: { top: css.lucHi, mid: css.go, low: css.goLo, dot: css.daLo },
     bamboo: { top: css.luc, mid: css.ngheLo, low: css.go, dot: css.nghe },
     mountain: { top: css.paperDot, mid: css.thep, low: css.goLo, dot: css.da },
+    // packed earth in front of the walls, like the painted citadel ground
+    citadel: { top: css.nghe, mid: css.ngheLo, low: css.go, dot: css.goLo },
   };
   const p = palette[t];
   const pts: string[] = [];

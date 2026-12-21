@@ -57,6 +57,20 @@ describe("describeGear (FR-40 popover)", () => {
   });
 });
 
+describe("skillEffectText chapter 3 effects", () => {
+  it("a wall with a base heal names both numbers, scaled by power", () => {
+    const e = { kind: "wall", hp: 300, damage: 0, radius: 50, durationMs: 4000, baseHeal: 200 } as const;
+    expect(skillEffectText(e, 1.5)).toBe("Dựng tường 450 máu, hồi 300 máu cho thành");
+    expect(skillEffectText({ ...e, baseHeal: undefined })).toBe("Dựng tường 300 máu");
+  });
+
+  it("a summon says how many, which unit and for how long (power scales only the time)", () => {
+    const e = { kind: "summon", unitId: "danbinh", count: 3, lifeMs: 10000, spacing: 30 } as const;
+    expect(skillEffectText(e)).toBe("Gọi 3 Dân binh trong 10 giây");
+    expect(skillEffectText(e, 1.5)).toBe("Gọi 3 Dân binh trong 15 giây");
+  });
+});
+
 describe("skillEffectText", () => {
   it("scales the main number and keeps durations", () => {
     expect(skillEffectText({ kind: "shield", amount: 100, durationMs: 5000 }, 1.5)).toBe("Khiên 150 máu trong 5 giây");

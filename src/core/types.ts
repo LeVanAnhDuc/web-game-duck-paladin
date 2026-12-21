@@ -1,4 +1,4 @@
-export type TerrainId = "village" | "plain" | "bamboo" | "mountain" | "river";
+export type TerrainId = "village" | "plain" | "bamboo" | "mountain" | "river" | "citadel";
 export type Difficulty = "easy" | "normal" | "hard";
 export type UnitClass =
   | "infantry"
@@ -108,7 +108,13 @@ export type SkillEffect =
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }
   | { kind: "haste"; pct: number; durationMs: number }
-  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number }
+  /** `baseHeal` (× power) is also restored to the player base, never past its max hp */
+  | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number; baseHeal?: number }
+  /**
+   * `count` temporary allies of `unitId`, `spacing` px apart ahead of the hero, vanishing after
+   * `lifeMs` (× power). Costs no unit energy and does not count for "summon N units" missions.
+   */
+  | { kind: "summon"; unitId: string; count: number; lifeMs: number; spacing: number }
   /**
    * every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs`;
    * with `shout`, the war cry also hits the foes in front (`offset`/`radius` as `damage`)
@@ -200,13 +206,6 @@ export interface MissionTemplate {
   target: number;
 }
 
-export interface DropEntry {
-  kind: "skill" | "item";
-  defId: string;
-  plus: [number, number];
-  weight: number;
-}
-
 export interface StageDef {
   id: string;
   chapter: number;
@@ -221,7 +220,6 @@ export interface StageDef {
   bossId?: string;
   goldReward: number;
   missions: number;
-  drops?: DropEntry[];
   /**
    * The monsters' level on this stage at Normal, rising across the whole campaign. It drives
    * their hp/atk/speed/size and unlocks their level skills (ADR-0012); Easy and Hard shift
@@ -245,6 +243,11 @@ export interface ChapterDef {
    * hero (src/core/campaign giftLevel). Absent: level 1.
    */
   giftLevel?: number;
+  /**
+   * The skills and items this chapter adds to the drop pool (ADR-0016). Kind comes from whether
+   * the id is in `ContentIndex.skills` or `.items`; stages of chapter N draw from chapters <= N.
+   */
+  dropIds: string[];
 }
 
 export interface ContentIndex {

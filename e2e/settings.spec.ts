@@ -107,14 +107,17 @@ test.describe("boss drop", () => {
     await openGame(page);
     await press(page, "Vào game");
     await press(page, "1-10");
-    await waitText(page, "Trùm có thể rơi");
-    await waitText(page, "Rơi 1 trong 12 món (6 kỹ năng, 6 vật phẩm), +0 đến +2");
+    // FR-60: the boss always drops, at chapter 1's boss range +1 to +2
+    await waitText(page, "Có thể rơi");
+    await expect
+      .poll(async () => (await texts(page)).some((s) => /^Chắc chắn rơi 1 trong \d+ món \(\d+ kỹ năng, \d+ vật phẩm\), \+1 đến \+2$/.test(s)))
+      .toBe(true);
     await press(page, "Vào trận");
     await expect.poll(() => page.evaluate(() => window.__duck?.state !== undefined)).toBe(true);
     await forceWin(page);
     await waitText(page, "Mới!");
     const all = await texts(page);
     expect(all.some((s) => /^Đồ rơi · (Kỹ năng|Vật phẩm)$/.test(s))).toBe(true);
-    expect(all.some((s) => /\+[0-2]$/.test(s))).toBe(true);
+    expect(all.some((s) => /\+[1-2]$/.test(s))).toBe(true);
   });
 });

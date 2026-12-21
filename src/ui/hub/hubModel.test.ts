@@ -3,6 +3,7 @@ import { content } from "../../content";
 import { buyGear, equip, newProfile, type Profile } from "../../core/profile";
 import {
   equipInPrep,
+  heroGrid,
   hubTabs,
   nextUnlockedStage,
   prepModel,
@@ -156,5 +157,34 @@ describe("equipInPrep", () => {
     if (!r.ok) expect(r.messageKey).toBe("ui.prep.error.notOwned");
     const wrongKind = equipInPrep(p, content, "giong", { kind: "skill", index: 0 }, p.gear[0]!.uid);
     expect(!wrongKind.ok && wrongKind.messageKey).toBe("ui.prep.error.invalid");
+  });
+});
+
+describe("heroGrid", () => {
+  const card = { w: 128, h: 168, gap: 14 };
+  const AVAIL_W = 272; // hero column: from its left edge to 16 px before the loadout column
+  const AVAIL_H = 376; // about what the panel leaves between the hero label and the difficulty row
+
+  it("keeps every card inside the column and clear of the others for 1 to 6 heroes", () => {
+    for (let n = 1; n <= 6; n++) {
+      const g = heroGrid(n, AVAIL_W, AVAIL_H, card);
+      const boxes = Array.from({ length: n }, (_, i) => ({ ...g.at(i), w: g.w, h: g.h }));
+      for (const b of boxes) {
+        expect(b.x + b.w, `n=${n} right edge`).toBeLessThanOrEqual(AVAIL_W);
+        expect(b.y + b.h, `n=${n} bottom edge`).toBeLessThanOrEqual(AVAIL_H);
+      }
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) {
+          const a = boxes[i]!;
+          const b = boxes[j]!;
+          const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+          expect(apart, `n=${n} cards ${i} and ${j}`).toBe(true);
+        }
+    }
+  });
+
+  it("keeps the full card for one or two heroes and wraps from the third", () => {
+    expect(heroGrid(2, AVAIL_W, AVAIL_H, card)).toMatchObject({ cols: 2, rows: 1, h: 168 });
+    expect(heroGrid(3, AVAIL_W, AVAIL_H, card)).toMatchObject({ cols: 2, rows: 2, h: 168 });
   });
 });

@@ -45,6 +45,7 @@ const NON_HUMANOID: Record<string, RigTemplate> = {
   haibatrung: "rider",
   batrieu: "rider",
   han_ky: "rider",
+  duong_ky: "rider",
 };
 
 /**
@@ -56,7 +57,10 @@ const HUMANOID: ReadonlySet<string> = new Set([
   "an_cung", "an_giao", "an_khien", "an_phuthuy", "an_tinhnhue", "an_tuong",
   "cungthu", "cung_no_nui", "danbinh", "doi_tre", "giaobinh", "giong",
   "han_hieuuy", "han_khien", "han_kich", "han_no", "han_quansai", "han_thaithu", "han_thuy",
-  "khienmay", "nghia_binh_cuu_chan", "nu_binh", "sontinh", "son_binh", "thaylang", "trongdong",
+  "khienmay", "nghia_binh_cuu_chan", "nu_binh",
+  "lybi", "maithucloan", "quan_van_xuan", "no_thanh", "nghia_binh_hoan_chau", "dan_phu_da",
+  "luong_giao", "luong_cung", "luong_thaytuong", "duong_khien", "duong_douy", "duong_doho",
+  "sontinh", "son_binh", "thaylang", "trongdong",
 ]);
 
 /** The template declared for an id, or undefined when none is: its sheet cannot be imported. */

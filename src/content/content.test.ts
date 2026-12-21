@@ -18,17 +18,17 @@ const stars = players.filter((u) => u.heroId);
 const ch1Stages = content.stages.filter((s) => s.chapter === 1);
 
 describe("chapter 1 content: counts", () => {
-  it("has the full roster (chapter 1 plus chapter 2's additions)", () => {
-    expect(Object.keys(content.heroes)).toHaveLength(2 + 2);
+  it("has the full roster (chapter 1 plus chapters 2 and 3)", () => {
+    expect(Object.keys(content.heroes)).toHaveLength(2 + 2 + 2);
     expect(commons).toHaveLength(6);
-    expect(stars).toHaveLength(4 + 4);
+    expect(stars).toHaveLength(4 + 4 + 4);
     expect(ch1Stages).toHaveLength(10);
-    expect(content.stages).toHaveLength(10 + 10);
-    expect(Object.keys(content.cards)).toHaveLength(32 + 4);
-    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2);
-    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2);
-    expect(Object.keys(content.items)).toHaveLength(6 + 2);
-    expect(enemies).toHaveLength(8 + 8);
+    expect(content.stages).toHaveLength(10 + 10 + 10);
+    expect(Object.keys(content.cards)).toHaveLength(32 + 4 + 4);
+    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2 + 2);
+    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2 + 2);
+    expect(Object.keys(content.items)).toHaveLength(6 + 2 + 2);
+    expect(enemies).toHaveLength(8 + 8 + 8);
   });
 
   it("matches the spec ids and stage layout", () => {
@@ -48,7 +48,6 @@ describe("chapter 1 content: counts", () => {
     expect(last?.boss).toBe(true);
     expect(last?.bossId).toBe("an_tuong");
     expect(last?.missions).toBe(2);
-    expect(last?.drops?.length).toBeGreaterThan(0);
     expect(content.stages.slice(0, 9).every((s) => s.missions === 1 && !s.boss)).toBe(true);
     const lengths = ch1Stages.map((s) => s.length);
     expect(lengths[0]).toBe(2400);
@@ -75,6 +74,17 @@ describe("chapter 1 content: references", () => {
     item: (id: string) => id in content.items,
   };
 
+  it("lists every non-signature skill and every item in exactly one chapter's dropIds", () => {
+    const counts = new Map<string, number>();
+    for (const ch of content.chapters ?? []) for (const id of ch.dropIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const droppable = [
+      ...Object.values(content.skills).filter((s) => !s.signature).map((s) => s.id),
+      ...Object.keys(content.items),
+    ];
+    for (const id of droppable) expect(counts.get(id), id).toBe(1);
+    expect([...counts.keys()].sort()).toEqual([...droppable].sort());
+  });
+
   it("resolves every referenced id", () => {
     for (const u of players) {
       if (u.heroId) expect(has.hero(u.heroId), u.id).toBe(true);
@@ -95,9 +105,11 @@ describe("chapter 1 content: references", () => {
       }
       expect(content.units[s.eliteId]?.elite, s.id).toBe(true);
       if (s.bossId) expect(content.units[s.bossId]?.boss, s.id).toBe(true);
-      for (const d of s.drops ?? []) {
-        expect(d.kind === "skill" ? has.skill(d.defId) : has.item(d.defId), d.defId).toBe(true);
-        if (d.kind === "skill") expect(content.skills[d.defId]?.signature).toBe(false);
+    }
+    for (const ch of content.chapters ?? []) {
+      for (const id of ch.dropIds) {
+        expect(has.skill(id) || has.item(id), id).toBe(true);
+        if (has.skill(id)) expect(content.skills[id]?.signature).toBe(false);
       }
     }
     for (const c of Object.values(content.cards)) {
@@ -172,7 +184,7 @@ describe("chapter 1 content: cards", () => {
 
   it("gates signature-skill and star-unit cards on their hero", () => {
     const gated = Object.values(content.cards).filter((c) => c.requires?.heroId);
-    expect(gated).toHaveLength(4 + 4);
+    expect(gated).toHaveLength(4 + 4 + 4);
     expect(content.cards.card_nho_tre?.requires?.heroId).toBe("giong");
     expect(content.cards.card_doi_non?.requires?.heroId).toBe("sontinh");
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");

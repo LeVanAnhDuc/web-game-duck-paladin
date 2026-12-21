@@ -17,7 +17,7 @@ export interface FarInfo {
 }
 
 /** Depths between the far layer (-100) and the ground strip (-50), plus the plants in front of it. */
-const DEPTH = { sun: -96, cloud: -94, mist: -93, smoke: -92, water: -91, bank: -89, bird: -88, plant: -45, leaf: -44 } as const;
+const DEPTH = { sun: -96, cloud: -94, mist: -93, smoke: -92, flag: -92, water: -91, bank: -89, bird: -88, plant: -45, leaf: -44 } as const;
 
 /** The screen band of sky left between the HUD's top bar and the far horizon. */
 const SKY = { top: 118, bottom: 250 } as const;
@@ -71,6 +71,23 @@ export function buildBattleScenery(
     const srcs: Array<{ x: number; y: number }> = [];
     for (const [x, y] of far.hasArt ? spec.smoke.art : spec.smoke.code) onTiles(x, y, srcs);
     amb.smoke(srcs, PUFFS, factor, DEPTH.smoke);
+  }
+
+  if (spec.flags && far?.hasArt) {
+    const tips: Array<{ x: number; y: number; len: number; droop: number; h: number; flip: boolean }> = [];
+    for (const [x, y, len, droop, h] of spec.flags.art) {
+      for (const tile of far.tiles) {
+        tips.push({
+          x: tile.x + (tile.flip ? far.tileW - x * far.scale : x * far.scale),
+          y: y * far.scale,
+          len: len * far.scale,
+          droop,
+          h: h * far.scale,
+          flip: tile.flip,
+        });
+      }
+    }
+    amb.flags(tips, factor, DEPTH.flag);
   }
 
   if (spec.water && far && !far.hasArt) {

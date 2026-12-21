@@ -133,7 +133,9 @@ describe("BattleSession — end of battle", () => {
     session.onEvents([{ type: "ended", result: "won" }]);
     const gold = stageReward(testContent, stage, "normal", true, 0);
     expect(session.profile.gold).toBe(gold);
-    expect(session.outcome).toMatchObject({ result: "won", stageGold: gold, totalGold: gold, drop: null });
+    expect(session.outcome).toMatchObject({ result: "won", stageGold: gold, totalGold: gold });
+    // a normal stage may now drop (ADR-0016): whatever dropped was granted exactly once
+    expect(session.profile.gear).toHaveLength(session.outcome?.drop ? 1 : 0);
     expect(session.profile.stages[stage.id]).toBe("normal");
     expect(save).toHaveBeenCalledTimes(1);
   });

@@ -23,11 +23,11 @@ const base: CombatStats = {
 const matchUnits = (t: unknown) => t === "units";
 
 describe("levelMultiplier", () => {
-  it("is 1 at level 1 and clamps to 1..20", () => {
+  it("is 1 at level 1 and clamps to 1..LEVEL.max", () => {
     expect(levelMultiplier(1)).toBe(1);
-    expect(levelMultiplier(20)).toBeCloseTo(1 + 19 * 0.06);
+    expect(levelMultiplier(LEVEL.max)).toBeCloseTo(1 + (LEVEL.max - 1) * 0.06);
     expect(levelMultiplier(0)).toBe(1);
-    expect(levelMultiplier(25)).toBeCloseTo(levelMultiplier(20));
+    expect(levelMultiplier(LEVEL.max + 5)).toBeCloseTo(levelMultiplier(LEVEL.max));
   });
 });
 
@@ -36,7 +36,7 @@ describe("enemyLevelMultiplier (ADR-0012)", () => {
     expect(enemyLevelMultiplier(1)).toEqual({ hpAtk: 1, speed: 1, size: 1 });
     expect(enemyLevelMultiplier(6).hpAtk).toBeCloseTo(levelMultiplier(6));
     expect(enemyLevelMultiplier(20).hpAtk).toBeCloseTo(levelMultiplier(20));
-    // past the players' cap of 20 a monster keeps growing
+    // past the players' cap (LEVEL.max) a monster keeps growing
     expect(enemyLevelMultiplier(22).hpAtk).toBeCloseTo(1 + 21 * LEVEL.statPctPerLevel);
     const s = enemyLevelMultiplier(20);
     expect(s.speed).toBeCloseTo(1 + ENEMY_LEVEL.speedCap);

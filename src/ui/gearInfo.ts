@@ -48,7 +48,11 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
     case "haste":
       return tf("ui.shop.effect.haste", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
     case "wall":
-      return tf("ui.shop.effect.wall", { n: n(e.hp) });
+      return e.baseHeal
+        ? tf("ui.shop.effect.wallHeal", { n: n(e.hp), heal: n(e.baseHeal) })
+        : tf("ui.shop.effect.wall", { n: n(e.hp) });
+    case "summon":
+      return tf("ui.shop.effect.summon", { count: e.count, unit: t(e.unitId), s: seconds(e.lifeMs * power) });
     case "rally":
       return tf("ui.shop.effect.rally", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
     case "trample":

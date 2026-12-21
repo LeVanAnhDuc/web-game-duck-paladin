@@ -14,6 +14,13 @@ import { items as items2 } from "./chapter2/items";
 import { skills as skills2 } from "./chapter2/skills";
 import { stages as stages2 } from "./chapter2/stages";
 import { playerUnits as playerUnits2 } from "./chapter2/units";
+import { cards as cards3 } from "./chapter3/cards";
+import { enemyUnits as enemyUnits3 } from "./chapter3/enemies";
+import { heroes as heroes3 } from "./chapter3/heroes";
+import { items as items3 } from "./chapter3/items";
+import { skills as skills3 } from "./chapter3/skills";
+import { stages as stages3 } from "./chapter3/stages";
+import { playerUnits as playerUnits3 } from "./chapter3/units";
 
 function byId<T extends { id: string }>(list: T[]): Record<string, T> {
   return Object.fromEntries(list.map((x) => [x.id, x]));
@@ -21,18 +28,29 @@ function byId<T extends { id: string }>(list: T[]): Record<string, T> {
 
 /** Chapter N opens when chapter N-1's boss falls; its gift hero joins then (src/core/campaign). */
 const chapters: ChapterDef[] = [
-  { id: 1, heroIds: heroes.map((h) => h.id), giftHeroIds: ["giong"] },
+  { id: 1, heroIds: heroes.map((h) => h.id), giftHeroIds: ["giong"],
+    dropIds: [
+      "hoi_mau", "mua_ten", "khien", "com_nam", "sam_set", "trong_tran",
+      "giap_sat", "kiem_dong", "ngoc_trai", "bao_gao", "bua_ho_menh", "cung_dai",
+    ],
+  },
   // giftLevel: Giong's level in the expected profile on arrival at 2-1 (pnpm sim --chapter 2)
-  { id: 2, heroIds: heroes2.map((h) => h.id), giftHeroIds: ["haibatrung"], giftLevel: 17 },
+  { id: 2, heroIds: heroes2.map((h) => h.id), giftHeroIds: ["haibatrung"], giftLevel: 17,
+    dropIds: ["hoa_cong", "khi_the", "khien_lim", "vong_ngoc"],
+  },
+  // giftLevel: Giong's level in the expected profile on arrival at 3-1 (pnpm sim --chapter 3)
+  { id: 3, heroIds: heroes3.map((h) => h.id), giftHeroIds: ["lybi"], giftLevel: 24,
+    dropIds: ["da_lan", "phong_hoa_dai", "lay_no_dong", "giap_la"],
+  },
 ];
 
 export const content: ContentIndex = {
-  units: byId([...playerUnits, ...playerUnits2, ...enemyUnits, ...enemyUnits2]),
-  heroes: byId([...heroes, ...heroes2]),
-  skills: byId([...skills, ...skills2]),
-  items: byId([...items, ...items2]),
-  cards: byId([...cards, ...cards2]),
-  stages: [...stages, ...stages2],
+  units: byId([...playerUnits, ...playerUnits2, ...playerUnits3, ...enemyUnits, ...enemyUnits2, ...enemyUnits3]),
+  heroes: byId([...heroes, ...heroes2, ...heroes3]),
+  skills: byId([...skills, ...skills2, ...skills3]),
+  items: byId([...items, ...items2, ...items3]),
+  cards: byId([...cards, ...cards2, ...cards3]),
+  stages: [...stages, ...stages2, ...stages3],
   missionTemplates,
   // the start gift is chapter 1's, one source of truth for both lists
   giftHeroIds: chapters[0]!.giftHeroIds,

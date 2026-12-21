@@ -38,6 +38,7 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 | Dân binh | Lính bộ binh rẻ, có sẵn từ đầu | `danbinh` | Dân binh | |
 | Tinh nhuệ Ân | Quái tinh nhuệ xuất hiện khi hạ rào chắn | `an_tinhnhue` | Tinh nhuệ Ân | |
 | Đồng bằng | Địa hình đồng bằng | `plain` | Đồng bằng | |
+| Thành lũy | Địa hình thành lũy (chương 3) | `citadel` | Thành | |
 | Cơm nắm | Kỹ năng chung, cộng năng lượng lính | `com_nam` | Cơm nắm | |
 | Tướng giặc Ân | Boss cuối chương 1 | `an_tuong` | Tướng giặc Ân | |
 | Kiếm đồng | Trang bị tăng công anh hùng | `kiem_dong` | Kiếm đồng | |

@@ -8,6 +8,7 @@ import {
 } from "./balance";
 import type { RosterEntry } from "./battle/state";
 import { giftLevel, grantChapterGifts, heroAvailable } from "./campaign";
+import { type DropOdds, dropTable } from "./drops";
 import type { Rng } from "./rng";
 import { levelPrice } from "./stats";
 import type { Settings } from "./settings";
@@ -214,12 +215,13 @@ export function stageReward(
   );
 }
 
-function rollDrop(stage: StageDef, rng: Rng): Omit<GearInstance, "uid"> | null {
-  const drops = stage.drops;
-  if (!stage.boss || !drops || drops.length === 0) return null;
-  const total = drops.reduce((s, d) => s + d.weight, 0);
-  let roll = rng.next() * total;
-  const entry = drops.find((d) => (roll -= d.weight) < 0) ?? (drops[drops.length - 1] as (typeof drops)[number]);
+/** Draws, in order: the chance (non-boss only), the weighted entry, the plus. Invariant #1. */
+function rollDrop(c: ContentIndex, stage: StageDef, d: Difficulty, rng: Rng): Omit<GearInstance, "uid"> | null {
+  const table = dropTable(c, stage, d);
+  if (!table) return null;
+  if (!stage.boss && !(rng.next() < table.chance)) return null;
+  let roll = rng.next();
+  const entry = table.entries.find((e) => (roll -= e.chance) < 0) ?? (table.entries[table.entries.length - 1] as DropOdds);
   return { kind: entry.kind, defId: entry.defId, plus: rng.int(entry.plus[0], entry.plus[1]) };
 }
 
@@ -240,7 +242,7 @@ export function applyStageResult(
   if (won) {
     const best = profile.stages[stage.id];
     if (best === undefined || DIFFICULTY_ORDER[d] > DIFFICULTY_ORDER[best]) profile.stages[stage.id] = d;
-    const rolled = rollDrop(stage, rng);
+    const rolled = rollDrop(c, stage, d, rng);
     if (rolled) {
       drop = { uid: `g${profile.nextUid}`, ...rolled };
       profile.nextUid += 1;

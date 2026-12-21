@@ -1,5 +1,4 @@
-import { BOSS_DROPS as CHAPTER1_DROPS } from "../chapter1/stages";
-import type { DropEntry, StageDef, TerrainId } from "../../core/types";
+import type { StageDef, TerrainId } from "../../core/types";
 
 /**
  * Village, plain, mountain and river (chapters-2-5 design §2). Hai Ba Trung (plain) and
@@ -43,15 +42,19 @@ const POOLS: string[][] = [
   ["han_kich", "han_no", "han_khien", "han_thuy", "han_thuy", "han_thuy", "han_quansai", "han_quansai"],
 ];
 
-/** Enemy level per stage at Normal (ADR-0012), picking up after chapter 1's last stage. */
-const LEVELS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+/**
+ * Enemy level per stage at Normal (ADR-0015): 2-1 opens one above chapter 1's middle stage,
+ * then the curve jumps to where the level-30 profile is (lần 6: at 7..16 the first six stages
+ * read 92-99% Normal, the expected Giong being level 17-22).
+ */
+const LEVELS = [8, 12, 13, 14, 14, 14, 14, 15, 15, 16];
 
 /**
- * The fine dial (lần 5): the pool above three times over, plus these crossbows. Searched over
- * seeds 1-200 (the balance gate) once the levels were spread one per stage.
+ * The fine dial: the pool above three times over, plus these crossbows. Searched over seeds
+ * 1-200 (the balance gate) in lần 5, and again for 2-1 and 2-7 on the lần 6 levels.
  */
 const NO = "han_no";
-const EXTRA: string[][] = [[], [NO, NO], [], [NO, NO], [NO, NO, NO, NO], [NO, NO], [NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO]];
+const EXTRA: string[][] = [[NO, NO], [NO, NO], [], [NO, NO], [NO, NO, NO, NO], [NO, NO], [NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO], [NO, NO, NO, NO]];
 
 /** A stage's pool: POOLS three times, then EXTRA. */
 const poolAt = (i: number): string[] => {
@@ -64,12 +67,6 @@ function roundsFor(index: number): [number, number] {
   if (index <= 6) return [4, 5];
   return [4, 6];
 }
-
-const BOSS_DROPS: DropEntry[] = [
-  ...CHAPTER1_DROPS,
-  ...["hoa_cong", "khi_the"].map((defId): DropEntry => ({ kind: "skill", defId, plus: [0, 2], weight: 1 })),
-  ...["khien_lim", "vong_ngoc"].map((defId): DropEntry => ({ kind: "item", defId, plus: [0, 2], weight: 1 })),
-];
 
 export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
   const index = i + 1;
@@ -89,6 +86,5 @@ export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
     goldReward: GOLD[i] as number,
     missions: isBoss ? 2 : 1,
     enemyLevel: LEVELS[i] as number,
-    ...(isBoss ? { drops: BOSS_DROPS } : {}),
   };
 });

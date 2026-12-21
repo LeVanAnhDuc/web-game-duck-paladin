@@ -11,11 +11,11 @@ export const DIFFICULTY: Record<Difficulty, { enemyRegen: number; gold: number; 
   hard: { enemyRegen: 1.03, gold: 1.5, enemyLevelOffset: 2 },
 };
 
-export const LEVEL = { min: 1, max: 20, statPctPerLevel: 0.06, priceGrowth: 1.15 };
+export const LEVEL = { min: 1, max: 30, statPctPerLevel: 0.06, priceGrowth: 1.15 };
 
 /**
  * Enemy stats by enemy level (ADR-0012, replaces STAGE_SCALING + CHAPTER_SCALING): hp and
- * atk follow the players' own curve, LEVEL.statPctPerLevel per level, with no cap at 20;
+ * atk follow the players' own curve, LEVEL.statPctPerLevel per level, with no cap at LEVEL.max;
  * speed and size grow per level up to their caps.
  */
 export const ENEMY_LEVEL = {
@@ -44,6 +44,14 @@ export const ROLES = {
 };
 
 export const TERRAIN_BUFF_PCT = 0.15;
+
+/** Drops on every won stage (ADR-0016, FR-60). Boss stages always drop; chance applies to the rest. */
+export const DROPS = {
+  chance: { easy: 0.1, normal: 0.2, hard: 0.3 },
+  /** pool weight of the current chapter's gear vs older chapters' */
+  newestWeight: 3,
+  olderWeight: 1,
+};
 
 export const ENHANCE = {
   maxPlus: 10,
