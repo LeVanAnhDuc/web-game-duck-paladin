@@ -22,7 +22,7 @@ export function enemyLevelFor(stage: Pick<StageDef, "enemyLevel">, d: Difficulty
 
 /**
  * Enemy stat multipliers at an enemy level (ADR-0012). hp/atk: the players' own level curve
- * without its cap at 20, so a level 12 monster is scaled exactly like a level 12 unit.
+ * without its cap (LEVEL.max), so a level 12 monster is scaled exactly like a level 12 unit.
  */
 export function enemyLevelMultiplier(level: number): { hpAtk: number; speed: number; size: number } {
   const n = Math.max(0, Math.floor(level) - ENEMY_LEVEL.min);

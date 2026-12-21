@@ -2,7 +2,7 @@
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
 > **Trạng thái:** 🟢 đủ cho lõi luật chương 1
-> **Cập nhật:** 2026-12-13 · thêm #12, #13 (unit-roles)
+> **Cập nhật:** 2026-12-18 · #8 đổi theo nền citadel (chương 3); trước đó thêm #12, #13 (unit-roles)
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../art/tokens";
+import { LEVEL } from "../core/balance";
 import { contrastRatio, gearTier, luminance, TIER_STYLE, tierStyle, TIERS, unitTier } from "./tiers";
 
 describe("gearTier", () => {
@@ -17,6 +18,11 @@ describe("gearTier", () => {
 });
 
 describe("unitTier", () => {
+  it("turns gold exactly at the level cap, whatever the cap is (ADR-0015)", () => {
+    expect(unitTier(LEVEL.max)).toBe("gold");
+    expect(unitTier(LEVEL.max - 1)).toBe("rose");
+  });
+
   it("maps levels 1-5 / 6-10 / 11-15 / 16-29 / 30 and above", () => {
     expect([1, 5].map(unitTier)).toEqual(["plain", "plain"]);
     expect([6, 10].map(unitTier)).toEqual(["green", "green"]);

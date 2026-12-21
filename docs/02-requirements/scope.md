@@ -39,7 +39,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-17 | Phím tắt máy tính: 1–0 lính, J K L skill, Space skill riêng | US-02 | xong |
 | FR-18 | Tùy chỉnh phím | US-02 | chưa |
 | FR-19 | Item trang bị cho anh hùng | US-03 | xong |
-| FR-20 | Mở khóa lính chung bằng vàng; nâng level 1–20 cho lính và anh hùng bằng vàng | US-03 | xong |
+| FR-20 | Mở khóa lính chung bằng vàng; nâng level cho lính và anh hùng bằng vàng (trần 20; nâng lên 30 ở chương 3, ADR-0015) | US-03 | xong |
 | FR-21 | Cường hóa skill/item +0…+10, tỷ lệ thành công, ép tối đa 5 nguyên liệu (tab Lò rèn trong Hub) | US-03 | xong |
 | FR-22 | Trùm rơi skill/item kèm cấp cường hóa ngẫu nhiên; màn chuẩn bị hiện bảng đồ rơi, bảng kết quả hiện món rơi và "Mới!" (phần "chỉ trùm rơi" và +0…+2 cố định thay bằng FR-60) | US-02 | xong |
 | FR-23 | Hiệu ứng kỹ năng: đạn bay, tia lửa va chạm, giảm hạt 30% khi giảm chuyển động | US-02 | xong |

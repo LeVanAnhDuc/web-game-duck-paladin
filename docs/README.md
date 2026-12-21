@@ -7,7 +7,7 @@
 | [`01-product/overview.md`](01-product/overview.md) | Sản phẩm này là gì, cho ai, và **KHÔNG** làm gì? | 🟡 một phần — chưa có chỉ số thành công | định vị đổi · thêm/bớt một Non-Goal · trần chi phí đổi |
 | [`01-product/journeys.md`](01-product/journeys.md) | Người dùng đi qua những luồng nào từ đầu đến cuối? | 🟡 một phần — phạm vi chương 1 | có luồng người dùng mới · một luồng cũ đổi bản chất |
 | [`01-product/glossary.md`](01-product/glossary.md) | Khái niệm này gọi là gì trong code, và hiện ra sao trên UI… | 🟡 một phần | xuất hiện một khái niệm nghiệp vụ mới trong code hoặc UI |
-| [`02-requirements/scope.md`](02-requirements/scope.md) | Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái… | 🟡 một phần — chương 1 và chương 2 | brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển t… |
+| [`02-requirements/scope.md`](02-requirements/scope.md) | Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái… | 🟡 một phần — chương 1 đến chương 3 | brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển t… |
 | [`02-requirements/nfr.md`](02-requirements/nfr.md) | Ngưỡng nào áp cho **mọi** feature, để không phải nhắc lại … | 🟡 mặc định đề xuất, chưa rà theo dự án | thêm loại tài nguyên mới · thêm nhóm người dùng · sau sự c… |
 | [`03-design/architecture.md`](03-design/architecture.md) | Hệ thống ghép lại thế nào, ranh giới giữa các phần ở đâu? | 🟡 một phần | thêm/bỏ một module hoặc service · đổi cách hai module nói … |
 | [`03-design/invariants.md`](03-design/invariants.md) | Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết… | 🟢 đủ cho lõi luật chương 1 | phát hiện một bất biến mới — thường là ngay sau khi ai đó … |
