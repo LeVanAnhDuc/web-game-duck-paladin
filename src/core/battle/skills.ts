@@ -49,6 +49,7 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
         // the first call borrows max hp off the current max; a recast only refreshes the time
         if (u.inspireMs === 0) {
           const add = u.maxHp * e.hpPct;
+          u.inspireBase = u.maxHp;
           u.maxHp += add;
           u.hp += add;
           u.inspireAdd = add;

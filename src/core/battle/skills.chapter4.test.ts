@@ -223,6 +223,18 @@ describe("inspire (Hich tuong si)", () => {
     expect(b.hp).toBeCloseTo(100);
   });
 
+  it("inspire expiry restores the exact max hp", () => {
+    // 97.3 + 19.46 − 19.46 is 97.29999999999998 in floats: expiry must restore, not subtract
+    const s = setup([hich]);
+    const a = hurtAlly(s, 97.3, 97.3);
+    castSkill(s, 0);
+    expect(a.maxHp).toBeGreaterThan(97.3);
+    ticks(s, 8000 + TICK_MS);
+    expect(a.inspireMs).toBe(0);
+    expect(a.maxHp).toBe(97.3);
+    expect(a.hp).toBe(97.3);
+  });
+
   it("inspire skips the hero, walls, and units summoned after it", () => {
     const base = makeConfig();
     const s = createBattle(makeConfig({ skills: { signature: base.skills.signature, slots: [{ def: hich, plus: 0 }, null, null] } }));

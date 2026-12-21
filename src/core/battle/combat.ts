@@ -294,10 +294,12 @@ function tickStatus(u: Combatant, dtMs: number): void {
   if (u.inspireMs > 0) {
     u.inspireMs = countdown(u.inspireMs, dtMs);
     if (u.inspireMs === 0) {
-      // the borrowed max hp goes back; hp is only capped, so expiry never kills
-      u.maxHp -= u.inspireAdd;
+      // the borrowed max hp goes back (restored, not subtracted: no float residue);
+      // hp is only capped, so expiry never kills
+      u.maxHp = u.inspireBase;
       u.hp = Math.min(u.hp, u.maxHp);
       u.inspireAdd = 0;
+      u.inspireBase = 0;
     }
   }
   if (u.stunMs > 0) u.stunMs = countdown(u.stunMs, dtMs);

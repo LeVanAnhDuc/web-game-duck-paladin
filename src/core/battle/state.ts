@@ -53,6 +53,8 @@ export interface Combatant {
   slowMs: number;
   /** max hp an `inspire` skill added, taken back when `inspireMs` runs out */
   inspireAdd: number;
+  /** max hp before the `inspire`, restored exactly at expiry (subtracting the add leaves float residue) */
+  inspireBase: number;
   inspireMs: number;
   /** never moves or attacks (a wall) but still blocks and can be destroyed */
   stationary: boolean;
@@ -92,6 +94,7 @@ export function statusDefaults(): Pick<
   | "slowPct"
   | "slowMs"
   | "inspireAdd"
+  | "inspireBase"
   | "inspireMs"
   | "stationary"
   | "level"
@@ -116,6 +119,7 @@ export function statusDefaults(): Pick<
     slowPct: 0,
     slowMs: 0,
     inspireAdd: 0,
+    inspireBase: 0,
     inspireMs: 0,
     stationary: false,
     level: 1,
