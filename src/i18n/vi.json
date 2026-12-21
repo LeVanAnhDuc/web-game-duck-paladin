@@ -211,7 +211,7 @@
   "ui.chapter.6": "Chương 6 · Lý Thường Kiệt",
   "ui.chapter.tab": "Chương {n}",
   "ui.chapter.tabShort": "{n}",
-  "ui.chapter.locked": "Thắng màn trùm chương {n} để mở",
+  "ui.chapter.locked": "Thắng trùm chương {n} để mở chương {next}",
   "ui.result.gift": "{hero} gia nhập! Chương {n} đã mở",
   "ui.shop.chapterLocked": "Mở ở chương {n}",
   "ui.shop.effect.rally": "Lính đánh mạnh hơn {pct}% trong {s} giây",

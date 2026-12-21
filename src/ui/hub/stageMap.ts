@@ -233,7 +233,12 @@ export function drawStageMap(
     }
   });
 
-  const hint = nodes.some((n) => !n.unlocked) ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}` : t("ui.hub.mapHint");
+  const nextLocked = chapters.find((c) => !c.unlocked);
+  const hint = nextLocked
+    ? `${t("ui.hub.mapHint")} · ${tf("ui.chapter.locked", { n: nextLocked.id - 1, next: nextLocked.id })}`
+    : nodes.some((n) => !n.unlocked)
+      ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}`
+      : t("ui.hub.mapHint");
   const hintText = s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyleFor(s, "body", 16, css.goLo, "500")).setOrigin(0.5);
   layer.add(clampText(hintText, area.w - 48, 1));
 }
@@ -247,7 +252,6 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
   const { scene: s, layer, area, mt } = ctx;
   const h = Math.max(48, mt);
   const rects = chapterTabRects(chapters.length, area.x, area.w, mt);
-  let captioned = false;
   chapters.forEach((ch, i) => {
     const rect = rects[i];
     if (!rect) return;
@@ -268,23 +272,11 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
       },
     });
     if (!ch.unlocked) {
-      // the tab is already veiled by drawButton; a small padlock under it marks each locked tab
+      // the tab is already veiled by drawButton; a small padlock under it marks each locked tab.
+      // The sentence that says what opens it lives in the map footer (drawStageMap).
       const lock = s.add.graphics().setPosition(x, area.y + 12 + h + 12).setScale(0.5);
       padlock(lock, 0, 0);
       layer.add(lock);
-      if (!captioned) {
-        captioned = true;
-        // one full caption for the first locked chapter, right-aligned to the row so a narrow tab cannot cut it
-        const last = rects[rects.length - 1];
-        const rowRight = last ? last.x + last.w / 2 : x + w / 2;
-        const why = s.add
-          .text(rowRight, area.y + 12 + h + 28, tf("ui.chapter.locked", { n: ch.id - 1 }), {
-            ...textStyleFor(s, "body", 12, css.goLo, "700"),
-            align: "right",
-          })
-          .setOrigin(1, 0);
-        layer.add(clampText(why, Math.min(300, rowRight - area.x - 28), 2));
-      }
     }
   });
 }

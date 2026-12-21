@@ -164,7 +164,7 @@ Claude chọn:
 - Không có cuộn ngang. ADR-0011 chỉ có cuộn dọc, viết thêm cuộn ngang là việc thừa.
 - Tên đầy đủ "Chương 6 · Lý Thường Kiệt" vẫn ở nhãn bên trái.
 - Nhãn trợ năng của tab (tên vùng tương tác, cho tự động hóa) vẫn đọc "Chương 6". Không có tooltip khi rê chuột: tên đầy đủ của chương đang chọn nằm ở nhãn bên trái.
-- Tab khóa: tab mờ, có ổ khóa nhỏ bên dưới; chỉ một dòng "Thắng màn trùm chương N để mở" (của chương khóa đầu tiên) căn phải theo hàng tab.
+- Tab khóa: tab mờ, có ổ khóa nhỏ bên dưới; câu "Thắng trùm chương N để mở chương N+1" (của chương khóa đầu tiên) nằm ở dòng gợi ý chân bản đồ, không đặt dưới hàng tab vì đè nhãn của các màn trên điện thoại.
 
 Kích thước tính theo px của khung game; canvas tự co giãn theo màn hình.
 
