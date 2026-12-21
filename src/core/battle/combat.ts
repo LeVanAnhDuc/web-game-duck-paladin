@@ -277,7 +277,7 @@ function attack(s: BattleState, u: Combatant, foes: Combatant[], raw: number): v
   strike(s, u, target, raw);
 }
 /**
- * Counts down shield, haste, rally, slow, weaken, inspire, stun and lifetime timers; an expired
+ * Counts down shield, haste, rally, slow, weaken, inspire, stun, rout and lifetime timers; an expired
  * lifetime kills the combatant.
  */
 function tickStatus(u: Combatant, dtMs: number): void {
@@ -313,6 +313,7 @@ function tickStatus(u: Combatant, dtMs: number): void {
     }
   }
   if (u.stunMs > 0) u.stunMs = countdown(u.stunMs, dtMs);
+  if (u.routMs > 0) u.routMs = countdown(u.routMs, dtMs);
   if (u.skillTimerMs > 0) u.skillTimerMs = countdown(u.skillTimerMs, dtMs);
   if (u.lifeMs !== undefined) {
     u.lifeMs = countdown(u.lifeMs, dtMs);
@@ -392,6 +393,13 @@ function retreat(u: Combatant, hold: number, speedBonus: number, dtMs: number): 
   return true;
 }
 
+/** A routed unit walks back towards its own base at its walking speed, never past it. */
+function flee(s: BattleState, u: Combatant, speedBonus: number, dtMs: number): void {
+  const home = s.bases[u.side].x;
+  const step = stepOf(u, speedBonus, dtMs);
+  u.x = home > u.x ? Math.min(home, u.x + step) : Math.max(home, u.x - step);
+}
+
 /** The attack timer after an action: the unit's interval, shortened by attack-speed auras. */
 const interval = (u: Combatant): number => u.stats.atkIntervalMs / (1 + u.auraTempo);
 /**
@@ -409,6 +417,13 @@ export function updateField(s: BattleState, dtMs: number): void {
     u.blocking = false;
     if (u.stationary) continue; // a wall neither moves nor attacks
     if (u.stunMs > 0) continue; // stunned: stands still, does nothing
+    const bonus = u.auraSpeed + (u.hasteMs > 0 ? u.hastePct : 0);
+    if (u.routMs > 0) {
+      // routed: walks home, no blow and no attack-timer countdown (a stun above wins). A routed
+      // healer heals nobody either: the heal branch below is never reached (design §4)
+      flee(s, u, bonus, dtMs);
+      continue;
+    }
     u.atkTimerMs = countdown(u.atkTimerMs, dtMs);
     const ready = u.atkTimerMs === 0;
 
@@ -445,7 +460,6 @@ export function updateField(s: BattleState, dtMs: number): void {
     }
 
     if (u.isHero) continue;
-    const bonus = u.auraSpeed + (u.hasteMs > 0 ? u.hastePct : 0);
     const hold = holdLine(s, u, front[u.side]);
     // a support ahead of its line falls back even mid-fight; otherwise walk while unengaged
     if (hold !== null && retreat(u, hold, bonus, dtMs)) continue;

@@ -245,7 +245,7 @@ export class BattleScene extends Phaser.Scene {
           const own = defs.filter((d) => d.side === side && this.textures.exists(unitTextureKey(d.id)));
           for (let i = 0; i < perSide; i++) {
             const def = own[i % own.length]!;
-            const stats = side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
+            const stats = side === "enemy" ? enemyStats(def, live.enemyLevel, live.enemyPower) : def.stats;
             const x = side === "player" ? 150 + i * 20 : live.bases.enemy.x - 150 - i * 20;
             addCombatant(live, side, def, stats, x, side === "enemy" ? live.enemyLevel : 1, side === "enemy" ? { level: live.enemySkillLevel, smooth: true } : undefined);
           }
@@ -267,7 +267,7 @@ export class BattleScene extends Phaser.Scene {
           this.load.start();
           return;
         }
-        const stats = def.side === "enemy" ? enemyStats(def, live.enemyLevel) : def.stats;
+        const stats = def.side === "enemy" ? enemyStats(def, live.enemyLevel, live.enemyPower) : def.stats;
         for (let i = 0; i < n; i++) {
           const at = x ?? (def.side === "player" ? live.hero.x - 60 : live.hero.x + 420);
           addCombatant(live, def.side, def, stats, at + i * (def.side === "player" ? -24 : 24), def.side === "enemy" ? live.enemyLevel : level, def.side === "enemy" ? { level: live.enemySkillLevel, smooth: true } : undefined);

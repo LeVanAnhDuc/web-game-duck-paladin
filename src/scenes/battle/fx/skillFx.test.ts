@@ -3,6 +3,7 @@ import { content } from "../../../content";
 import type { SkillDef } from "../../../core/types";
 import {
   drawsAreaMark,
+  facesHome,
   HEAL_LEAF_CAP,
   healLeafBudget,
   SHAKE_MAX_MS,
@@ -12,6 +13,7 @@ import {
   skillArea,
   skillFxFor,
   skillShake,
+  showsSweat,
   slowTintOver,
   stakeCount,
   statusWash,
@@ -158,5 +160,17 @@ describe("weaken effect (chapter 6)", () => {
     expect(statusWash({ slowMs: 100, weakenMs: 0 })).toBe(SLOW_TINT);
     expect(statusWash({ slowMs: 0, weakenMs: 100 })).toBe(WEAKEN_TINT);
     expect(statusWash({ slowMs: 100, weakenMs: 100 })).toBe(tintOver(SLOW_TINT, WEAKEN_TINT));
+  });
+});
+
+describe("rout marks (FR-71, chapter-7 design §4)", () => {
+  it("a routed unit faces its own base; sweat drops show over it unless motion is reduced", () => {
+    expect(facesHome({ routMs: 0 })).toBe(false);
+    expect(facesHome({ routMs: 1 })).toBe(true);
+    expect(showsSweat({ routMs: 1200 }, false)).toBe(true);
+    // reduced motion: the facing only
+    expect(showsSweat({ routMs: 1200 }, true)).toBe(false);
+    expect(facesHome({ routMs: 1200 })).toBe(true);
+    expect(showsSweat({ routMs: 0 }, false)).toBe(false);
   });
 });

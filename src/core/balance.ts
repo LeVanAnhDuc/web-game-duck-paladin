@@ -80,6 +80,8 @@ export const COOLDOWN_MIN_MUL = 0.5;
 export const RESPAWN_MS = 5000;
 /** Share of a hero skill's `stun` a boss suffers (chapter-6 design §4.2: a boss fight never locks up). */
 export const BOSS_SKILL_STUN_SHARE = 0.5;
+/** Share of a hero skill's `rout` a boss suffers (chapter-7 design §4: as the chapter-6 stun). */
+export const BOSS_SKILL_ROUT_SHARE = 0.5;
 export const ROUND_PAUSE_MS = 3000;
 export const TICK_MS = 1000 / 60;
 export const MAX_ELAPSED_MS = 250;

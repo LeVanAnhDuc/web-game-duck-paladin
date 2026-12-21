@@ -142,6 +142,19 @@ export function statusWash(c: Pick<Combatant, "slowMs" | "weakenMs">): number | 
   return slowed ? SLOW_TINT : null;
 }
 
+/**
+ * A routed unit (core `routMs`) faces its own base while it flees. Facing is a pose, not a
+ * motion, so reduced motion keeps it.
+ */
+export function facesHome(c: Pick<Combatant, "routMs">): boolean {
+  return c.routMs > 0;
+}
+
+/** The sweat drops over a routed unit's head: a motion, so reduced motion leaves the facing alone. */
+export function showsSweat(c: Pick<Combatant, "routMs">, reduced: boolean): boolean {
+  return facesHome(c) && !reduced;
+}
+
 /** Screen shake limits (MASTER.md section 7). */
 export const SHAKE_MAX_PX = 6;
 export const SHAKE_MAX_MS = 200;
@@ -377,6 +390,31 @@ export class SkillFx {
         const v = ctx.view(u.id);
         if (v) this.weakenArrow(v, Math.min(1, u.weakenMs / 300), now, u.id);
       }
+      if (showsSweat(u, this.reduced)) {
+        const v = ctx.view(u.id);
+        if (v) this.sweatDrops(v, Math.min(1, u.routMs / 300), now, u.id);
+      }
+    }
+  }
+
+  /**
+   * Two small sweat drops flicking off a routed unit's head and falling away, drawn every
+   * frame so they follow the fleeing unit (no particles: a routed crowd costs no pool slots).
+   */
+  private sweatDrops(v: FxView, a: number, now: number, id: number): void {
+    const g = this.front;
+    const head = GROUND_Y - v.heightPx - 2;
+    for (let k = 0; k < 2; k++) {
+      const t = (now / 650 + k * 0.5 + id * 0.37) % 1;
+      const side = k === 0 ? 1 : -1;
+      const x = v.x + side * (10 + 8 * t);
+      const y = head + 16 * t * t;
+      const alpha = a * (1 - t);
+      g.fillStyle(color.manaB, alpha);
+      g.fillTriangle(x - 3, y, x + 3, y, x, y - 7);
+      g.fillCircle(x, y, 3);
+      g.lineStyle(stroke.small, color.ink, alpha);
+      g.strokeCircle(x, y, 3);
     }
   }
 

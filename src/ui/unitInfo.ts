@@ -1,7 +1,7 @@
 import { SKILL_LEVELS } from "../core/balance";
 import { enemyStats } from "../core/battle/state";
 import { roleOf, skillAt, skillTier, type ResolvedSkill } from "../core/levelSkills";
-import { enemyLevelFor, resolveStats } from "../core/stats";
+import { enemyLevelFor, enemyPowerFor, resolveStats } from "../core/stats";
 import type { CombatStats, ContentIndex, Difficulty, StageDef, UnitDef } from "../core/types";
 import { t, tf } from "../i18n";
 import type { GearInfo } from "./gearInfo";
@@ -135,17 +135,18 @@ export interface RosterEntry {
 
 /**
  * The stage's monsters at a difficulty: every pool id once in pool order (with its share of
- * the picks), then the elite, then the boss. Stats at the battle's enemy level, skills at the
- * stage's Normal level: difficulty moves stats only (ADR-0012).
+ * the picks), then the elite, then the boss. Stats at the battle's enemy level and the stage's
+ * enemy power (ADR-0018), skills at the stage's Normal level: difficulty moves stats only (ADR-0012).
  */
 export function enemyRoster(c: ContentIndex, stage: StageDef, d: Difficulty): RosterEntry[] {
   const level = enemyLevelFor(stage, d);
   const skillLevel = enemyLevelFor(stage, "normal");
+  const power = enemyPowerFor(stage);
   const out: RosterEntry[] = [];
   const entry = (id: string, kind: RosterEntry["kind"], share: number): void => {
     const def = c.units[id];
     if (!def) return;
-    out.push({ id, def, level, kind, share, stats: enemyStats(def, level), skill: skillState(def, skillLevel, true) });
+    out.push({ id, def, level, kind, share, stats: enemyStats(def, level, power), skill: skillState(def, skillLevel, true) });
   };
   const counts = new Map<string, number>();
   for (const id of stage.enemyPool) counts.set(id, (counts.get(id) ?? 0) + 1);

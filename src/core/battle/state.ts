@@ -5,7 +5,7 @@ import { rollMissions } from "./missions";
 import { createAi, type AiState } from "./enemyAi";
 import { initialHero, spawnHero, type HeroState } from "./hero";
 import { resolveLevelSkill, roleOf, type ResolvedSkill } from "../levelSkills";
-import { enemyLevelFor, enemyLevelMultiplier, resolveStats, sumPct } from "../stats";
+import { enemyLevelFor, enemyLevelMultiplier, enemyPowerFor, resolveStats, sumPct } from "../stats";
 import type {
   CombatStats,
   ContentIndex,
@@ -85,6 +85,8 @@ export interface Combatant {
   skillTimerMs: number;
   /** while > 0 the unit neither moves nor attacks */
   stunMs: number;
+  /** while > 0 the unit walks back towards its own base and does not attack */
+  routMs: number;
 }
 
 /** Defaults for the status fields every combatant carries. */
@@ -115,6 +117,7 @@ export function statusDefaults(): Pick<
   | "shots"
   | "skillTimerMs"
   | "stunMs"
+  | "routMs"
 > {
   return {
     shield: 0,
@@ -142,6 +145,7 @@ export function statusDefaults(): Pick<
     shots: 0,
     skillTimerMs: 0,
     stunMs: 0,
+    routMs: 0,
   };
 }
 
@@ -204,7 +208,7 @@ export type BattleEvent =
   | { type: "ended"; result: "won" | "lost" };
 
 /** The level skills that announce themselves (the passive ones never do). */
-export type UnitSkillKind = "reflect" | "pierce" | "volley" | "surge" | "knockback" | "cleave" | "stun";
+export type UnitSkillKind = "reflect" | "pierce" | "volley" | "surge" | "knockback" | "cleave" | "stun" | "rout";
 
 export interface BattleState {
   cfg: BattleConfig;
@@ -239,6 +243,8 @@ export interface BattleState {
   pendingCommands: Command[];
   /** every monster's level this battle: the stage's enemyLevel at this difficulty (ADR-0012) */
   enemyLevel: number;
+  /** the stage's enemy power (ADR-0018): multiplies every monster's hp/atk and the enemy base hp */
+  enemyPower: number;
   /** the level monsters' skills resolve at: the stage's Normal level, whatever the difficulty */
   enemySkillLevel: number;
   /**
@@ -278,13 +284,16 @@ export const heroMatch = (t: ModTarget): boolean => t === "hero";
 const economyMatch = (t: ModTarget): boolean => t === "economy";
 const baseMatch = (t: ModTarget): boolean => t === "base";
 
-/** Enemy stats: def stats scaled by the enemy level (ADR-0012); enemies have no mods. */
-export function enemyStats(def: UnitDef, level: number): CombatStats {
+/**
+ * Enemy stats: def stats scaled by the enemy level (ADR-0012), then hp and atk by the stage's
+ * enemy power (ADR-0018; 1 leaves them exact); enemies have no mods.
+ */
+export function enemyStats(def: UnitDef, level: number, power = 1): CombatStats {
   const m = enemyLevelMultiplier(level);
   return {
     ...def.stats,
-    hp: def.stats.hp * m.hpAtk,
-    atk: def.stats.atk * m.hpAtk,
+    hp: def.stats.hp * m.hpAtk * power,
+    atk: def.stats.atk * m.hpAtk * power,
     speed: def.stats.speed * m.speed,
     size: def.stats.size * m.size,
   };
@@ -376,7 +385,8 @@ export function createBattle(cfg: BattleConfig): BattleState {
   const { stage, mods } = cfg;
   const playerBaseHp = playerBaseMaxHp(mods);
   const enemyLevel = enemyLevelFor(stage, cfg.difficulty);
-  const enemyBaseHp = BASE_HP * enemyLevelMultiplier(enemyLevel).hpAtk;
+  const enemyPower = enemyPowerFor(stage);
+  const enemyBaseHp = BASE_HP * enemyLevelMultiplier(enemyLevel).hpAtk * enemyPower;
   const s: BattleState = {
     cfg,
     rng,
@@ -408,6 +418,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     accMs: 0,
     pendingCommands: [],
     enemyLevel,
+    enemyPower,
     enemySkillLevel: enemyLevelFor(stage, "normal"),
     rush: { speedPct: 0, cdPct: 0, ms: 0 },
   };

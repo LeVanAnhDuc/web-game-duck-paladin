@@ -20,6 +20,11 @@ export function enemyLevelFor(stage: Pick<StageDef, "enemyLevel">, d: Difficulty
   return Math.max(ENEMY_LEVEL.min, base + shift);
 }
 
+/** The stage's enemy power (ADR-0018): 1 when absent, i.e. every stage below the level cap. */
+export function enemyPowerFor(stage: Pick<StageDef, "enemyPower">): number {
+  return stage.enemyPower ?? 1;
+}
+
 /**
  * Enemy stat multipliers at an enemy level (ADR-0012). hp/atk: the players' own level curve
  * without its cap (LEVEL.max), so a level 12 monster is scaled exactly like a level 12 unit.

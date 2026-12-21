@@ -8,17 +8,19 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
 const ids = [...Object.keys(content.skills), ...Object.keys(content.items)];
 /**
- * Chapter 6's icons wait on the owner's art pass (chapter-6 design §7, backlog §Nợ kỹ thuật):
- * until then they draw the fallback. Remove an id here when its pictogram lands
- * (the inverse test below fails until you do; backlog row "Hình giữ chỗ chương 6").
+ * Chapters 6 and 7's icons wait on the owner's art pass (chapter-6 design §7, chapter-7
+ * design §7, backlog §Nợ kỹ thuật): until then they draw the fallback. Remove an id here when
+ * its pictogram lands (the inverse test below fails until you do; backlog rows "Hình giữ chỗ
+ * chương 6", "Hình giữ chỗ chương 7" and "PENDING_ART").
  */
 const PENDING_ART = new Set([
   "nam_quoc_son_ha", "phuc_kich_chi_lang", "tien_phat_che_nhan", "chien_luy_nhu_nguyet", "giap_vay", "luong_thao",
+  "danh_ho_vat_trau", "tu_chu", "trong_hoi_duong_lam", "luy_tre_lang", "dai_dao", "an_tiet_do",
 ]);
 
 describe("iconSvg", () => {
-  it("has 44 content ids to cover (chapters 1 to 6)", () => {
-    expect(ids.length).toBe(44);
+  it("has 50 content ids to cover (chapters 1 to 7)", () => {
+    expect(ids.length).toBe(50);
   });
 
   it.each(ids)("%s has a 128x128 icon with palette colours only", (id) => {

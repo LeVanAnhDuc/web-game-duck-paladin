@@ -28,7 +28,7 @@ export function pickEnemy(s: BattleState): UnitDef {
 const isFinalRound = (s: BattleState): boolean => s.round >= s.roundsTotal;
 
 function spawnEnemy(s: BattleState, def: UnitDef): void {
-  addCombatant(s, "enemy", def, enemyStats(def, s.enemyLevel), s.bases.enemy.x, s.enemyLevel, {
+  addCombatant(s, "enemy", def, enemyStats(def, s.enemyLevel, s.enemyPower), s.bases.enemy.x, s.enemyLevel, {
     level: s.enemySkillLevel,
     smooth: true,
   });

@@ -6,7 +6,7 @@ import type { Combatant } from "../../core/battle/state";
 import type { ContentIndex } from "../../core/types";
 import { prefersReducedMotion } from "../../platform/device";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
-import { statusWash } from "./fx/skillFx";
+import { facesHome, statusWash } from "./fx/skillFx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
 import { approach, attackBlend, restartsRecoil, trackMoving, type MoveMemory } from "./rig/frame";
@@ -95,6 +95,8 @@ export class UnitView {
   /** The wash the rig-lite body currently shows; the hit flash's white overrides it. */
   private washed: number | null = null;
   private liteFlashing = false;
+  /** Core says the unit is routed (skillFx facesHome): it turns its back and faces its own base. */
+  private turned = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -178,7 +180,9 @@ export class UnitView {
     if (this.dying) return;
     this.targetX = worldX(c.x);
     if (Math.abs(worldX(dx)) > 0.01) this.coreMoved = true;
-    this.engaged = engaged;
+    this.turned = facesHome(c);
+    // a routed unit is fleeing: no wind-up or strike pose while its attack timer is frozen
+    this.engaged = engaged && !this.turned;
     this.blocking = c.blocking;
     this.atkTimerMs = c.atkTimerMs;
     this.wash = statusWash(c);
@@ -217,6 +221,7 @@ export class UnitView {
     if (!rig) {
       this.walkPhase += (step * Math.PI) / STRIDE_PX;
       this.animateLite(now);
+      this.faceTurn();
       return;
     }
     const f = this.frame;
@@ -244,6 +249,12 @@ export class UnitView {
       rig.flash(white);
     }
     rig.render(f);
+    this.faceTurn();
+  }
+
+  /** A routed unit faces its own base: the rig mirrors (a pose, so reduced motion keeps it). */
+  private faceTurn(): void {
+    this.rig.scaleX = Math.abs(this.rig.scaleX) * (this.turned ? -1 : 1);
   }
 
   /**
@@ -341,6 +352,8 @@ export class UnitView {
     this.hpBar.setVisible(false);
     this.scene.tweens.killTweensOf(this.lunge);
     const rig = this.skeletal;
+    // a routed unit faces home, so its fall is mirrored: it still falls backwards from where it looks
+    const fall = this.turned ? -this.dir : this.dir;
     // reduced motion: no fall, the unit only fades out (same timing, so nothing waits longer)
     const reduced = prefersReducedMotion();
     rig?.flash(false);
@@ -362,8 +375,8 @@ export class UnitView {
       });
     } else this.scene.tweens.add({
       targets: this.rig,
-      angle: -80 * this.dir,
-      x: -18 * this.dir,
+      angle: -80 * fall,
+      x: -18 * fall,
       y: 6,
       duration: 380,
       ease: "Quad.easeIn",

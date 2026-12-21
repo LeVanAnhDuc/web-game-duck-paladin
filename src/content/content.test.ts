@@ -18,17 +18,17 @@ const stars = players.filter((u) => u.heroId);
 const ch1Stages = content.stages.filter((s) => s.chapter === 1);
 
 describe("chapter 1 content: counts", () => {
-  it("has the full roster (chapter 1 plus chapters 2 to 6)", () => {
-    expect(Object.keys(content.heroes)).toHaveLength(2 + 2 + 2 + 2 + 2 + 2);
+  it("has the full roster (chapter 1 plus chapters 2 to 7)", () => {
+    expect(Object.keys(content.heroes)).toHaveLength(2 + 2 + 2 + 2 + 2 + 2 + 2);
     expect(commons).toHaveLength(6);
-    expect(stars).toHaveLength(4 + 4 + 4 + 4 + 4 + 4);
+    expect(stars).toHaveLength(4 + 4 + 4 + 4 + 4 + 4 + 4);
     expect(ch1Stages).toHaveLength(10);
-    expect(content.stages).toHaveLength(10 + 10 + 10 + 10 + 10 + 10);
-    expect(Object.keys(content.cards)).toHaveLength(32 + 4 + 4 + 4 + 4 + 4);
-    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2 + 2 + 2 + 2 + 2);
-    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2 + 2 + 2 + 2 + 2);
-    expect(Object.keys(content.items)).toHaveLength(6 + 2 + 2 + 2 + 2 + 2);
-    expect(enemies).toHaveLength(8 + 8 + 8 + 8 + 8 + 8);
+    expect(content.stages).toHaveLength(10 + 10 + 10 + 10 + 10 + 10 + 10);
+    expect(Object.keys(content.cards)).toHaveLength(32 + 4 + 4 + 4 + 4 + 4 + 4);
+    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2 + 2 + 2 + 2 + 2 + 2);
+    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2 + 2 + 2 + 2 + 2 + 2);
+    expect(Object.keys(content.items)).toHaveLength(6 + 2 + 2 + 2 + 2 + 2 + 2);
+    expect(enemies).toHaveLength(8 + 8 + 8 + 8 + 8 + 8 + 8);
   });
 
   it("matches the spec ids and stage layout", () => {
@@ -186,7 +186,7 @@ describe("chapter 1 content: cards", () => {
 
   it("gates signature-skill and star-unit cards on their hero", () => {
     const gated = Object.values(content.cards).filter((c) => c.requires?.heroId);
-    expect(gated).toHaveLength(4 + 4 + 4 + 4 + 4 + 4);
+    expect(gated).toHaveLength(4 + 4 + 4 + 4 + 4 + 4 + 4);
     expect(content.cards.card_nho_tre?.requires?.heroId).toBe("giong");
     expect(content.cards.card_doi_non?.requires?.heroId).toBe("sontinh");
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");

@@ -13,6 +13,9 @@ import {
 } from "./terrainBuff";
 
 const PCT = TERRAIN_PCT;
+/** Every terrain has a hero since chapter 7 (Phung Hung, village): drop him to keep one without. */
+const { phunghung: _village, ...heroesBeforeCh7 } = content.heroes;
+const noVillageHero = { ...content, heroes: heroesBeforeCh7 };
 
 it("TERRAIN_PCT is the core buff as a whole percent", () => {
   expect(TERRAIN_PCT).toBe(Math.round(TERRAIN_BUFF_PCT * 100));
@@ -32,10 +35,10 @@ describe("terrainBuff", () => {
   });
 
   it("lists the heroes whose affinity is a terrain", () => {
-    expect(terrainHeroIds(content, "plain")).toEqual(["giong", "haibatrung", "maithucloan", "quangtrung"]);
+    expect(terrainHeroIds(content, "plain")).toEqual(["giong", "haibatrung", "maithucloan", "quangtrung", "khucthuadu"]);
     expect(terrainHeroIds(content, "citadel")).toEqual(["lybi"]);
     expect(terrainHeroIds(content, "mountain")).toEqual(["sontinh", "batrieu", "leloi", "lehoan"]);
-    expect(terrainHeroIds(content, "village")).toEqual([]);
+    expect(terrainHeroIds(content, "village")).toEqual(["phunghung"]);
   });
 });
 
@@ -59,7 +62,13 @@ describe("describeTerrainBuff (prep panel)", () => {
   });
 
   it("off-terrain with no hero for the terrain", () => {
-    expect(describeTerrainBuff(content, "village", "giong", ["giong"])).toBe("Không có buff địa hình ở màn này");
+    expect(describeTerrainBuff(noVillageHero, "village", "giong", ["giong"])).toBe("Không có buff địa hình ở màn này");
+  });
+
+  it("off-terrain: the village names chapter 7's Phung Hung", () => {
+    expect(describeTerrainBuff(content, "village", "giong", ["giong"])).toBe(
+      "Không có buff địa hình ở màn này · Phùng Hưng (chưa có) hợp Làng",
+    );
   });
 });
 
@@ -81,14 +90,15 @@ describe("mapTerrainBuff (chapter map)", () => {
 
   it("names only the heroes it is given (a chapter map never names a later chapter's hero)", () => {
     // several heroes: short names, the percent kept
-    expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng, Mai, Quang Trung +${PCT}%`);
+    expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng, Mai, Quang Trung, Thừa Dụ +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh, Triệu, Lê Lợi, Lê Hoàn +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain", ["batrieu"])).toBe(`★ Bà Triệu +${PCT}% máu, công`);
     expect(mapTerrainBuff(content, "plain", [])).toBeNull();
   });
 
   it("is null on a terrain no hero favours", () => {
-    expect(mapTerrainBuff(content, "village")).toBeNull();
+    expect(mapTerrainBuff(noVillageHero, "village")).toBeNull();
+    expect(mapTerrainBuff(content, "village", ["giong", "sontinh"])).toBeNull();
     expect(mapTerrainBuff(content, "river", ["giong", "sontinh"])).toBeNull();
   });
 });

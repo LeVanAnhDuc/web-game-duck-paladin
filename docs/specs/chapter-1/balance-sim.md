@@ -1,8 +1,8 @@
 # Chương 1 · Mô phỏng cân bằng
 
-> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–6 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-21 · lần 9: chương 4–6 cân lại trên đường cấp dồn (chapter-6 §5, ADR-0017)
-> **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16, chương 4 ~4, chương 5 ~5; lần 9, ba chương 4–6 chạy song song: ~12 phút mỗi chương) · `pnpm sim 50 normal` để xem nhanh
+> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–7 bao nhiêu phần trăm?
+> **Cập nhật:** 2026-12-21 · lần 10: chương 7 sau trần cấp, cấp 30 và uy lực quái (chapter-7 §5, ADR-0018)
+> **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16, chương 4 ~4, chương 5 ~5; lần 9, ba chương 4–6 chạy song song: ~12 phút mỗi chương; chương 7 ~7 phút) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
 
@@ -75,6 +75,65 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 10 · chương 7 sau trần cấp (chapter-7 §5, ADR-0018, FR-70, FR-72)
+
+**Khởi điểm.** Mọi màn cấp Thường 30, `enemyPower` 1,00 → 1,14, bộ quái khởi điểm của Task 4 (200 seed,
+Dễ/Thường/Khó): 7-1 92/77/6, 7-2 100/90/47, 7-3 90/65/24, 7-4 96/82/47, 7-5 84/62/17, 7-6 78/36/9,
+7-7 98/90/38, 7-8 56/22/2, 7-9 89/63/21 (1 hết giờ), 7-10 75/42/12. Răng cưa: 7-2, 7-4, 7-7 quá dễ;
+hai màn sông 7-6, 7-8 và trùm 7-10 quá khó. `enemyPower` phải không giảm, nên không sửa được răng
+cưa; mảng giữ nguyên khởi điểm và núm là bộ quái.
+
+**Bộ chỉ có cung là một vách ở cấp 30.** 7-1 `[giáo, cung ×4]`: Thường/Khó 72/5 (100 seed). Đổi dáng
+cung không mở được khoảng Thường–Khó (100 seed, Dễ/Thường/Khó): máu/công 110/16 100/55/9, 130/14
+100/94/16, 150/12 100/99/36, 120/13 100/99/51. Tầm cung là vách (100 seed): 150 100/100/71, 160
+100/99/26, 165 100/95/8, 190 40/18/0. Thêm giáo làm dễ và hẹp khoảng lại: `[giáo ×2, cung ×4]`
+Thường/Khó 95/25, `[giáo ×3, cung ×4]` 100/99/48, `[giáo ×4, cung ×4]` 100/100/71 (100 seed). Chỉ số
+cung giữ nguyên (như `tong_no`).
+
+**Lầu tên là núm "khó".** Một lầu tên qua `EXTRA` kéo cả ba độ khó xuống, Khó ít hơn khi bộ có
+nhiều giáo. 7-1 `[giáo ×4, cung ×4]` + `EXTRA [lầu tên]`, 200 seed, theo công lầu tên: 12 98/83/30,
+14 96,5/74,5/27, 15 95/72,5/25,5, 16 93,5/66/22, 18 89/62/19. Với `[giáo ×5, cung ×4]`: 15
+97,5/82,5/34,5, 17 96,5/80/33, 18 92,5/76,5/29,5, **19 91,5/71/29,5**, 20 88/68/25. Chọn
+`annam_lauten` công 12 → 19 (chỉ id chương 7; `tong_sangno` không đổi). Thử máu 300 cho 96/76,5/26,5
+nhưng 1 hết giờ ở Dễ.
+
+**Lầu tên trong bộ gốc thì quá nặng.** Với công 19 và bộ khởi điểm, các màn có lầu tên trong bộ gốc
+(tức ba bản) rơi xuống (200 seed): 7-5 43,5/24,5/3, 7-6 33/13/1,5, 7-8 20,5/8/0,5, 7-9 50/26,5/7,
+7-10 31,5/13/2. 7-9 cùng bộ `[cung ×4, giáp sĩ, kỵ ×2, trống]`: lầu tên trong bộ gốc 50/26,5/7, một
+bản qua `EXTRA` (thêm một cung) 91/75/37. Vì thế không màn nào có lầu tên trong bộ gốc; mỗi màn
+đúng một bản qua `EXTRA` (7-7 hai). Khác thiết kế §3 (lầu tên trong bộ gốc từ 7-5).
+
+**Kỵ làm phẳng đường cong, nhưng 7-1 không có kỵ.** Bộ 6-9 dịch sang 7-1 `[cung ×4, giáp sĩ, kỵ ×2,
+lầu tên]` cho 88,5/70/35 (1 hết giờ, 200 seed): khoảng Dễ–Khó hẹp nhất đã đo. Thứ tự ra quân của §3
+(kỵ từ 7-4, `chapter7.test.ts` ghim) giữ nguyên, nên 7-1 dùng giáo thay kỵ.
+
+**Bộ chốt** (bộ gốc + `EXTRA`; G giáo, C cung, S giáp sĩ, T trống, K kỵ, L lầu tên):
+
+| Màn | Bộ gốc | `EXTRA` |
+| --- | --- | --- |
+| 7-1 | G×5 C×4 | L |
+| 7-2 | G×2 C×4 | S L G |
+| 7-3 | G×4 C×5 T | S L |
+| 7-4 | G×3 C×4 T | S K L |
+| 7-5 | C×5 S K T | L |
+| 7-6 | G×3 C×4 S K | L T |
+| 7-7 | G×2 C×4 S K T | L L |
+| 7-8 | G×4 C×4 S K | L |
+| 7-9 | C×4 S K×2 T | L C |
+| 7-10 | G C×4 S K×2 | T L |
+
+Một vài bộ dò có hết giờ ở seed 1…200 (7-3 `[G×4 C×4 T]` + `[S L]`: 1 ở Thường; 7-9 `[C×4 S K×2 T]` +
+`[L G]`: 1 ở Dễ); bộ chốt có 0. Vẫn là chọn bộ, như chương 5.
+
+**`enemyPower`:** giữ khởi điểm 1,00 / 1,02 / 1,03 / 1,05 / 1,06 / 1,08 / 1,09 / 1,11 / 1,12 / 1,14.
+**Vàng, lính ★, anh hùng:** không đổi. **`giftLevel`:** Gióng ở 30 khi tới 7-1 (cột Level), quà
+Phùng Hưng 30.
+
+**Sàn** (Thường, 40 seed, bot để dành cho lính ★): Phùng Hưng 100 / 100 / 100% ở 7-1 / 7-5 / 7-10.
+
+**Chương 1–6:** không đổi dữ liệu. Cổng đầy đủ `pnpm test:balance` (2026-12-21) xanh: 88 file,
+228 test, khoảng 25 phút. Bảy chương ở seed 1…200 trong dải, 0 hết giờ; sáu sàn giữ được.
 
 ### Lần 9 · chương 4–6 trên đường cấp dồn (chapter-6 §5, ADR-0017, FR-67)
 
@@ -635,3 +694,32 @@ Kiệt `chapter6-lythuongkiet-c6s{1,5,10}` (Thường ≥ 45%, 40 seed, bot đ�
 - Dễ ở 6-1 và 6-8 là 97%, Thường ở 6-5 là 80%, Khó ở 6-2 là 27%: sát mép dải.
 - Lý Thường Kiệt mạnh hơn Gióng nhiều (sàn 100% so với Gióng 64–80% Thường). Lê Hoàn không có sàn và
   không được đo.
+
+## Chương 7
+
+`pnpm sim 200 --chapter 7` (lần 10), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**, ở trần 30.
+Phùng Hưng được tặng ở 7-1 với `giftLevel` 30. Mọi màn cấp Thường 30 (Dễ 25, Khó 35); sức mạnh tăng
+qua `enemyPower` (ADR-0018). Cổng: `src/sim/balance/chapter7-stage-*.test.ts` và sàn Phùng Hưng
+`chapter7-phunghung-c7s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 100% / 100% / 100%.
+
+| Stage | Terrain | Uy lực | Level | Easy | Normal | Hard | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c7s1 | village | 1,00 | 30 | 92% | 71% | 30% | 0 |
+| c7s2 | plain | 1,02 | 30 | 95% | 70% | 32% | 0 |
+| c7s3 | village | 1,03 | 30 | 92% | 73% | 34% | 0 |
+| c7s4 | mountain | 1,05 | 30 | 91% | 76% | 35% | 0 |
+| c7s5 | village | 1,06 | 30 | 93% | 76% | 34% | 0 |
+| c7s6 | river | 1,08 | 30 | 91% | 73% | 34% | 0 |
+| c7s7 | plain | 1,09 | 30 | 87% | 69% | 28% | 0 |
+| c7s8 | river | 1,11 | 30 | 91% | 73% | 36% | 0 |
+| c7s9 | citadel | 1,12 | 30 | 91% | 75% | 37% | 0 |
+| c7s10 | citadel | 1,14 | 30 | 90% | 73% | 35% | 0 |
+
+**Bảng này chưa nói:**
+- Gióng ở trần 30, cấp quái phẳng 30: mọi khác biệt giữa các màn đến từ bộ quái và `enemyPower`. Bộ
+  quái bù răng cưa của địa hình; uy lực +14% qua chương được bù bằng giáo (làm màn dễ hơn với bot).
+- Lầu tên (một bản mỗi màn) là núm mạnh nhất của chương (lần 10). Đổi chỉ số lầu tên thì đo lại cả
+  chương.
+- Dễ ở 7-2 là 95%, Khó ở 7-7 là 28%: gần mép dải nhất.
+- Phùng Hưng mạnh hơn Gióng nhiều (sàn 100% so với Gióng 69–76% Thường). Khúc Thừa Dụ không có sàn
+  và không được đo.
