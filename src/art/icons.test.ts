@@ -7,10 +7,17 @@ import { TOKENS } from "./tokens";
 const EMOJI = /\p{Extended_Pictographic}/u;
 const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
 const ids = [...Object.keys(content.skills), ...Object.keys(content.items)];
+/**
+ * Chapter 6's icons wait on the owner's art pass (chapter-6 design §7, backlog §Nợ kỹ thuật):
+ * until then they draw the fallback. Remove an id here when its pictogram lands.
+ */
+const PENDING_ART = new Set([
+  "nam_quoc_son_ha", "phuc_kich_chi_lang", "tien_phat_che_nhan", "chien_luy_nhu_nguyet", "giap_vay", "luong_thao",
+]);
 
 describe("iconSvg", () => {
-  it("has 38 content ids to cover (chapters 1 to 5)", () => {
-    expect(ids.length).toBe(38);
+  it("has 44 content ids to cover (chapters 1 to 6)", () => {
+    expect(ids.length).toBe(44);
   });
 
   it.each(ids)("%s has a 128x128 icon with palette colours only", (id) => {
@@ -27,7 +34,7 @@ describe("iconSvg", () => {
     }
   });
 
-  it.each(ids)("%s has a dedicated pictogram (not the fallback)", (id) => {
+  it.each(ids.filter((id) => !PENDING_ART.has(id)))("%s has a dedicated pictogram (not the fallback)", (id) => {
     expect(hasIcon(id)).toBe(true);
     expect(iconSvg(id)).not.toBe(iconSvg("__unknown__"));
   });

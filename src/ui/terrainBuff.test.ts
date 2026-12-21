@@ -34,7 +34,7 @@ describe("terrainBuff", () => {
   it("lists the heroes whose affinity is a terrain", () => {
     expect(terrainHeroIds(content, "plain")).toEqual(["giong", "haibatrung", "maithucloan", "quangtrung"]);
     expect(terrainHeroIds(content, "citadel")).toEqual(["lybi"]);
-    expect(terrainHeroIds(content, "mountain")).toEqual(["sontinh", "batrieu", "leloi"]);
+    expect(terrainHeroIds(content, "mountain")).toEqual(["sontinh", "batrieu", "leloi", "lehoan"]);
     expect(terrainHeroIds(content, "village")).toEqual([]);
   });
 });
@@ -82,7 +82,7 @@ describe("mapTerrainBuff (chapter map)", () => {
   it("names only the heroes it is given (a chapter map never names a later chapter's hero)", () => {
     // several heroes: short names, the percent kept
     expect(mapTerrainBuff(content, "plain")).toBe(`★ Gióng, Trưng, Mai, Quang Trung +${PCT}%`);
-    expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh, Triệu, Lê Lợi +${PCT}%`);
+    expect(mapTerrainBuff(content, "mountain")).toBe(`★ Sơn Tinh, Triệu, Lê Lợi, Lê Hoàn +${PCT}%`);
     expect(mapTerrainBuff(content, "mountain", ["batrieu"])).toBe(`★ Bà Triệu +${PCT}% máu, công`);
     expect(mapTerrainBuff(content, "plain", [])).toBeNull();
   });
@@ -101,7 +101,7 @@ describe("river (Sông)", () => {
   };
 
   it("chapter 1: no hero is buffed on the river, and the text names chapter 4's river hero", () => {
-    expect(terrainHeroIds(content, "river")).toEqual(["ngoquyen", "tranhungdao"]);
+    expect(terrainHeroIds(content, "river")).toEqual(["ngoquyen", "tranhungdao", "lythuongkiet"]);
     expect(terrainBuff(content, "river", "giong").active).toBe(false);
     expect(describeTerrainBuff(content, "river", "giong", ["giong"])).toBe(
       "Không có buff địa hình ở màn này · Ngô Quyền (chưa có) hợp Sông",
@@ -115,7 +115,7 @@ describe("river (Sông)", () => {
       `Sông: Thánh Gióng +${PCT}% máu, +${PCT}% công · Lính ★ (Ngựa sắt, Đội tre) +${PCT}% máu, +${PCT}% công`,
     );
     expect(mapTerrainBuff(withRiverHero, "river", ["giong", "sontinh"])).toBe(`★ Thánh Gióng +${PCT}% máu, công`);
-    expect(mapTerrainBuff(content, "river")).toBe(`★ Ngô Quyền, Hưng Đạo +${PCT}%`);
+    expect(mapTerrainBuff(content, "river")).toBe(`★ Ngô Quyền, Hưng Đạo, Thường Kiệt +${PCT}%`);
     expect(favouredTerrainLabel(withRiverHero, "ngua_sat")).toBe(`Mạnh hơn ở Sông: +${PCT}% máu, công`);
   });
 });

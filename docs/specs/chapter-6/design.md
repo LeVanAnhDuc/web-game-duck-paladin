@@ -168,3 +168,20 @@ máy ngang 915×412: cùng bố cục, chỉ co theo canvas
 - Chỉ số từng quân.
 - Dải cấp cuối cùng, sau khi cân.
 - Số FX tối đa của hiệu ứng làm yếu, giữ trong ngân sách NFR-PERF-05.
+
+### Đã chốt ở Task 3 (Claude chọn)
+
+Kỹ năng chung:
+- **Tiên phát chế nhân** (`tien_phat_che_nhan`), `trample`: đánh trước để phá thế giặc, một cú xông dọc đường hất lùi tuyến đầu. Mạnh và dài hơn Đá lăn của chương 3.
+- **Chiến lũy Như Nguyệt** (`chien_luy_nhu_nguyet`), `wall` có `baseHeal`: dựng lũy chắn ngang đường và vá thành phía sau. Hợp với Lý Thường Kiệt giữ sông.
+
+Vật phẩm:
+- **Giáp vảy** (`giap_vay`): +25% máu anh hùng, bậc tiếp theo của dòng máu anh hùng sau Giáp lá (+20%).
+- **Lương thảo** (`luong_thao`): thanh năng lượng lính đầy nhanh hơn 15%, bậc trên Bao gạo (+12%). Cuộc giữ phòng tuyến dài nhờ lương thảo.
+
+Thẻ (gắn với anh hùng như chương 5):
+- **Thẻ quân giữ lũy Như Nguyệt**: +sức mạnh mỗi cấp, cấp tối đa +15% máu.
+- **Thẻ nỏ sông Cầu**: +sức mạnh mỗi cấp, cấp tối đa +15% sát thương lên lính khiên địch (quân Tống có Khiên lớn).
+- **Thẻ Phục kích Chi Lăng**: +sức mạnh kỹ năng mỗi cấp, cấp tối đa đánh hai lần (choáng giữ thời gian dài hơn, không cộng dồn).
+- **Thẻ kỵ binh Hoa Lư**: +sức mạnh mỗi cấp, cấp tối đa +15% công.
+- Không có thẻ cho Nam quốc sơn hà: làm yếu không nhân theo sức mạnh, và dùng lại thì giữ nguyên mức giảm, nên thẻ kỹ năng hay thẻ đánh hai lần đều vô dụng. Hai thẻ của Lý Thường Kiệt dành cho hai lính ★.
