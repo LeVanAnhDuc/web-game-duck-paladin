@@ -184,12 +184,15 @@ describe("fallAt and puffAt", () => {
 });
 
 describe("battle scenery budget", () => {
-  it("every chapter stage stays under the object cap, on painted art (narrowest tile) and code tiles", () => {
+  it("every chapter stage stays under the object cap, on painted art (its terrain's tile) and code tiles", () => {
     for (const stage of content.stages) {
       const worldW = stage.length + WORLD_MARGIN * 2;
-      // painted far art shown 563 px tall: river_far 1344 x 756 -> ~1001 px tiles (the narrowest),
-      // 1536 x 768 -> ~1126; code tile 2048 x 512 -> ~2252
-      for (const [tileW, hasArt] of [[1001, true], [1126, true], [2252, false]] as const) {
+      // painted far art shown 563 px tall: river_far 1344 x 756 -> ~1001 px tiles (the narrowest);
+      // every other terrain's art is (or, for village, its smoke.art is measured on) a 1536 x 768
+      // raster -> ~1126; code tile 2048 x 512 -> ~2252. Each terrain is checked at its own painted
+      // width: 5-7, a 3500 px village, reaches 68 only on the river's narrower tile it never uses.
+      const painted = stage.terrain === "river" ? 1001 : 1126;
+      for (const [tileW, hasArt] of [[painted, true], [2252, false]] as const) {
         const copies = farTiles({ tileW, viewW: 1280, worldW, worldX0: -WORLD_MARGIN, factor: 0.3 }).length;
         expect(ambientCount(AMBIENT[stage.terrain], worldW, copies, hasArt)).toBeLessThanOrEqual(AMBIENT_CAP);
       }

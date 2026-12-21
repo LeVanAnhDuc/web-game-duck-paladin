@@ -228,6 +228,50 @@ const PICTOGRAMS: Record<string, string> = {
     `<path d="M64 14 L64 62" fill="none" stroke="${css.ink}" stroke-width="3"/>` +
     `<path d="M56 70 L72 70 L70 80 L58 80 Z" fill="${css.ngheLo}" ${S2}/>` +
     `<path d="M58 80 Q48 92 52 104 M64 80 Q62 94 64 106 M70 80 Q80 92 76 104" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
+  // chapter 5 — the forced march: a banner leaning forward, its cloth streaming back
+  than_toc:
+    `<path d="M40 112 L80 16" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M40 112 L80 16" fill="none" stroke="${css.go}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M78 22 L114 34 L100 46 L112 60 L70 52 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M10 64 L40 64 M16 80 L44 80 M8 96 L34 96" fill="none" stroke="${css.cham}" stroke-width="6" stroke-linecap="round"/>`,
+  // the Lam Son ambush: three spear tips rising behind green hills
+  lam_son_tu_nghia:
+    `<path d="M36 70 L36 24 M64 60 L64 12 M92 70 L92 24" fill="none" stroke="${css.ink}" stroke-width="9" stroke-linecap="round"/>` +
+    `<path d="M36 70 L36 24 M64 60 L64 12 M92 70 L92 24" fill="none" stroke="${css.go}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M36 12 L42 28 L30 28 Z M64 2 L70 18 L58 18 Z M92 12 L98 28 L86 28 Z" fill="${css.thep}" ${S2}/>` +
+    `<path d="M6 116 L36 64 L60 92 L84 56 L122 116 Z" fill="${css.luc}" ${S}/>` +
+    `<path d="M36 64 L46 82 M84 56 L96 78" fill="none" stroke="${css.lucHi}" stroke-width="5" stroke-linecap="round"/>`,
+  // a bronze gun on its wheels, flame at the muzzle
+  hoa_phao:
+    `<path d="M20 66 L94 40 L100 58 L28 86 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M40 62 L48 82 M64 52 L72 72" fill="none" stroke="${css.ngheLo}" stroke-width="4"/>` +
+    `<circle cx="44" cy="96" r="18" fill="${css.go}" ${S}/>` +
+    `<circle cx="44" cy="96" r="5" fill="${css.goLo}"/>` +
+    `<path d="M100 44 Q120 34 122 50 Q126 60 110 62 Q118 52 104 54 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M108 48 Q114 46 114 52" fill="none" stroke="${css.ngheHi}" stroke-width="4" stroke-linecap="round"/>`,
+  // an early Tet: a square banh chung tied with bamboo strips, a red envelope beside it
+  an_tet_som:
+    `<rect x="18" y="40" width="64" height="64" rx="4" fill="${css.luc}" ${S}/>` +
+    `<path d="M40 40 L40 104 M60 40 L60 104 M18 62 L82 62 M18 82 L82 82" fill="none" stroke="${css.lucLo}" stroke-width="4"/>` +
+    `<rect x="80" y="20" width="32" height="46" rx="3" fill="${css.son}" ${S}/>` +
+    `<circle cx="96" cy="43" r="7" fill="${css.ngheHi}" ${S2}/>` +
+    `<path d="M96 76 L96 112 M80 94 L112 94" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M96 76 L96 112 M80 94 L112 94" fill="none" stroke="${css.lucHi}" stroke-width="7" stroke-linecap="round"/>`,
+  // the Thuan Thien sword, point up, a golden guard and a red tassel
+  guom_thuan_thien:
+    `<path d="M64 6 L74 20 L74 84 L54 84 L54 20 Z" fill="${css.chamHi}" ${S}/>` +
+    `<path d="M64 14 L64 80" fill="none" stroke="${css.cham}" stroke-width="3"/>` +
+    `<path d="M36 84 L92 84 L88 94 L40 94 Z" fill="${css.nghe}" ${S}/>` +
+    `<path d="M64 94 L64 116" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M64 94 L64 116" fill="none" stroke="${css.go}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M70 112 Q84 116 84 124 M70 112 Q78 122 74 126" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
+  // the command flag: a triangular pennant with a bordered edge
+  co_lenh:
+    `<path d="M30 118 L30 10" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M30 118 L30 10" fill="none" stroke="${css.go}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M34 14 L112 44 L34 74 Z" fill="${css.nghe}" ${S}/>` +
+    `<path d="M42 26 L92 44 L42 62 Z" fill="${css.son}" ${S2}/>` +
+    `<circle cx="30" cy="10" r="6" fill="${css.thep}" ${S2}/>`,
 };
 
 const FALLBACK =

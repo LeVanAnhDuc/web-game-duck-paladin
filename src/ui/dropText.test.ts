@@ -34,6 +34,12 @@ describe("dropIconRow (FR-65)", () => {
     expect(row.shown.slice(0, 4).map((e) => e.defId)).toEqual(["da_lan", "phong_hoa_dai", "lay_no_dong", "giap_la"]);
     expect(row.more).toBe(11);
   });
+
+  it("5-1 lists chapter 5 first and sums to 28", () => {
+    const row = dropIconRow(entriesOf("c5s1"), 10 * DROP_ICON_SLOT, 5);
+    expect(row.shown.slice(0, 4).map((e) => e.defId)).toEqual(["hoa_phao", "an_tet_som", "guom_thuan_thien", "co_lenh"]);
+    expect(row.shown.length + row.more).toBe(28);
+  });
 });
 
 describe("drop text", () => {
