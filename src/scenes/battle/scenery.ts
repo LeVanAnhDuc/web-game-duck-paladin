@@ -17,7 +17,7 @@ export interface FarInfo {
 }
 
 /** Depths between the far layer (-100) and the ground strip (-50), plus the plants in front of it. */
-const DEPTH = { sun: -96, cloud: -94, mist: -93, smoke: -92, flag: -92, water: -91, bank: -89, bird: -88, plant: -45, leaf: -44 } as const;
+const DEPTH = { sun: -96, cloud: -94, mist: -93, smoke: -92, flag: -92, water: -91, bird: -88, plant: -45, leaf: -44 } as const;
 
 /** The screen band of sky left between the HUD's top bar and the far horizon. */
 const SKY = { top: 118, bottom: 250 } as const;
@@ -110,26 +110,21 @@ export function buildBattleScenery(
   }
 
   if (spec.sway) {
-    if (spec.sway.kind === "reed") {
-      // reeds stand at the far bank's waterline, on the far layer
-      const y = (spec.water?.top ?? 342) * (far?.scale ?? 1) + 6;
-      const x0 = bounds.x * factor;
-      const x1 = x0 + (bounds.width - GAME_W) * factor + GAME_W;
-      amb.swayRow({ key: AMB.reed, x0, x1, gap: spec.sway.gap, y, depth: DEPTH.bank, factor, seed: seed + 3, amp: 0.07, scale: 0.8 });
-    } else {
-      const key = spec.sway.kind === "sprig" ? AMB.sprig : AMB.grass;
-      amb.swayRow({
-        key,
-        x0: bounds.x + 40,
-        x1: bounds.x + bounds.width,
-        gap: spec.sway.gap,
-        y: GROUND_Y - 22,
-        depth: DEPTH.plant,
-        factor: 1,
-        seed: seed + 3,
-        amp: spec.sway.kind === "sprig" ? 0.06 : 0.1,
-      });
-    }
+    // every row stands on the ground plane at the back edge of the lane: the river's reeds
+    // are its near bank (the painted far bank sits higher, under the mountains)
+    const key = spec.sway.kind === "sprig" ? AMB.sprig : spec.sway.kind === "reed" ? AMB.reed : AMB.grass;
+    amb.swayRow({
+      key,
+      x0: bounds.x + 40,
+      x1: bounds.x + bounds.width,
+      gap: spec.sway.gap,
+      y: GROUND_Y - 22,
+      depth: DEPTH.plant,
+      factor: 1,
+      seed: seed + 3,
+      amp: spec.sway.kind === "grass" ? 0.1 : spec.sway.kind === "sprig" ? 0.06 : 0.07,
+      scale: spec.sway.kind === "reed" ? 0.8 : undefined,
+    });
   }
 
   if (spec.lanterns) amb.lanterns(150, GROUND_Y - 22, DEPTH.plant);

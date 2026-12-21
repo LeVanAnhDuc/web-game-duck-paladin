@@ -6,7 +6,7 @@ export interface AmbientSpec {
   clouds: number;
   /** Who crosses the sky now and then: Dong Ho cranes, or swallows under the bamboo. */
   birds: "crane" | "swallow";
-  /** Swaying plants along the back edge of the lane, `gap` px apart. */
+  /** Swaying plants along the back edge of the lane, `gap` px apart (reeds: the river's near bank). */
   sway: { kind: "grass" | "sprig" | "reed"; gap: number } | null;
   /** Leaves drifting down through the view. */
   leaves: number;
