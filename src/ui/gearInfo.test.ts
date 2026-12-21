@@ -77,3 +77,18 @@ describe("skillEffectText", () => {
     expect(skillEffectText({ kind: "haste", pct: 0.2, durationMs: 4000 }, 1.5)).toBe("Lính nhanh hơn 30% trong 4 giây");
   });
 });
+
+describe("skillEffectText chapter 4 effects", () => {
+  it("a damage with slow names the slow, and power scales only the damage", () => {
+    const e = { kind: "damage", amount: 100, radius: 60, offset: 40, slow: { pct: 0.4, durationMs: 3000 } } as const;
+    expect(skillEffectText(e)).toBe("Gây 100 sát thương vùng, làm chậm 40% trong 3 giây");
+    expect(skillEffectText(e, 1.5)).toBe("Gây 150 sát thương vùng, làm chậm 40% trong 3 giây");
+    expect(skillEffectText({ kind: "damage", amount: 100, radius: 60, offset: 40 })).toBe("Gây 100 sát thương vùng");
+  });
+
+  it("inspire names the max hp, the heal and the time, power scaling only the heal", () => {
+    const e = { kind: "inspire", hpPct: 0.2, healPct: 0.15, durationMs: 8000 } as const;
+    expect(skillEffectText(e)).toBe("Lính thêm 20% máu tối đa trong 8 giây, hồi 15% máu");
+    expect(skillEffectText(e, 1.2)).toBe("Lính thêm 20% máu tối đa trong 8 giây, hồi 18% máu");
+  });
+});

@@ -16,10 +16,21 @@ export function skillPower(def: SkillDef, plus: number, mods: Modifier[]): numbe
   return 1 + plus * def.plusPct + bonus;
 }
 
-function damageFoes(s: BattleState, centre: number, radius: number, amount: number): void {
+type Slow = { pct: number; durationMs: number };
+
+/**
+ * Hits every living foe within radius of centre. With `slow`, each foe hit (checked alive
+ * before the blow, bosses and elites too) also walks slower: a running slow keeps the
+ * stronger pct and the longer time, as haste does.
+ */
+function damageFoes(s: BattleState, centre: number, radius: number, amount: number, slow?: Slow): void {
   for (const u of s.units) {
     if (u.side !== "enemy" || u.hp <= 0) continue;
-    if (Math.abs(u.x - centre) <= radius) dealDamage(u, amount);
+    if (Math.abs(u.x - centre) > radius) continue;
+    dealDamage(u, amount);
+    if (!slow) continue;
+    u.slowPct = u.slowMs > 0 ? Math.max(u.slowPct, slow.pct) : slow.pct;
+    u.slowMs = Math.max(u.slowMs, slow.durationMs);
   }
 }
 
@@ -29,7 +40,22 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
   const allies = s.units.filter((u) => u.side === "player" && u.hp > 0 && !u.stationary);
   switch (e.kind) {
     case "damage":
-      damageFoes(s, heroX + e.offset, e.radius, e.amount * power);
+      // power scales the damage only: a slow compounding with +N would break balance
+      damageFoes(s, heroX + e.offset, e.radius, e.amount * power, e.slow);
+      return;
+    case "inspire":
+      for (const u of allies) {
+        if (u.isHero) continue;
+        // the first call borrows max hp off the current max; a recast only refreshes the time
+        if (u.inspireMs === 0) {
+          const add = u.maxHp * e.hpPct;
+          u.maxHp += add;
+          u.hp += add;
+          u.inspireAdd = add;
+        }
+        u.inspireMs = Math.max(u.inspireMs, e.durationMs);
+        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * e.healPct * power);
+      }
       return;
     case "heal":
       for (const u of allies) u.hp = Math.min(u.maxHp, u.hp + e.amount * power);

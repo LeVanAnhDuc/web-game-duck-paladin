@@ -110,6 +110,8 @@
   "ui.shop.chapterLocked": "Mở ở chương {n}",
   "ui.shop.effect.rally": "Lính đánh mạnh hơn {pct}% trong {s} giây",
   "ui.shop.effect.trample": "Húc {n} sát thương cả một đường, đẩy lùi địch",
+  "ui.shop.effect.damageSlow": "Gây {n} sát thương vùng, làm chậm {pct}% trong {s} giây",
+  "ui.shop.effect.inspire": "Lính thêm {hp}% máu tối đa trong {s} giây, hồi {heal}% máu",
   "ui.forge.stat.rally": "tăng công",
   "ui.forge.stat.trample": "sát thương",
   "village": "Làng",

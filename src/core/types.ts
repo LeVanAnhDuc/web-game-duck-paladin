@@ -103,7 +103,17 @@ export interface HeroDef {
 }
 
 export type SkillEffect =
-  | { kind: "damage"; amount: number; radius: number; offset: number }
+  /**
+   * `slow`: every living foe hit walks `pct` slower for `durationMs` (attack interval untouched);
+   * a running slow keeps the stronger pct and the longer time. `power` scales the damage only.
+   */
+  | {
+      kind: "damage";
+      amount: number;
+      radius: number;
+      offset: number;
+      slow?: { pct: number; durationMs: number };
+    }
   | { kind: "heal"; amount: number }
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }
@@ -129,7 +139,13 @@ export type SkillEffect =
    * a charge down the lane: every foe from the hero to `length` ahead takes `amount` and
    * is shoved `knockback` back towards its own side
    */
-  | { kind: "trample"; amount: number; length: number; knockback: number };
+  | { kind: "trample"; amount: number; length: number; knockback: number }
+  /**
+   * every living ally unit (not the hero, not walls) gains `hpPct` of its current max hp for
+   * `durationMs`, then heals `healPct` × max hp × power. A recast only refreshes the time; on
+   * expiry the added max hp goes away and hp is capped, never killing.
+   */
+  | { kind: "inspire"; hpPct: number; healPct: number; durationMs: number };
 
 export interface SkillDef {
   id: string;

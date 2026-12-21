@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { content } from "../../../content";
 import type { SkillDef } from "../../../core/types";
-import { drawsAreaMark, HEAL_LEAF_CAP, healLeafBudget, SHAKE_MAX_MS, SHAKE_MAX_PX, skillArea, skillFxFor, skillShake } from "./skillFx";
+import {
+  drawsAreaMark,
+  HEAL_LEAF_CAP,
+  healLeafBudget,
+  SHAKE_MAX_MS,
+  SHAKE_MAX_PX,
+  SLOW_TINT,
+  STAKE_SPACING,
+  skillArea,
+  skillFxFor,
+  skillShake,
+  slowTintOver,
+  stakeCount,
+} from "./skillFx";
 
 const def = (id: string): SkillDef => {
   const d = content.skills[id];
@@ -92,5 +105,37 @@ describe("skillShake", () => {
 
   it("never shakes under reduced motion", () => {
     for (const id of ["nho_tre", "doi_non", "sam_set"]) expect(skillShake(def(id), true)).toBeNull();
+  });
+});
+
+describe("chapter 4 effects", () => {
+  const base = { cost: 1, cooldownMs: 1, plusPct: 0, price: 0, signature: false };
+
+  it("stakes for a damage skill that slows, healLeaves for inspire", () => {
+    const slow = { kind: "damage", amount: 1, radius: 60, offset: 40, slow: { pct: 0.4, durationMs: 3000 } } as const;
+    expect(skillFxFor({ ...base, id: "x", effect: slow })).toBe("stakes");
+    // even under an id that has its own effect: the slow is what the player must read
+    expect(skillFxFor({ ...base, id: "mua_ten", effect: slow })).toBe("stakes");
+    expect(skillFxFor({ ...base, id: "x", effect: { kind: "inspire", hpPct: 0.2, healPct: 0.15, durationMs: 8000 } })).toBe("healLeaves");
+    // the stakes rise over the area core slows, and mark the ground there
+    const def = { ...base, id: "x", effect: slow };
+    expect(skillArea(def, 300)).toEqual({ centre: 340, radius: 60 });
+    expect(drawsAreaMark("stakes", true)).toBe(true);
+  });
+
+  it("stakes span the area and thin out under reduced motion", () => {
+    expect(stakeCount(60, false)).toBe(Math.floor(120 / STAKE_SPACING) + 1);
+    expect(stakeCount(60, true)).toBeLessThan(stakeCount(60, false));
+    expect(stakeCount(60, true)).toBeGreaterThanOrEqual(1);
+    expect(stakeCount(5, false)).toBe(3);
+  });
+
+  it("the slow wash multiplies a part's own tint per channel", () => {
+    expect(slowTintOver(undefined)).toBe(SLOW_TINT);
+    expect(slowTintOver(0xffffff)).toBe(SLOW_TINT);
+    expect(slowTintOver(0x000000)).toBe(0);
+    const warmed = slowTintOver(0xff8040);
+    expect(warmed >> 16).toBe(SLOW_TINT >> 16);
+    expect(warmed & 0xff).toBe(Math.round((0x40 * (SLOW_TINT & 0xff)) / 255));
   });
 });

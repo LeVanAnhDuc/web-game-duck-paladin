@@ -38,7 +38,14 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
   const n = (v: number): number => Math.round(v * power);
   switch (e.kind) {
     case "damage":
-      return tf("ui.shop.effect.damage", { n: n(e.amount) });
+      // power scales the damage, never the slow (core damageFoes)
+      return e.slow
+        ? tf("ui.shop.effect.damageSlow", {
+            n: n(e.amount),
+            pct: Math.round(e.slow.pct * 100),
+            s: seconds(e.slow.durationMs),
+          })
+        : tf("ui.shop.effect.damage", { n: n(e.amount) });
     case "heal":
       return tf("ui.shop.effect.heal", { n: n(e.amount) });
     case "shield":
@@ -57,6 +64,13 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
       return tf("ui.shop.effect.rally", { pct: Math.round(e.pct * power * 100), s: seconds(e.durationMs) });
     case "trample":
       return tf("ui.shop.effect.trample", { n: n(e.amount) });
+    case "inspire":
+      // power scales the heal only; the borrowed max hp and the time stay
+      return tf("ui.shop.effect.inspire", {
+        hp: Math.round(e.hpPct * 100),
+        heal: Math.round(e.healPct * power * 100),
+        s: seconds(e.durationMs),
+      });
   }
 }
 

@@ -48,6 +48,12 @@ export interface Combatant {
   /** attack bonus (fraction) from a `rally` skill while `rallyMs` > 0; absent = none */
   rallyMs?: number;
   rallyPct?: number;
+  /** walk speed cut (fraction) from a damage skill's `slow` while `slowMs` > 0 */
+  slowPct: number;
+  slowMs: number;
+  /** max hp an `inspire` skill added, taken back when `inspireMs` runs out */
+  inspireAdd: number;
+  inspireMs: number;
   /** never moves or attacks (a wall) but still blocks and can be destroyed */
   stationary: boolean;
   /** remaining lifetime for a temporary combatant (a wall); undefined = permanent */
@@ -83,6 +89,10 @@ export function statusDefaults(): Pick<
   | "shieldMs"
   | "hasteMs"
   | "hastePct"
+  | "slowPct"
+  | "slowMs"
+  | "inspireAdd"
+  | "inspireMs"
   | "stationary"
   | "level"
   | "role"
@@ -103,6 +113,10 @@ export function statusDefaults(): Pick<
     shieldMs: 0,
     hasteMs: 0,
     hastePct: 0,
+    slowPct: 0,
+    slowMs: 0,
+    inspireAdd: 0,
+    inspireMs: 0,
     stationary: false,
     level: 1,
     role: "melee",
