@@ -6,7 +6,7 @@ import type { Combatant } from "../../core/battle/state";
 import type { ContentIndex } from "../../core/types";
 import { prefersReducedMotion } from "../../platform/device";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
-import { statusWash } from "./fx/skillFx";
+import { facesHome, statusWash } from "./fx/skillFx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
 import { approach, attackBlend, restartsRecoil, trackMoving, type MoveMemory } from "./rig/frame";
@@ -95,6 +95,8 @@ export class UnitView {
   /** The wash the rig-lite body currently shows; the hit flash's white overrides it. */
   private washed: number | null = null;
   private liteFlashing = false;
+  /** Core says the unit is routed (skillFx facesHome): it turns its back and faces its own base. */
+  private turned = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -182,6 +184,7 @@ export class UnitView {
     this.blocking = c.blocking;
     this.atkTimerMs = c.atkTimerMs;
     this.wash = statusWash(c);
+    this.turned = facesHome(c);
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
       this.lastHpRatio = ratio;
@@ -217,6 +220,7 @@ export class UnitView {
     if (!rig) {
       this.walkPhase += (step * Math.PI) / STRIDE_PX;
       this.animateLite(now);
+      this.faceTurn();
       return;
     }
     const f = this.frame;
@@ -244,6 +248,12 @@ export class UnitView {
       rig.flash(white);
     }
     rig.render(f);
+    this.faceTurn();
+  }
+
+  /** A routed unit faces its own base: the rig mirrors (a pose, so reduced motion keeps it). */
+  private faceTurn(): void {
+    this.rig.scaleX = Math.abs(this.rig.scaleX) * (this.turned ? -1 : 1);
   }
 
   /**

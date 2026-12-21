@@ -85,6 +85,8 @@ export interface Combatant {
   skillTimerMs: number;
   /** while > 0 the unit neither moves nor attacks */
   stunMs: number;
+  /** while > 0 the unit walks back towards its own base and does not attack */
+  routMs: number;
 }
 
 /** Defaults for the status fields every combatant carries. */
@@ -115,6 +117,7 @@ export function statusDefaults(): Pick<
   | "shots"
   | "skillTimerMs"
   | "stunMs"
+  | "routMs"
 > {
   return {
     shield: 0,
@@ -142,6 +145,7 @@ export function statusDefaults(): Pick<
     shots: 0,
     skillTimerMs: 0,
     stunMs: 0,
+    routMs: 0,
   };
 }
 
@@ -204,7 +208,7 @@ export type BattleEvent =
   | { type: "ended"; result: "won" | "lost" };
 
 /** The level skills that announce themselves (the passive ones never do). */
-export type UnitSkillKind = "reflect" | "pierce" | "volley" | "surge" | "knockback" | "cleave" | "stun";
+export type UnitSkillKind = "reflect" | "pierce" | "volley" | "surge" | "knockback" | "cleave" | "stun" | "rout";
 
 export interface BattleState {
   cfg: BattleConfig;

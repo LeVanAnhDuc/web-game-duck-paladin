@@ -11,6 +11,7 @@ describe("unit skill effects (FR-45)", () => {
       knockback: "knockback",
       stun: "stunStars",
       cleave: "cleaveArc",
+      rout: "sweatDrops",
     });
   });
 

@@ -9,7 +9,7 @@ import type { FxView } from "./skillFx";
 const { color } = TOKENS;
 
 /** How each announced level skill shows (unit-roles design §4). */
-export type UnitSkillFxKind = "reflectSparks" | "pierceLine" | "tripleArrows" | "healBurst" | "knockback" | "stunStars" | "cleaveArc";
+export type UnitSkillFxKind = "reflectSparks" | "pierceLine" | "tripleArrows" | "healBurst" | "knockback" | "stunStars" | "cleaveArc" | "sweatDrops";
 
 export const UNIT_SKILL_FX: Record<UnitSkillKind, UnitSkillFxKind> = {
   reflect: "reflectSparks",
@@ -19,6 +19,7 @@ export const UNIT_SKILL_FX: Record<UnitSkillKind, UnitSkillFxKind> = {
   knockback: "knockback",
   stun: "stunStars",
   cleave: "cleaveArc",
+  rout: "sweatDrops",
 };
 
 /** Stun stars circle the head this often (one star per beat), for the stun's length. */
@@ -70,6 +71,8 @@ export class UnitSkillFx {
     now: number,
     stunOf: (id: number) => number | undefined = () => undefined,
   ): void {
+    // a rout needs no source either: its drops follow each fleeing foe (SkillFx drawStatus)
+    if (UNIT_SKILL_FX[e.skill] === "sweatDrops") return;
     if (UNIT_SKILL_FX[e.skill] === "stunStars") {
       for (const id of stunStarTargets(e.targets)) {
         const v = view(id);
@@ -97,6 +100,7 @@ export class UnitSkillFx {
         if (targets[0]) this.knock(targets[0], src.dir, now);
         return;
       case "stunStars":
+      case "sweatDrops":
         return; // played above, without a source
       case "cleaveArc":
         this.cleave(src, side, now);

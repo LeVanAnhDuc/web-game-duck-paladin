@@ -1,4 +1,4 @@
-import { BOSS_SKILL_STUN_SHARE, ENHANCE } from "../core/balance";
+import { BOSS_SKILL_ROUT_SHARE, BOSS_SKILL_STUN_SHARE, ENHANCE } from "../core/balance";
 import { skillPower } from "../core/battle/skills";
 import { skillCooldownMs } from "../core/battle/state";
 import type { ContentIndex, Modifier, SkillEffect } from "../core/types";
@@ -38,7 +38,7 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
   const n = (v: number): number => Math.round(v * power);
   switch (e.kind) {
     case "damage": {
-      // power scales the damage, never the slow or the stun (core damageFoes)
+      // power scales the damage, never the slow, the stun or the rout (core damageFoes)
       const hit = e.slow
         ? tf("ui.shop.effect.damageSlow", {
             n: n(e.amount),
@@ -46,13 +46,20 @@ export function skillEffectText(e: SkillEffect, power = 1): string {
             s: seconds(e.slow.durationMs),
           })
         : tf("ui.shop.effect.damage", { n: n(e.amount) });
-      return e.stun
+      const stunned = e.stun
         ? tf("ui.shop.effect.stun", {
             effect: hit,
             s: seconds(e.stun.ms),
             boss: seconds(e.stun.ms * BOSS_SKILL_STUN_SHARE),
           })
         : hit;
+      return e.rout
+        ? tf("ui.shop.effect.rout", {
+            effect: stunned,
+            s: seconds(e.rout.ms),
+            b: seconds(e.rout.ms * BOSS_SKILL_ROUT_SHARE),
+          })
+        : stunned;
     }
     case "weaken":
       // power scales nothing: the pct and the time are the skill's own (core applyEffect)

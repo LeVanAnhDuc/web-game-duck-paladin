@@ -107,7 +107,9 @@ export type SkillEffect =
    * `slow`: every living foe hit walks `pct` slower for `durationMs` (attack interval untouched);
    * a running slow keeps the stronger pct and the longer time. `stun`: every foe hit and still
    * alive stands still and does not attack for `ms` (a boss for `ms / 2`; walls and the hero
-   * never); a running stun keeps the longer time. `power` scales the damage only.
+   * never); a running stun keeps the longer time. `rout`: every foe hit and still alive turns
+   * and walks back towards its own base for `ms` without attacking (a boss for `ms / 2`; walls
+   * and the hero never); a running rout keeps the longer time. `power` scales the damage only.
    */
   | {
       kind: "damage";
@@ -116,6 +118,7 @@ export type SkillEffect =
       offset: number;
       slow?: { pct: number; durationMs: number };
       stun?: { ms: number };
+      rout?: { ms: number };
     }
   /**
    * every living foe within `radius` of `heroX + offset` deals `pct` less damage with all its

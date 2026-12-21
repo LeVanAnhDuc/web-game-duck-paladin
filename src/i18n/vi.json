@@ -222,6 +222,7 @@
   "ui.forge.stat.trample": "sát thương",
   "ui.shop.effect.weaken": "Quân địch trong vùng đánh yếu đi {pct}% trong {s} giây",
   "ui.shop.effect.stun": "{effect}, làm choáng {s} giây (trùm {boss} giây)",
+  "ui.shop.effect.rout": "{effect}, quân trúng đòn tháo chạy {s} giây, trùm {b} giây",
   "ui.forge.stat.weaken": "giảm công",
   "village": "Làng",
   "plain": "Đồng bằng",

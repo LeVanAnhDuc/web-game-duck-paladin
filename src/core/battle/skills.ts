@@ -1,4 +1,4 @@
-import { BOSS_SKILL_STUN_SHARE } from "../balance";
+import { BOSS_SKILL_ROUT_SHARE, BOSS_SKILL_STUN_SHARE } from "../balance";
 import { trySpend, addEnergy } from "../energy";
 import type { Modifier, SkillDef, SkillEffect, UnitDef } from "../types";
 import { dealDamage } from "./combat";
@@ -19,18 +19,22 @@ export function skillPower(def: SkillDef, plus: number, mods: Modifier[]): numbe
 
 type Slow = { pct: number; durationMs: number };
 type Stun = { ms: number };
+type Rout = { ms: number };
 
 /**
  * Hits every living foe within radius of centre. With `slow`, each foe hit (checked alive
  * before the blow, bosses and elites too) also walks slower: a running slow keeps the
  * stronger pct and the longer time, as haste does. With `stun`, each foe hit that survives
  * the blow stands still for `ms` (a boss for its share, BOSS_SKILL_STUN_SHARE); a running
- * stun keeps the longer time. Only enemy-side units are ever hit, so walls and the hero
- * (both player-side) are never stunned. The stunned foes are announced in one `stun` event
- * from the hero (id -1 while the hero is down), so the stun stars show.
+ * stun keeps the longer time. `rout` works the same way (BOSS_SKILL_ROUT_SHARE): the foe
+ * walks home without attacking (combat updateField). Only enemy-side units are ever hit, so
+ * walls and the hero (both player-side) are never stunned or routed. The stunned and the
+ * routed foes are each announced in one event from the hero (id -1 while the hero is down),
+ * so the stun stars and the sweat drops show.
  */
-function damageFoes(s: BattleState, centre: number, radius: number, amount: number, slow?: Slow, stun?: Stun): void {
+function damageFoes(s: BattleState, centre: number, radius: number, amount: number, slow?: Slow, stun?: Stun, rout?: Rout): void {
   const stunned: number[] = [];
+  const routed: number[] = [];
   for (const u of s.units) {
     if (u.side !== "enemy" || u.hp <= 0) continue;
     if (Math.abs(u.x - centre) > radius) continue;
@@ -39,15 +43,20 @@ function damageFoes(s: BattleState, centre: number, radius: number, amount: numb
       u.slowPct = u.slowMs > 0 ? Math.max(u.slowPct, slow.pct) : slow.pct;
       u.slowMs = Math.max(u.slowMs, slow.durationMs);
     }
-    if (stun && u.hp > 0) {
-      const boss = s.cfg.content.units[u.unitId]?.boss === true;
+    if (u.hp <= 0) continue;
+    const boss = s.cfg.content.units[u.unitId]?.boss === true;
+    if (stun) {
       u.stunMs = Math.max(u.stunMs, boss ? stun.ms * BOSS_SKILL_STUN_SHARE : stun.ms);
       stunned.push(u.id);
     }
+    if (rout) {
+      u.routMs = Math.max(u.routMs, boss ? rout.ms * BOSS_SKILL_ROUT_SHARE : rout.ms);
+      routed.push(u.id);
+    }
   }
-  if (stunned.length > 0) {
-    s.events.push({ type: "unitSkill", skill: "stun", id: s.hero.combatantId ?? -1, targets: stunned });
-  }
+  const from = s.hero.combatantId ?? -1;
+  if (stunned.length > 0) s.events.push({ type: "unitSkill", skill: "stun", id: from, targets: stunned });
+  if (routed.length > 0) s.events.push({ type: "unitSkill", skill: "rout", id: from, targets: routed });
 }
 
 /**
@@ -69,7 +78,7 @@ function applyEffect(s: BattleState, skillId: string, e: SkillEffect, power: num
   switch (e.kind) {
     case "damage":
       // power scales the damage only: a slow compounding with +N would break balance
-      damageFoes(s, heroX + e.offset, e.radius, e.amount * power, e.slow, e.stun);
+      damageFoes(s, heroX + e.offset, e.radius, e.amount * power, e.slow, e.stun, e.rout);
       return;
     case "weaken": {
       // power scales nothing: the pct and the time are the skill's own, as a slow's are
