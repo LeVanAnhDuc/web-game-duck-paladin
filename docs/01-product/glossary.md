@@ -2,7 +2,7 @@
 
 > **Trả lời:** Khái niệm này gọi là gì trong code, và hiện ra sao trên UI?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-21 · thêm làm yếu và choáng do kỹ năng (chương 6), dải màn đến 6-10; thêm 4 thuật ngữ chương 4–5 (làm chậm, hịch, thần tốc, phục binh); số thẻ và dải màn theo chương 1–5
+> **Cập nhật:** 2026-12-21 · thêm tháo chạy và uy lực quái (chương 7); thêm làm yếu và choáng do kỹ năng (chương 6), dải màn đến 6-10; thêm 4 thuật ngữ chương 4–5 (làm chậm, hịch, thần tốc, phục binh); số thẻ và dải màn theo chương 1–5
 > **Cập nhật khi:** xuất hiện một khái niệm nghiệp vụ mới trong code hoặc UI
 
 <!-- CÁCH ĐIỀN
@@ -66,5 +66,7 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 | Phục binh | Lệch vị trí gọi lính tạm so với anh hùng, để lính hiện ra phía trước (Lam Sơn tụ nghĩa) | `summon.offset` (`SkillEffect.summon.offset`) | Lam Sơn tụ nghĩa | |
 | Làm yếu | Hiệu ứng kỹ năng: quái trong vùng giảm công trong một lúc, sát thương nhận vào không đổi (Nam quốc sơn hà) | `weaken` (`SkillEffect` kind) | Nam quốc sơn hà | |
 | Choáng do kỹ năng | Hiệu ứng kỹ năng sát thương: mọi quái trúng đòn bị choáng một lúc, trùm chỉ choáng nửa thời gian (Phục kích Chi Lăng) | `damage.stun` (`SkillEffect.damage.stun`) | Phục kích Chi Lăng | |
+| Tháo chạy | Hiệu ứng kỹ năng sát thương: quân địch trúng đòn quay lưng đi về phía nhà mình, không đánh một lúc, trùm chỉ nửa thời gian; lính chữa thương cũng không chữa khi đang chạy (Đánh hổ vật trâu) | `damage.rout` (`SkillEffect.damage.rout`), `Combatant.routMs` | Đánh hổ vật trâu | |
+| Uy lực quái | Hệ số nhân máu và công của quân địch (và máu nhà địch) của một màn khi cấp quái đã chạm trần 30; bước Quân địch hiện "uy lực +N%" (ADR-0018) | `StageDef.enemyPower`, `enemyPowerFor` | uy lực +N% | |
 
 **Tên bị cấm:** <!-- TODO: những từ đồng nghĩa đã loại, để không ai dùng lại. Ví dụ: dùng `Task`, không dùng `Todo`/`Item`/`Job`. -->

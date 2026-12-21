@@ -1,8 +1,8 @@
 # Danh mục chức năng
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
-> **Trạng thái:** 🟡 một phần — chương 1 đến chương 6 xong, chương 7 đang làm
-> **Cập nhật:** 2026-12-21 · thêm FR-70…FR-73 (chương 7, `docs/specs/chapter-7/design.md`); FR-66…FR-69 → xong (chương 6, `docs/specs/chapter-6/`); FR-61…FR-65 → xong (chương 4–5); 2026-12-18 · thêm FR-61…FR-65 (chương 4–5, `docs/specs/chapters-4-5/design.md`)
+> **Trạng thái:** 🟡 một phần — chương 1 đến chương 7 xong
+> **Cập nhật:** 2026-12-21 · FR-70…FR-73 → xong (chương 7, `docs/specs/chapter-7/`); FR-66…FR-69 → xong (chương 6, `docs/specs/chapter-6/`); FR-61…FR-65 → xong (chương 4–5); 2026-12-18 · thêm FR-61…FR-65 (chương 4–5, `docs/specs/chapters-4-5/design.md`)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -79,7 +79,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-67 | Giữ trần cấp 30 khi thêm chương: dồn cấp quái Thường chương 4–5 xuống và cân lại (ADR-0017) | US-02 | xong |
 | FR-68 | Hai hiệu ứng kỹ năng mới: làm yếu (quái trong vùng giảm công một lúc) và choáng từ kỹ năng gây sát thương (trùm choáng nửa thời gian) | US-02 | xong |
 | FR-69 | Tab chương trên bản đồ chỉ ghi số để vừa sáu chương; nhãn trợ năng vẫn đọc "Chương N" | US-02 | xong |
-| FR-70 | Nội dung chương 7: 10 màn (làng, đồng bằng, núi, sông, thành lũy), quân Đường 6 loại + tướng giữ thành + trùm Đô hộ Tống Bình; Phùng Hưng (tặng) và Khúc Thừa Dụ (mua), 4 lính ★, 2 kỹ năng ★ (Đánh hổ vật trâu, Dựng quyền tự chủ), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | đang |
-| FR-71 | Hiệu ứng kỹ năng mới: tháo chạy (quái trúng đòn quay về nhà mình, không đánh một lúc; trùm nửa thời gian) | US-02 | đang |
-| FR-72 | Sau trần cấp 30: cấp quái Thường đứng ở 30, mỗi màn có hệ số uy lực nhân máu/công quái; bước Quân địch hiện "uy lực +N%" (ADR-0018) | US-02 | đang |
-| FR-73 | Hàng tab vừa bảy chương: tiêu đề bản đồ rút còn tên nhân vật khi tab chiếm chỗ trên màn hình nhỏ | US-02 | đang |
+| FR-70 | Nội dung chương 7: 10 màn (làng, đồng bằng, núi, sông, thành lũy), quân Đường 6 loại + tướng giữ thành + trùm Đô hộ Tống Bình; Phùng Hưng (tặng) và Khúc Thừa Dụ (mua), 4 lính ★, 2 kỹ năng ★ (Đánh hổ vật trâu, Dựng quyền tự chủ), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | xong |
+| FR-71 | Hiệu ứng kỹ năng mới: tháo chạy (quái trúng đòn quay về nhà mình, không đánh một lúc; trùm nửa thời gian) | US-02 | xong |
+| FR-72 | Sau trần cấp 30: cấp quái Thường đứng ở 30, mỗi màn có hệ số uy lực nhân máu/công quái; bước Quân địch hiện "uy lực +N%" (ADR-0018) | US-02 | xong |
+| FR-73 | Hàng tab vừa bảy chương: tiêu đề bản đồ rút còn tên nhân vật khi tab chiếm chỗ trên màn hình nhỏ | US-02 | xong |
