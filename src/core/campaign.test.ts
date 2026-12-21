@@ -25,7 +25,7 @@ function chapter1Cleared(heroLevel = 1): Profile {
 }
 
 describe("campaign order", () => {
-  it("runs chapters 1 to 6 in order, positions 1..60", () => {
+  it("runs chapters 1 to 7 in order, positions 1..70", () => {
     const all = campaignStages(content);
     expect(all.map((s) => s.id).slice(0, 11)).toEqual([...Array.from({ length: 10 }, (_, i) => `c1s${i + 1}`), "c2s1"]);
     expect(stageAt(content, 11)?.id).toBe("c2s1");
@@ -39,7 +39,9 @@ describe("campaign order", () => {
     expect(stageAt(content, 50)?.id).toBe("c5s10");
     expect(stageAt(content, 51)?.id).toBe("c6s1");
     expect(stageAt(content, 60)?.id).toBe("c6s10");
-    expect(stageAt(content, 61)).toBeUndefined();
+    expect(stageAt(content, 61)?.id).toBe("c7s1");
+    expect(stageAt(content, 70)?.id).toBe("c7s10");
+    expect(stageAt(content, 71)).toBeUndefined();
     expect(stageOrder(content, "c2s3")).toBe(13);
     expect(stageOrder(content, "nope")).toBe(0);
   });
