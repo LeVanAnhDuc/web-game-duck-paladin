@@ -170,7 +170,8 @@ Khởi điểm:
 
 - Mảng `enemyPower` giữ khởi điểm: các màn lệch theo hình răng cưa (7-2, 7-4, 7-7 quá dễ; 7-6,
   7-8, 7-10 quá khó), một mảng không giảm không sửa được răng cưa, nên núm là bộ quái.
-- Bộ chỉ có cung ở cấp 30 là một vách: 7-1 `[giáo, cung ×4]` cho Thường 77% mà Khó 6%. Khoảng
+- Bộ chỉ có cung ở cấp 30 là một vách: 7-1 `[giáo, cung ×4]` cho Thường 72% mà Khó 5% (100 seed; bộ khởi điểm của Task 4 ở 200 seed:
+  77/6, balance-sim lần 10). Khoảng
   Dễ–Khó chỉ hẹp lại khi bộ trộn, nên giáo vào bộ gốc theo trọng số (7-1: 5 giáo, 4 cung).
 - `annam_lauten` không còn chép đúng `tong_sangno`: công 12 → 19. Lầu tên là núm "khó": đúng một bản
   qua `EXTRA` ở mọi màn (hai ở 7-7), không màn nào có lầu tên trong bộ gốc. Khác §3 (lầu tên trong bộ
@@ -190,15 +191,32 @@ Lý Thường Kiệt", ước 0,65 em mỗi ký tự cỡ 32, cộng đuôi dả
 | 85 | 667×375 | 597 | **đè** (thiếu ~70 px) |
 | ~100 | 568×320 | ~492 | **đè** |
 
-Tab không thể hẹp hơn ngưỡng chạm, và bớt khoảng cách tab hay lề phải chỉ được ~30 px. Claude chọn:
-- Khi tiêu đề đầy đủ không vừa trước tab đầu, bản đồ hiện **tiêu đề rút gọn**: chỉ tên nhân vật
-  ("Lý Thường Kiệt"). Tab đang chọn đã ghi số chương, nên không mất thông tin.
-- Một hàm thuần `chapterTitleFits(label, titleX, tabsLeft, fontPx)` trong `hubModel.ts` dùng đúng
-  phép ước của test; `stageMap.ts` chọn `ui.chapter.N` hay `ui.chapterShort.N`.
-- Máy tính và 915×412 giữ tiêu đề đầy đủ (e2e đọc "Chương N · …" vẫn đúng).
+Tab không thể hẹp hơn ngưỡng chạm, và bớt khoảng cách tab hay lề phải chỉ được ~30 px. Mã chọn
+ba bậc, do `chapterHeaderLayout` (`hubModel.ts`) quyết định và `stageMap.ts` vẽ:
+1. **Tiêu đề đầy đủ** `ui.chapter.N` ("Chương N · …") khi nó vừa trước mép trái của hàng điều khiển.
+2. **Tiêu đề rút gọn** `ui.chapterShort.N`: chỉ tên nhân vật ("Lý Thường Kiệt"). Tab đang chọn đã
+   ghi số chương, nên không mất thông tin. Bậc này chọn theo nhãn đầy đủ của chính chương đang xem.
+3. **Bộ bước "‹ N ›"** (`chapterStepperRects`): ba ô (lùi, số chương, tiến) căn phải như tab, mỗi ô
+   rộng ít nhất bằng ngưỡng chạm, thay cho hàng tab. Dùng khi ngay cả tiêu đề rút gọn rộng nhất
+   của mọi chương (`widestShort`) cũng chạm hàng tab. Hàng được chọn theo `widestShort` nên không
+   nhảy qua lại khi người chơi đổi chương. Chương khoá vẫn bị vô hiệu ở cả hai chế độ.
+- Hàm thuần `chapterTitleFits(label, titleX, tabsLeft, fontPx)` dùng đúng phép ước của test.
+- Máy tính và 915×412 giữ tiêu đề đầy đủ ở 7 tab (e2e đọc "Chương N · …" vẫn đúng).
 - Không cuộn ngang, không hai hàng.
-- Giới hạn đã biết: ở 667×375, tiêu đề rút gọn còn vừa tới 8 chương; chương 9 trở đi cần cách khác
-  (ghi vào backlog khi làm chương 8).
+- Kết quả đã khoá trong `chapters.test.ts` (vùng bản đồ rộng 1200, chọn theo ngưỡng chạm 48/62/85/100):
+
+  | Số chương | 48 | 62 | 85 | 100 |
+  | --- | --- | --- | --- | --- |
+  | 6 | tab, đầy đủ | tab, đầy đủ | tab, đầy đủ | tab, rút gọn |
+  | 7 | tab, đầy đủ | tab, đầy đủ | tab, rút gọn | tab, rút gọn |
+  | 10 | tab, rút gọn | tab, rút gọn | bộ bước, đầy đủ | bộ bước, đầy đủ |
+
+- Từ tính trên mã: ở ngưỡng ~100 (568×320), 8 tab bắt đầu ở x = 388 còn tiêu đề rút gọn rộng nhất
+  ("Lý Thường Kiệt") cần tới x = 439, nên 8 chương đã dùng bộ bước ở đó. Chưa có test riêng cho 8
+  và 9 tab.
+- Mỗi chương mới phải thêm cả `ui.chapter.N` lẫn `ui.chapterShort.N` vào `vi.json`; thiếu một khoá
+  thì test `chapters.test.ts` ("every chapter has both titles") báo đỏ.
+- Chưa làm: nhìn trên màn thật với 8–10 chương (xem backlog).
 
 ## 7. Hình (Claude chọn)
 

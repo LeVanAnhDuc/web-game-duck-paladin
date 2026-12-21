@@ -63,8 +63,9 @@ export const enemyUnits: UnitDef[] = [
   },
   {
     // as tong_sangno, but hits harder (atk 12 -> 19, Task 5): an arrow tower rolled up to the
-    // line, out-ranging every player unit. One copy per stage is the chapter's hard dial; at 19
-    // it brought 7-1 from Hard 6% at Normal 77% to 29.5% at 71% with the spear-heavy pool
+    // line, out-ranging every player unit. One copy per stage is the chapter's hard dial. 7-1
+    // moved from Hard 6% at Normal 77% to 29.5% at 71% (200 seeds) through this atk change, the
+    // spear-heavy pool and the one EXTRA tower together, not the atk change alone
     id: "annam_lauten",
     side: "enemy",
     unitClass: "archer",

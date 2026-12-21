@@ -159,6 +159,15 @@ describe("seven or more chapter tabs (FR-73)", () => {
     expect(new Set(shortTitles).size).toBe(7);
   });
 
+  it("every chapter in the content has both titles in vi.json (a missing key would draw raw)", () => {
+    const ids = [...new Set(content.stages.map((s) => s.chapter))];
+    expect(ids.length).toBeGreaterThanOrEqual(7);
+    for (const n of ids) {
+      expect(t(`ui.chapter.${n}`), `ui.chapter.${n}`).not.toBe(`ui.chapter.${n}`);
+      expect(t(`ui.chapterShort.${n}`), `ui.chapterShort.${n}`).not.toBe(`ui.chapterShort.${n}`);
+    }
+  });
+
   it("the stepper is three touch-floor boxes right-aligned like the tabs", () => {
     const s = chapterStepperRects(area.x, area.w, 85);
     expect([s.prev.w, s.label.w, s.next.w]).toEqual([85, 85, 85]);

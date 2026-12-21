@@ -37,7 +37,7 @@ const LAUTEN = "annam_lauten";
  * at level 30 a pool of bows alone is a cliff (7-1 `[giao, cung x4]` reads Hard 6% at Normal
  * 77%), and the spread from Easy to Hard narrows only with a mixed pool. So the spears come in
  * by weight, and the arrow tower is the hard dial: exactly one copy through EXTRA on every stage
- * (two on 7-7), never in a base pool, where its three copies sank a stage to Normal 25%.
+ * (two on 7-7), never in a base pool, where its three copies sank the stages to Normal 8-27%.
  */
 /** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
 export const POOLS: string[][] = [
