@@ -270,7 +270,10 @@ function attack(s: BattleState, u: Combatant, foes: Combatant[], raw: number): v
   }
   strike(s, u, target, raw);
 }
-/** Counts down shield, haste, stun and lifetime timers; an expired lifetime kills the combatant. */
+/**
+ * Counts down shield, haste, rally, slow, inspire, stun and lifetime timers; an expired
+ * lifetime kills the combatant.
+ */
 function tickStatus(u: Combatant, dtMs: number): void {
   if (u.shieldMs > 0) {
     u.shieldMs = countdown(u.shieldMs, dtMs);
@@ -283,6 +286,21 @@ function tickStatus(u: Combatant, dtMs: number): void {
   if (u.rallyMs !== undefined && u.rallyMs > 0) {
     u.rallyMs = countdown(u.rallyMs, dtMs);
     if (u.rallyMs === 0) u.rallyPct = 0;
+  }
+  if (u.slowMs > 0) {
+    u.slowMs = countdown(u.slowMs, dtMs);
+    if (u.slowMs === 0) u.slowPct = 0;
+  }
+  if (u.inspireMs > 0) {
+    u.inspireMs = countdown(u.inspireMs, dtMs);
+    if (u.inspireMs === 0) {
+      // the borrowed max hp goes back (restored, not subtracted: no float residue);
+      // hp is only capped, so expiry never kills
+      u.maxHp = u.inspireBase;
+      u.hp = Math.min(u.hp, u.maxHp);
+      u.inspireAdd = 0;
+      u.inspireBase = 0;
+    }
   }
   if (u.stunMs > 0) u.stunMs = countdown(u.stunMs, dtMs);
   if (u.skillTimerMs > 0) u.skillTimerMs = countdown(u.skillTimerMs, dtMs);
@@ -344,7 +362,9 @@ function walkLimit(s: BattleState, u: Combatant, hold: number | null): number {
   return u.side === "player" ? Math.min(lane, hold) : Math.max(lane, hold);
 }
 
-const stepOf = (u: Combatant, speedBonus: number, dtMs: number): number => (u.stats.speed * (1 + speedBonus) * dtMs) / 1000;
+/** Walk distance this tick: speed bonuses add up, then a running slow cuts the total. */
+const stepOf = (u: Combatant, speedBonus: number, dtMs: number): number =>
+  (u.stats.speed * (1 + speedBonus) * (1 - u.slowPct) * dtMs) / 1000;
 
 function move(u: Combatant, limit: number, speedBonus: number, dtMs: number): void {
   const dir = dirOf(u.side);

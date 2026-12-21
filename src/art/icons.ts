@@ -184,6 +184,94 @@ const PICTOGRAMS: Record<string, string> = {
     `<path d="M30 46 L98 46 M29 64 L99 64 M28 84 L100 84" fill="none" stroke="${css.chamLo}" stroke-width="4"/>` +
     `<path d="M42 28 L42 104 M56 26 L56 108 M72 26 L72 108 M86 28 L86 104" fill="none" stroke="${css.chamHi}" stroke-width="3"/>` +
     `<path d="M50 18 Q64 28 78 18" fill="none" stroke="${css.son}" stroke-width="5" stroke-linecap="round"/>`,
+  // chapter 4 — sharpened stakes rising out of the river
+  coc_bach_dang:
+    `<path d="M22 108 L22 46 L32 18 L42 46 L42 108 Z M54 108 L54 36 L64 8 L74 36 L74 108 Z M86 108 L86 46 L96 18 L106 46 L106 108 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M24 46 L40 46 M56 36 L72 36 M88 46 L104 46" fill="none" stroke="${css.goLo}" stroke-width="4"/>` +
+    `<path d="M10 84 Q24 76 38 84 Q52 92 66 84 Q80 76 94 84 Q108 92 120 84 L120 116 L10 116 Z" fill="${css.cham}" ${S}/>` +
+    `<path d="M18 100 Q30 94 42 100 M70 100 Q82 94 94 100" fill="none" stroke="${css.chamHi}" stroke-width="4" stroke-linecap="round"/>`,
+  // the proclamation: an unrolled scroll with a red seal
+  hich_tuong_si:
+    `<path d="M28 22 L100 22 L100 102 L28 102 Z" fill="${css.paperDot}" ${S}/>` +
+    `<rect x="18" y="14" width="92" height="12" rx="6" fill="${css.go}" ${S}/>` +
+    `<rect x="18" y="98" width="92" height="12" rx="6" fill="${css.go}" ${S}/>` +
+    `<path d="M88 36 L88 84 M74 36 L74 76 M60 36 L60 84 M46 36 L46 66" fill="none" ${S2}/>` +
+    `<rect x="36" y="72" width="18" height="18" fill="${css.son}" ${S2}/>`,
+  // a decoy boat on the waves, a straw figure and a flag aboard
+  thuyen_moi:
+    `<path d="M14 76 L114 76 Q104 98 82 100 L42 100 Q22 98 14 76 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M24 86 L104 86" fill="none" stroke="${css.goLo}" stroke-width="4"/>` +
+    `<path d="M64 76 L64 20" fill="none" ${S}/>` +
+    `<path d="M64 22 L92 30 L64 40 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M40 76 L40 50 M30 58 L50 58" fill="none" stroke="${css.ngheLo}" stroke-width="7" stroke-linecap="round"/>` +
+    `<circle cx="40" cy="44" r="7" fill="${css.nghe}" ${S2}/>` +
+    `<path d="M8 110 Q24 102 40 110 Q56 118 72 110 Q88 102 104 110 Q114 116 122 110" fill="none" stroke="${css.cham}" stroke-width="5" stroke-linecap="round"/>`,
+  // one mind: a round shield with three raised hands behind it
+  hoi_dien_hong:
+    `<path d="M34 60 L34 22 M64 52 L64 12 M94 60 L94 22" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M34 60 L34 22 M64 52 L64 12 M94 60 L94 22" fill="none" stroke="${css.nghe}" stroke-width="7" stroke-linecap="round"/>` +
+    `<circle cx="64" cy="80" r="32" fill="${css.cham}" ${S}/>` +
+    `<circle cx="64" cy="80" r="20" fill="none" stroke="${css.chamHi}" stroke-width="4"/>` +
+    `<path d="M64 66 L68 76 L78 78 L70 84 L72 94 L64 88 L56 94 L58 84 L50 78 L60 76 Z" fill="${css.son}" ${S2}/>`,
+  // an oar across the frame, blade down in the water
+  mai_cheo:
+    `<path d="M100 16 L48 76" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M100 16 L48 76" fill="none" stroke="${css.go}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M50 70 Q20 88 22 110 Q44 112 58 82 Z" fill="${css.go}" ${S}/>` +
+    `<path d="M90 26 L98 34" fill="none" stroke="${css.son}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M10 104 Q26 96 42 104 M74 104 Q90 96 106 104" fill="none" stroke="${css.cham}" stroke-width="5" stroke-linecap="round"/>`,
+  // an iron spear head on its shaft, a red tassel at the socket
+  mui_giao_sat:
+    `<path d="M64 76 L64 120" fill="none" stroke="${css.ink}" stroke-width="12" stroke-linecap="round"/>` +
+    `<path d="M64 76 L64 120" fill="none" stroke="${css.go}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M64 8 L84 54 L72 68 L56 68 L44 54 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M64 14 L64 62" fill="none" stroke="${css.ink}" stroke-width="3"/>` +
+    `<path d="M56 70 L72 70 L70 80 L58 80 Z" fill="${css.ngheLo}" ${S2}/>` +
+    `<path d="M58 80 Q48 92 52 104 M64 80 Q62 94 64 106 M70 80 Q80 92 76 104" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
+  // chapter 5 — the forced march: a banner leaning forward, its cloth streaming back
+  than_toc:
+    `<path d="M40 112 L80 16" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M40 112 L80 16" fill="none" stroke="${css.go}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M78 22 L114 34 L100 46 L112 60 L70 52 Z" fill="${css.son}" ${S}/>` +
+    `<path d="M10 64 L40 64 M16 80 L44 80 M8 96 L34 96" fill="none" stroke="${css.cham}" stroke-width="6" stroke-linecap="round"/>`,
+  // the Lam Son ambush: three spear tips rising behind green hills
+  lam_son_tu_nghia:
+    `<path d="M36 70 L36 24 M64 60 L64 12 M92 70 L92 24" fill="none" stroke="${css.ink}" stroke-width="9" stroke-linecap="round"/>` +
+    `<path d="M36 70 L36 24 M64 60 L64 12 M92 70 L92 24" fill="none" stroke="${css.go}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M36 12 L42 28 L30 28 Z M64 2 L70 18 L58 18 Z M92 12 L98 28 L86 28 Z" fill="${css.thep}" ${S2}/>` +
+    `<path d="M6 116 L36 64 L60 92 L84 56 L122 116 Z" fill="${css.luc}" ${S}/>` +
+    `<path d="M36 64 L46 82 M84 56 L96 78" fill="none" stroke="${css.lucHi}" stroke-width="5" stroke-linecap="round"/>`,
+  // a bronze gun on its wheels, flame at the muzzle
+  hoa_phao:
+    `<path d="M20 66 L94 40 L100 58 L28 86 Z" fill="${css.thep}" ${S}/>` +
+    `<path d="M40 62 L48 82 M64 52 L72 72" fill="none" stroke="${css.ngheLo}" stroke-width="4"/>` +
+    `<circle cx="44" cy="96" r="18" fill="${css.go}" ${S}/>` +
+    `<circle cx="44" cy="96" r="5" fill="${css.goLo}"/>` +
+    `<path d="M100 44 Q120 34 122 50 Q126 60 110 62 Q118 52 104 54 Z" fill="${css.son}" ${S2}/>` +
+    `<path d="M108 48 Q114 46 114 52" fill="none" stroke="${css.ngheHi}" stroke-width="4" stroke-linecap="round"/>`,
+  // an early Tet: a square banh chung tied with bamboo strips, a red envelope beside it
+  an_tet_som:
+    `<rect x="18" y="40" width="64" height="64" rx="4" fill="${css.luc}" ${S}/>` +
+    `<path d="M40 40 L40 104 M60 40 L60 104 M18 62 L82 62 M18 82 L82 82" fill="none" stroke="${css.lucLo}" stroke-width="4"/>` +
+    `<rect x="80" y="20" width="32" height="46" rx="3" fill="${css.son}" ${S}/>` +
+    `<circle cx="96" cy="43" r="7" fill="${css.ngheHi}" ${S2}/>` +
+    `<path d="M96 76 L96 112 M80 94 L112 94" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M96 76 L96 112 M80 94 L112 94" fill="none" stroke="${css.lucHi}" stroke-width="7" stroke-linecap="round"/>`,
+  // the Thuan Thien sword, point up, a golden guard and a red tassel
+  guom_thuan_thien:
+    `<path d="M64 6 L74 20 L74 84 L54 84 L54 20 Z" fill="${css.chamHi}" ${S}/>` +
+    `<path d="M64 14 L64 80" fill="none" stroke="${css.cham}" stroke-width="3"/>` +
+    `<path d="M36 84 L92 84 L88 94 L40 94 Z" fill="${css.nghe}" ${S}/>` +
+    `<path d="M64 94 L64 116" fill="none" stroke="${css.ink}" stroke-width="13" stroke-linecap="round"/>` +
+    `<path d="M64 94 L64 116" fill="none" stroke="${css.go}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M70 112 Q84 116 84 124 M70 112 Q78 122 74 126" fill="none" stroke="${css.son}" stroke-width="4" stroke-linecap="round"/>`,
+  // the command flag: a triangular pennant with a bordered edge
+  co_lenh:
+    `<path d="M30 118 L30 10" fill="none" stroke="${css.ink}" stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M30 118 L30 10" fill="none" stroke="${css.go}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M34 14 L112 44 L34 74 Z" fill="${css.nghe}" ${S}/>` +
+    `<path d="M42 26 L92 44 L42 62 Z" fill="${css.son}" ${S2}/>` +
+    `<circle cx="30" cy="10" r="6" fill="${css.thep}" ${S2}/>`,
 };
 
 const FALLBACK =

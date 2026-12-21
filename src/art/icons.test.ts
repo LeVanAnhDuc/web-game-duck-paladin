@@ -9,8 +9,8 @@ const allowed = new Set(Object.values(TOKENS.css).map((c) => c.toLowerCase()));
 const ids = [...Object.keys(content.skills), ...Object.keys(content.items)];
 
 describe("iconSvg", () => {
-  it("has 26 content ids to cover (chapters 1 to 3)", () => {
-    expect(ids.length).toBe(26);
+  it("has 38 content ids to cover (chapters 1 to 5)", () => {
+    expect(ids.length).toBe(38);
   });
 
   it.each(ids)("%s has a 128x128 icon with palette colours only", (id) => {

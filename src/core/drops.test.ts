@@ -32,6 +32,13 @@ describe("dropTable", () => {
     expect(t.entries.reduce((a, e) => a + e.chance, 0)).toBeCloseTo(1, 9);
   });
 
+  it("every entry carries the chapter whose dropIds listed it", () => {
+    const entries = dropTable(content, stageOf("c3s1"), "normal")!.entries;
+    const owner = (defId: string) => content.chapters!.find((ch) => ch.dropIds.includes(defId))!.id;
+    expect(entries.every((e) => [1, 2, 3].includes(e.chapter) && e.chapter === owner(e.defId))).toBe(true);
+    expect(new Set(entries.map((e) => e.chapter))).toEqual(new Set([1, 2, 3]));
+  });
+
   it("a boss stage always drops, from the whole chapter 1+2 pool, chapter 2 gear weighted 3x", () => {
     const t = dropTable(content, stageOf("c2s10"), "easy")!;
     expect(t.chance).toBe(1);

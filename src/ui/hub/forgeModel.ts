@@ -155,6 +155,9 @@ function skillValue(e: SkillEffect): { value: number; pct: boolean } {
     case "summon":
       // power scales only how long the summoned units stay
       return { value: e.lifeMs / 1000, pct: false };
+    case "inspire":
+      // power scales only the heal share, not the borrowed max hp
+      return { value: e.healPct, pct: true };
   }
 }
 

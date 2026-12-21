@@ -48,6 +48,14 @@ export interface Combatant {
   /** attack bonus (fraction) from a `rally` skill while `rallyMs` > 0; absent = none */
   rallyMs?: number;
   rallyPct?: number;
+  /** walk speed cut (fraction) from a damage skill's `slow` while `slowMs` > 0 */
+  slowPct: number;
+  slowMs: number;
+  /** max hp an `inspire` skill added, taken back when `inspireMs` runs out */
+  inspireAdd: number;
+  /** max hp before the `inspire`, restored exactly at expiry (subtracting the add leaves float residue) */
+  inspireBase: number;
+  inspireMs: number;
   /** never moves or attacks (a wall) but still blocks and can be destroyed */
   stationary: boolean;
   /** remaining lifetime for a temporary combatant (a wall); undefined = permanent */
@@ -83,6 +91,11 @@ export function statusDefaults(): Pick<
   | "shieldMs"
   | "hasteMs"
   | "hastePct"
+  | "slowPct"
+  | "slowMs"
+  | "inspireAdd"
+  | "inspireBase"
+  | "inspireMs"
   | "stationary"
   | "level"
   | "role"
@@ -103,6 +116,11 @@ export function statusDefaults(): Pick<
     shieldMs: 0,
     hasteMs: 0,
     hastePct: 0,
+    slowPct: 0,
+    slowMs: 0,
+    inspireAdd: 0,
+    inspireBase: 0,
+    inspireMs: 0,
     stationary: false,
     level: 1,
     role: "melee",
@@ -216,6 +234,12 @@ export interface BattleState {
   enemyLevel: number;
   /** the level monsters' skills resolve at: the stage's Normal level, whatever the difficulty */
   enemySkillLevel: number;
+  /**
+   * A `haste` with `summonCdPct` running (Than toc): while `ms` > 0 unit cooldowns count down
+   * `1 + cdPct` times as fast and every player unit arriving gets `speedPct` haste for the time
+   * left. All 0 when idle.
+   */
+  rush: { speedPct: number; cdPct: number; ms: number };
 }
 
 /**
@@ -378,6 +402,7 @@ export function createBattle(cfg: BattleConfig): BattleState {
     pendingCommands: [],
     enemyLevel,
     enemySkillLevel: enemyLevelFor(stage, "normal"),
+    rush: { speedPct: 0, cdPct: 0, ms: 0 },
   };
   spawnHero(s);
   return s;

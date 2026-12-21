@@ -6,6 +6,7 @@ import type { Combatant } from "../../core/battle/state";
 import type { ContentIndex } from "../../core/types";
 import { prefersReducedMotion } from "../../platform/device";
 import { FLASH_MS, FLASH_WHITE } from "./fx";
+import { SLOW_TINT } from "./fx/skillFx";
 import { GROUND_Y, fitScale, laneOffset, unitFit, worldX } from "./layout";
 import { skeletonFor } from "./rig/config";
 import { approach, attackBlend, restartsRecoil, trackMoving, type MoveMemory } from "./rig/frame";
@@ -89,6 +90,11 @@ export class UnitView {
   private blocking = false;
   /** 0 shield down .. 1 shield up, eased so the raise reads as a motion. */
   private blockAmount = 0;
+  /** Core slows the unit (slowMs > 0): its art carries the pale water wash. */
+  private slowed = false;
+  /** The wash the rig-lite body currently shows; the hit flash's white overrides it. */
+  private washed = false;
+  private liteFlashing = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -175,6 +181,7 @@ export class UnitView {
     this.engaged = engaged;
     this.blocking = c.blocking;
     this.atkTimerMs = c.atkTimerMs;
+    this.slowed = c.slowMs > 0;
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
       this.lastHpRatio = ratio;
@@ -205,6 +212,8 @@ export class UnitView {
     if (this.guard) this.poseGuard(dt);
 
     const rig = this.skeletal;
+    if (rig) rig.slowWash(this.slowed);
+    else this.washLite();
     if (!rig) {
       this.walkPhase += (step * Math.PI) / STRIDE_PX;
       this.animateLite(now);
@@ -258,6 +267,19 @@ export class UnitView {
     }
   }
 
+  /** Rig-lite: the full-body image takes or drops the slow wash, unless the hit flash is on. */
+  private washLite(): void {
+    if (!this.body || this.liteFlashing || this.washed === this.slowed) return;
+    this.washed = this.slowed;
+    this.restLiteTint();
+  }
+
+  private restLiteTint(): void {
+    if (!this.body) return;
+    this.body.clearTint();
+    if (this.washed) this.body.setTint(SLOW_TINT);
+  }
+
   /** Rig-lite: the whole image breathes, bobs while walking and lunges. */
   private animateLite(now: number): void {
     const breath = Math.sin(((now + this.phase) / BREATH_MS) * Math.PI * 2);
@@ -301,8 +323,13 @@ export class UnitView {
     }
     if (!this.body) return;
     this.body.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
+    this.liteFlashing = true;
     this.flashTimer?.remove();
-    this.flashTimer = this.scene.time.delayedCall(FLASH_MS, () => this.body?.clearTint());
+    this.flashTimer = this.scene.time.delayedCall(FLASH_MS, () => {
+      this.liteFlashing = false;
+      this.washed = this.slowed;
+      this.restLiteTint();
+    });
   }
 
   /** Falls backwards and fades, then destroys itself and calls onDone. */

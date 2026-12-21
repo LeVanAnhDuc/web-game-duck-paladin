@@ -13,6 +13,7 @@
     "sim": "tsx scripts/sim.ts",
     "art:import": "tsx scripts/import-art.ts",
     "art:preview": "tsx scripts/preview-art.ts",
+    "art:stage": "tsx scripts/stage-art.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

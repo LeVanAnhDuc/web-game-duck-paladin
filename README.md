@@ -4,6 +4,7 @@ Game thủ thành 2D ngang màn: triệu lính, dùng kỹ năng và dẫn anh h
 
 ## Features
 
+- Chapter 4 (Ngô Quyền) and chapter 5 (Quang Trung): twenty more stages against the Southern Han, Yuan, Ming and Qing armies, four new heroes (Ngô Quyền and Quang Trung are gifted, Trần Hưng Đạo and Lê Lợi are sold), eight ★ units and four ★ skills, with four new skill effects (slow, a temporary max-hp inspire, rush summon cooldowns, troops summoned ahead of the hero), a river backdrop from AI art, and a compact drop-icon row in stage prep that folds long drop lists into a "+N" cell.
 - Chapter 3 (Lý Bí): ten stages on the citadel, plain, village and mountain against the Liang and Tang armies, two new heroes (Lý Bí, Mai Thúc Loan), four ★ units and two ★ skills (one heals the base, one summons temporary troops). Hero and unit level cap is now 30 (rose tier 16–29, gold at 30), and every stage can drop gear at random: the drop chance rises by difficulty (10/20/30%), while the enhancement range and the weighting toward new gear rise by chapter (ADR-0016).
 - Nhân vật ghép từ bộ phận có chuyển động riêng (đứng, đi, đánh); thiếu bảng bộ phận thì dùng hình toàn thân. Hai Bà Trưng, Bà Triệu cưỡi voi và kỵ binh Hán cưỡi ngựa: thú bước chéo chân, người ngồi nhún theo bước và vung kiếm hoặc đâm giáo, cờ bay (giảm chuyển động thì cờ, vòi voi, đuôi chỉ động nhẹ).
 - Hiệu ứng kỹ năng, đạn bay và tia lửa va chạm trong trận; giảm hạt 30% và không rung màn khi bật giảm chuyển động.

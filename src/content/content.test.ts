@@ -18,17 +18,17 @@ const stars = players.filter((u) => u.heroId);
 const ch1Stages = content.stages.filter((s) => s.chapter === 1);
 
 describe("chapter 1 content: counts", () => {
-  it("has the full roster (chapter 1 plus chapters 2 and 3)", () => {
-    expect(Object.keys(content.heroes)).toHaveLength(2 + 2 + 2);
+  it("has the full roster (chapter 1 plus chapters 2 to 5)", () => {
+    expect(Object.keys(content.heroes)).toHaveLength(2 + 2 + 2 + 2 + 2);
     expect(commons).toHaveLength(6);
-    expect(stars).toHaveLength(4 + 4 + 4);
+    expect(stars).toHaveLength(4 + 4 + 4 + 4 + 4);
     expect(ch1Stages).toHaveLength(10);
-    expect(content.stages).toHaveLength(10 + 10 + 10);
-    expect(Object.keys(content.cards)).toHaveLength(32 + 4 + 4);
-    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2 + 2);
-    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2 + 2);
-    expect(Object.keys(content.items)).toHaveLength(6 + 2 + 2);
-    expect(enemies).toHaveLength(8 + 8 + 8);
+    expect(content.stages).toHaveLength(10 + 10 + 10 + 10 + 10);
+    expect(Object.keys(content.cards)).toHaveLength(32 + 4 + 4 + 4 + 4);
+    expect(Object.values(content.skills).filter((s) => !s.signature)).toHaveLength(6 + 2 + 2 + 2 + 2);
+    expect(Object.values(content.skills).filter((s) => s.signature)).toHaveLength(2 + 2 + 2 + 2 + 2);
+    expect(Object.keys(content.items)).toHaveLength(6 + 2 + 2 + 2 + 2);
+    expect(enemies).toHaveLength(8 + 8 + 8 + 8 + 8);
   });
 
   it("matches the spec ids and stage layout", () => {
@@ -43,7 +43,9 @@ describe("chapter 1 content: counts", () => {
       "river", "bamboo", "mountain", "plain", "mountain",
     ]);
     // the river stage swapped a village one: no hero favours either, so no buff moved
-    expect(Object.values(content.heroes).some((h) => h.affinity === "village" || h.affinity === "river")).toBe(false);
+    // (chapter 4's heroes favour the river; chapter 1's still favour neither)
+    const ch1Heroes = ["giong", "sontinh"].map((id) => content.heroes[id]!);
+    expect(ch1Heroes.some((h) => h.affinity === "village" || h.affinity === "river")).toBe(false);
     const last = content.stages[9];
     expect(last?.boss).toBe(true);
     expect(last?.bossId).toBe("an_tuong");
@@ -184,7 +186,7 @@ describe("chapter 1 content: cards", () => {
 
   it("gates signature-skill and star-unit cards on their hero", () => {
     const gated = Object.values(content.cards).filter((c) => c.requires?.heroId);
-    expect(gated).toHaveLength(4 + 4 + 4);
+    expect(gated).toHaveLength(4 + 4 + 4 + 4 + 4);
     expect(content.cards.card_nho_tre?.requires?.heroId).toBe("giong");
     expect(content.cards.card_doi_non?.requires?.heroId).toBe("sontinh");
     expect(content.cards.card_ngua_sat?.requires?.heroId).toBe("giong");

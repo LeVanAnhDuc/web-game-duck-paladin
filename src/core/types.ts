@@ -103,18 +103,35 @@ export interface HeroDef {
 }
 
 export type SkillEffect =
-  | { kind: "damage"; amount: number; radius: number; offset: number }
+  /**
+   * `slow`: every living foe hit walks `pct` slower for `durationMs` (attack interval untouched);
+   * a running slow keeps the stronger pct and the longer time. `power` scales the damage only.
+   */
+  | {
+      kind: "damage";
+      amount: number;
+      radius: number;
+      offset: number;
+      slow?: { pct: number; durationMs: number };
+    }
   | { kind: "heal"; amount: number }
   | { kind: "shield"; amount: number; durationMs: number }
   | { kind: "unitEnergy"; amount: number }
-  | { kind: "haste"; pct: number; durationMs: number }
+  /**
+   * every living ally unit (not the hero, not walls) walks `pct` (× power) faster for `durationMs`.
+   * With `summonCdPct`, the battle also rushes (`BattleState.rush`): unit summon cooldowns count
+   * down `1 + summonCdPct` times as fast and every unit arriving meanwhile gets the haste for the
+   * time left. `power` never scales `summonCdPct`.
+   */
+  | { kind: "haste"; pct: number; durationMs: number; summonCdPct?: number }
   /** `baseHeal` (× power) is also restored to the player base, never past its max hp */
   | { kind: "wall"; hp: number; damage: number; radius: number; durationMs: number; baseHeal?: number }
   /**
-   * `count` temporary allies of `unitId`, `spacing` px apart ahead of the hero, vanishing after
-   * `lifeMs` (× power). Costs no unit energy and does not count for "summon N units" missions.
+   * `count` temporary allies of `unitId`, `spacing` px apart from `heroX + offset` (default 0),
+   * clamped to the lane, vanishing after `lifeMs` (× power). Costs no unit energy and does not
+   * count for "summon N units" missions.
    */
-  | { kind: "summon"; unitId: string; count: number; lifeMs: number; spacing: number }
+  | { kind: "summon"; unitId: string; count: number; lifeMs: number; spacing: number; offset?: number }
   /**
    * every living ally unit (not the hero, not walls) hits `pct` harder for `durationMs`;
    * with `shout`, the war cry also hits the foes in front (`offset`/`radius` as `damage`)
@@ -129,7 +146,13 @@ export type SkillEffect =
    * a charge down the lane: every foe from the hero to `length` ahead takes `amount` and
    * is shoved `knockback` back towards its own side
    */
-  | { kind: "trample"; amount: number; length: number; knockback: number };
+  | { kind: "trample"; amount: number; length: number; knockback: number }
+  /**
+   * every living ally unit (not the hero, not walls) gains `hpPct` of its current max hp for
+   * `durationMs`, then heals `healPct` × max hp × power. A recast only refreshes the time; on
+   * expiry the added max hp goes away and hp is capped, never killing.
+   */
+  | { kind: "inspire"; hpPct: number; healPct: number; durationMs: number };
 
 export interface SkillDef {
   id: string;

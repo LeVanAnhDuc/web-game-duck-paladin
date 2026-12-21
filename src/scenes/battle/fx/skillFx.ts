@@ -18,7 +18,8 @@ export type SkillFxKind =
   | "riceToBar"
   | "lightning"
   | "warDrum"
-  | "inkBurst";
+  | "inkBurst"
+  | "stakes";
 
 /** The dedicated effect of each chapter-1 skill. */
 const SKILL_FX: Readonly<Record<string, SkillFxKind>> = {
@@ -32,8 +33,12 @@ const SKILL_FX: Readonly<Record<string, SkillFxKind>> = {
   trong_tran: "warDrum",
 };
 
-/** Effect of a skill: its own by id, else one that fits what the skill does. */
+/**
+ * Effect of a skill: stakes rising out of the ground for a damage skill that slows (Cọc
+ * Bạch Đằng), else its own by id, else one that fits what the skill does.
+ */
 export function skillFxFor(def: SkillDef): SkillFxKind {
+  if (def.effect.kind === "damage" && def.effect.slow) return "stakes";
   const own = SKILL_FX[def.id];
   if (own) return own;
   switch (def.effect.kind) {
@@ -42,6 +47,7 @@ export function skillFxFor(def: SkillDef): SkillFxKind {
     case "wall":
       return "rockWall";
     case "heal":
+    case "inspire":
       return "healLeaves";
     case "shield":
       return "shieldRing";
@@ -86,6 +92,31 @@ export function healLeafBudget(allies: number, reduced: boolean): { perAlly: num
   const total = fxCount(HEAL_LEAF_CAP, reduced);
   const perAlly = allies <= 0 ? 0 : Math.max(1, Math.min(fxCount(4, reduced), Math.floor(total / allies)));
   return { perAlly, total };
+}
+
+/** Px between two stakes of one Cọc Bạch Đằng cast. */
+export const STAKE_SPACING = 22;
+
+/**
+ * Stakes rising across an area of `radius` px: one every STAKE_SPACING px over the whole
+ * width (at least 3), cut to the reduced-motion share.
+ */
+export function stakeCount(radius: number, reduced: boolean): number {
+  return fxCount(Math.max(3, Math.floor((2 * radius) / STAKE_SPACING) + 1), reduced);
+}
+
+/** A slowed unit's pale water wash (MULTIPLY tint): the art stays readable, only cooler. */
+export const SLOW_TINT = 0xbcd6f2;
+
+/** `base` (a part's own colour correction, white if none) washed with SLOW_TINT, per channel. */
+export function slowTintOver(base: number | undefined): number {
+  const b = base ?? 0xffffff;
+  let out = 0;
+  for (const shift of [16, 8, 0]) {
+    const c = Math.round((((b >> shift) & 0xff) * ((SLOW_TINT >> shift) & 0xff)) / 255);
+    out |= c << shift;
+  }
+  return out;
 }
 
 /** Screen shake limits (MASTER.md section 7). */
@@ -153,6 +184,7 @@ const DUR: Record<SkillFxKind, number> = {
   lightning: 620,
   warDrum: 800,
   inkBurst: 450,
+  stakes: 900,
 };
 
 /** The bamboo whips through its arc in this share of the effect (the damage is already dealt). */
@@ -226,6 +258,9 @@ export class SkillFx {
       case "inkBurst":
         this.inkBurst(e?.cx ?? heroX, e?.r ?? 60, now);
         break;
+      case "stakes":
+        this.stakeSplash(e?.cx ?? heroX, e?.r ?? 60, now);
+        break;
       case "bambooSweep":
         break; // its burst plays at the end of the swing (update)
     }
@@ -257,6 +292,9 @@ export class SkillFx {
           break;
         case "riceToBar":
           this.drawRiceBall(e, age);
+          break;
+        case "stakes":
+          this.drawStakes(e, age);
           break;
         default:
           break;
@@ -492,6 +530,28 @@ export class SkillFx {
     this.dust(cx, r, 5, now);
   }
 
+  /** River water thrown up where the stakes break the ground, and a pale ring over the area. */
+  private stakeSplash(cx: number, r: number, now: number): void {
+    const n = fxCount(12, this.reduced);
+    for (let i = 0; i < n; i++) {
+      const p = this.particles.spawn("dot", cx - r + ((i + 0.5) / n) * 2 * r, GROUND_Y - 6, now + (i * 240) / n, 520);
+      if (!p) break;
+      p.vx = (Math.random() - 0.5) * 90;
+      p.vy = -170 - Math.random() * 130;
+      p.ay = 780;
+      p.size = 3 + Math.random() * 2;
+      p.color = i % 2 ? color.chamHi : color.paper;
+      p.edge = color.ink;
+    }
+    const ring = this.particles.spawn("ring", cx, GROUND_Y, now, 480);
+    if (ring) {
+      ring.size = r * 0.6;
+      ring.grow = 1.6;
+      ring.color = color.chamHi;
+      ring.edge = color.ink;
+    }
+  }
+
   private inkBurst(cx: number, r: number, now: number): void {
     const ring = this.particles.spawn("ring", cx, GROUND_Y, now, 420);
     if (ring) {
@@ -679,6 +739,42 @@ export class SkillFx {
       g.strokePath();
       g.lineStyle(stroke.main, i % 2 ? color.thep : color.son, 0.9 * a);
       g.strokePath();
+    }
+  }
+
+  /**
+   * Sharpened wooden stakes (cọc Bạch Đằng) rising out of the ground across the whole area,
+   * left to right one after another, standing a moment, then sinking back as the effect fades.
+   */
+  private drawStakes(e: Effect, age: number): void {
+    const g = this.front;
+    const n = stakeCount(e.r, this.reduced);
+    const fade = age < 0.75 ? 1 : Math.max(0, (1 - age) / 0.25);
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? e.cx : e.cx - e.r + (2 * e.r * i) / (n - 1);
+      // each stake starts a little later than the one before it, all up by 45% of the effect
+      const t = Math.min(1, Math.max(0, (age - (0.25 * i) / n) / 0.2));
+      if (t <= 0) continue;
+      const rise = 1 - (1 - t) * (1 - t);
+      const h = (38 + 14 * ((i * 7) % 3)) * rise * fade;
+      if (h < 1) continue;
+      const w = 7;
+      const lean = (i % 2 ? 1 : -1) * 3;
+      const base = GROUND_Y + 2;
+      g.beginPath();
+      g.moveTo(x - w, base);
+      g.lineTo(x - w + lean * 0.5, base - h + 10);
+      g.lineTo(x + lean, base - h);
+      g.lineTo(x + w + lean * 0.5, base - h + 10);
+      g.lineTo(x + w, base);
+      g.closePath();
+      g.fillStyle(i % 3 === 0 ? color.goLo : color.go, fade);
+      g.fillPath();
+      g.lineStyle(stroke.main, color.ink, fade);
+      g.strokePath();
+      // the sharpened point, cut paler
+      g.lineStyle(stroke.small, color.paperDot, fade);
+      g.lineBetween(x - w * 0.4 + lean * 0.5, base - h + 9, x + lean, base - h + 2);
     }
   }
 

@@ -4,7 +4,7 @@ import { countdown, updateField } from "./combat";
 import { tickAi } from "./enemyAi";
 import { advanceMissions, countKills, recordRoundEnd } from "./missions";
 import { moveHero, tickHero } from "./hero";
-import { castSkill } from "./skills";
+import { applyRushHaste, castSkill } from "./skills";
 import { addCombatant, resolvePlayerUnitStats, summonCooldownMs, type BattleEvent, type BattleState, type Command } from "./state";
 
 function summon(s: BattleState, rosterIndex: number): void {
@@ -13,7 +13,7 @@ function summon(s: BattleState, rosterIndex: number): void {
   if (!trySpend(s.energy.unit, entry.def.cost)) return;
   const { mods } = s.cfg;
   const stats = resolvePlayerUnitStats(s.cfg, entry.def, entry.level);
-  addCombatant(s, "player", entry.def, stats, s.bases.player.x, entry.level);
+  applyRushHaste(s, addCombatant(s, "player", entry.def, stats, s.bases.player.x, entry.level));
   const cooldown = summonCooldownMs(entry.def, mods);
   s.cooldowns.units[rosterIndex] = cooldown;
   s.cooldowns.unitTotals[rosterIndex] = cooldown;
@@ -57,7 +57,13 @@ export function step(s: BattleState, commands: readonly Command[]): void {
   tickPool(s.energy.unit, TICK_MS);
   tickPool(s.energy.skill, TICK_MS);
   tickPool(s.energy.enemy, TICK_MS);
-  s.cooldowns.units = s.cooldowns.units.map((ms) => countdown(ms, TICK_MS));
+  // a rush (Than toc) speeds the countdown only; the totals the HUD ring measures stay
+  const unitDt = s.rush.ms > 0 ? TICK_MS * (1 + s.rush.cdPct) : TICK_MS;
+  s.cooldowns.units = s.cooldowns.units.map((ms) => countdown(ms, unitDt));
+  if (s.rush.ms > 0) {
+    s.rush.ms = countdown(s.rush.ms, TICK_MS);
+    if (s.rush.ms === 0) s.rush = { speedPct: 0, cdPct: 0, ms: 0 };
+  }
   for (const id of Object.keys(s.cooldowns.skills)) {
     s.cooldowns.skills[id] = countdown(s.cooldowns.skills[id] ?? 0, TICK_MS);
   }

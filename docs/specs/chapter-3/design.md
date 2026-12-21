@@ -118,10 +118,13 @@ sách giáo khoa ("quân Lương", "quân Đường", "đô hộ"), không tên 
 - **Mai Thúc Loan** — mua bằng vàng (khóa tới khi chương 3 mở), hợp **đồng bằng**. Kỹ năng ★
   **Nghĩa quân Hoan Châu**: gọi 3 Nghĩa binh Hoan Châu tạm thời đứng trước anh hùng.
 
-> **Ghi chú 2026-12-18 (Task 8):** sát thương lũy của Vạn Xuân nâng lên 400, bán kính 120, 40 năng
-> lượng, hồi 9 s (từ 40 / 60 / 45 / 13 s) để sàn Lý Bí ≥ 0,45 giữ được với bot mô phỏng — bot chỉ
-> gọi dân binh, không bao giờ gọi lính ★. Số đo ở `docs/specs/chapter-1/balance-sim.md` lần 6. Chờ
-> owner quyết sau khi chơi thử.
+> **Ghi chú 2026-12-18 (chapters-4-5 Task 3, thay ghi chú Task 8):** Vạn Xuân giữ 400 sát thương,
+> bán kính 120, 40 năng lượng, hồi 9 s (giữ chỗ cũ: 40 / 60 / 45 / 13 s). Sàn anh hùng nay chạy với
+> bot để dành cho lính ★ (`BotOptions.saveForStar`; bảng màn vẫn bot cũ vì lính ★ ngựa sắt của Gióng ở
+> cấp 1 suốt profile kỳ vọng, để dành cho nó làm chương 1 sập). Bot để dành cho quân Vạn Xuân (hòa giá
+> 45 với nỏ thành, đứng trước trong `uniqueUnitIds`), một lính chặn công 0, nên Lý Bí 3-10 còn đúng 45%
+> và mọi mức hạ thử đều rơi dưới sàn: mức hiện tại là mức yếu nhất giữ được. Số đo ở
+> `docs/specs/chapter-1/balance-sim.md` lần 7. Hạ Vạn Xuân chờ cân hai lính ★ của Lý Bí.
 
 ### 4.3 Hai cơ chế mới (FR-59)
 

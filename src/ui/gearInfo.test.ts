@@ -71,9 +71,37 @@ describe("skillEffectText chapter 3 effects", () => {
   });
 });
 
+describe("skillEffectText chapter 5 effects", () => {
+  it("a rush haste adds the faster summon cooldown, unscaled by power", () => {
+    const e = { kind: "haste", pct: 0.6, durationMs: 6000, summonCdPct: 1 } as const;
+    expect(skillEffectText(e)).toBe("Lính nhanh hơn 60% trong 6 giây, lính hồi nhanh 100%");
+    expect(skillEffectText(e, 1.5)).toBe("Lính nhanh hơn 90% trong 6 giây, lính hồi nhanh 100%");
+  });
+
+  it("a summon with offset says the allies land ahead", () => {
+    const e = { kind: "summon", unitId: "danbinh", count: 3, lifeMs: 10000, spacing: 30, offset: 160 } as const;
+    expect(skillEffectText(e)).toBe("Gọi 3 Dân binh phía trước trong 10 giây");
+  });
+});
+
 describe("skillEffectText", () => {
   it("scales the main number and keeps durations", () => {
     expect(skillEffectText({ kind: "shield", amount: 100, durationMs: 5000 }, 1.5)).toBe("Khiên 150 máu trong 5 giây");
     expect(skillEffectText({ kind: "haste", pct: 0.2, durationMs: 4000 }, 1.5)).toBe("Lính nhanh hơn 30% trong 4 giây");
+  });
+});
+
+describe("skillEffectText chapter 4 effects", () => {
+  it("a damage with slow names the slow, and power scales only the damage", () => {
+    const e = { kind: "damage", amount: 100, radius: 60, offset: 40, slow: { pct: 0.4, durationMs: 3000 } } as const;
+    expect(skillEffectText(e)).toBe("Gây 100 sát thương vùng, làm chậm 40% trong 3 giây");
+    expect(skillEffectText(e, 1.5)).toBe("Gây 150 sát thương vùng, làm chậm 40% trong 3 giây");
+    expect(skillEffectText({ kind: "damage", amount: 100, radius: 60, offset: 40 })).toBe("Gây 100 sát thương vùng");
+  });
+
+  it("inspire names the max hp, the heal and the time, power scaling only the heal", () => {
+    const e = { kind: "inspire", hpPct: 0.2, healPct: 0.15, durationMs: 8000 } as const;
+    expect(skillEffectText(e)).toBe("Lính thêm 20% máu tối đa trong 8 giây, hồi 15% máu");
+    expect(skillEffectText(e, 1.2)).toBe("Lính thêm 20% máu tối đa trong 8 giây, hồi 18% máu");
   });
 });

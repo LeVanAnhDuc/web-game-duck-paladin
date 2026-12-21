@@ -3,6 +3,7 @@ import { ensureRigFrames, rigAtlasKey } from "../../../art/loadArt";
 import { TOKENS } from "../../../art/tokens";
 import { prefersReducedMotion } from "../../../platform/device";
 import { FLASH_WHITE } from "../fx";
+import { slowTintOver } from "../fx/skillFx";
 import {
   ATTACK_HIT,
   DEFAULT_PARAMS,
@@ -65,6 +66,10 @@ export class RigView {
   private readonly arrow?: Phaser.GameObjects.Graphics;
   /** Rider: the weapon arm is currently drawn behind the rider piece. */
   private armBehind = false;
+  /** The white hit flash is on; the slow wash waits under it. */
+  private flashing = false;
+  /** Slowed: every part carries the pale water wash (skillFx SLOW_TINT). */
+  private washed = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -221,16 +226,30 @@ export class RigView {
 
   /** White hit flash on every part (MASTER.md §7), or back to normal. */
   flash(on: boolean): void {
+    this.flashing = on;
     this.images.forEach((img, i) => {
       if (!img) return;
       if (on) img.setTint(FLASH_WHITE).setTintMode(Phaser.TintModes.FILL);
-      else {
-        img.clearTint();
-        // back to the part's own colour correction (a mount warmed to match its painting)
-        const tint = this.skel.bones[i]!.tint;
-        if (tint !== undefined) img.setTint(tint);
-      }
+      else this.restTint(img, i);
     });
     this.arrow?.setVisible(!on);
+  }
+
+  /** The pale water wash of a slowed unit on every part, or off; a running flash wins. */
+  slowWash(on: boolean): void {
+    if (this.washed === on) return;
+    this.washed = on;
+    if (this.flashing) return;
+    this.images.forEach((img, i) => {
+      if (img) this.restTint(img, i);
+    });
+  }
+
+  /** A part's tint when not flashing: its own colour correction (a mount warmed to match its painting), washed if slowed. */
+  private restTint(img: Phaser.GameObjects.Image, i: number): void {
+    img.clearTint();
+    const tint = this.skel.bones[i]!.tint;
+    if (this.washed) img.setTint(slowTintOver(tint));
+    else if (tint !== undefined) img.setTint(tint);
   }
 }

@@ -1,4 +1,5 @@
 import type { StageDef, TerrainId } from "../../core/types";
+import { buildChapterStages } from "../stageBuilder";
 
 const TERRAINS: TerrainId[] = [
   "village",
@@ -61,35 +62,22 @@ const LEVELS = [3, 3, 5, 6, 7, 8, 9, 9, 10, 10];
  */
 const EXTRA: string[][] = [["an_khien"], [], [], [], [], ["an_khien", "an_khien"], [], ["an_cung"], ["an_khien"], ["an_khien", "an_khien", "an_khien"]];
 
-/** A stage's pool: POOLS three times, then EXTRA. */
-const poolAt = (i: number): string[] => {
-  const base = POOLS[i] as string[];
-  return [...base, ...base, ...base, ...(EXTRA[i] as string[])];
-};
-
 function roundsFor(index: number): [number, number] {
   if (index <= 3) return [3, 4];
   if (index <= 6) return [3, 5];
   return [4, 6];
 }
 
-export const stages: StageDef[] = TERRAINS.map((terrain, i): StageDef => {
-  const index = i + 1;
-  const isBoss = index === 10;
-  return {
-    id: `c1s${index}`,
-    chapter: 1,
-    index,
-    terrain,
-    length: 2400 + Math.round(((index - 1) * 800) / 9),
-    rounds: roundsFor(index),
-    quotaPerRound: 120 + (index - 1) * 20,
-    boss: isBoss,
-    enemyPool: poolAt(i),
-    eliteId: "an_tinhnhue",
-    ...(isBoss ? { bossId: "an_tuong" } : {}),
-    goldReward: GOLD[i] as number,
-    missions: isBoss ? 2 : 1,
-    enemyLevel: LEVELS[i] as number,
-  };
+export const stages: StageDef[] = buildChapterStages({
+  chapter: 1,
+  terrains: TERRAINS,
+  gold: GOLD,
+  pools: POOLS,
+  extra: EXTRA,
+  levels: LEVELS,
+  eliteId: "an_tinhnhue",
+  bossId: "an_tuong",
+  length: { start: 2400, span: 800 },
+  quota: { start: 120, step: 20 },
+  rounds: roundsFor,
 });
