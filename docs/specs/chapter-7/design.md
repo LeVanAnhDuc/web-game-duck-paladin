@@ -154,6 +154,25 @@ Khởi điểm:
   vàng. Không đụng quân chương 1–6 dù quân chương 7 chép chỉ số của chúng.
 - Chương 8 sẽ mở quanh `enemyPower` giữa chương 7 (7-5: 1,06 ± 0,02).
 
+**Kết quả cân (2026-12-21, `pnpm sim 200 --chapter 7`, chi tiết ở
+`docs/specs/chapter-1/balance-sim.md` lần 10):**
+
+| Màn | 7-1 | 7-2 | 7-3 | 7-4 | 7-5 | 7-6 | 7-7 | 7-8 | 7-9 | 7-10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cấp Thường | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 30 |
+| `enemyPower` (chốt) | 1,00 | 1,02 | 1,03 | 1,05 | 1,06 | 1,08 | 1,09 | 1,11 | 1,12 | 1,14 |
+| Dễ / Thường / Khó (%) | 92/71/30 | 95/70/32 | 92/73/34 | 91/76/35 | 93/76/34 | 91/73/34 | 87/69/28 | 91/73/36 | 91/75/37 | 90/73/35 |
+
+- Mảng `enemyPower` giữ khởi điểm: các màn lệch theo hình răng cưa (7-2, 7-4, 7-7 quá dễ; 7-6,
+  7-8, 7-10 quá khó), một mảng không giảm không sửa được răng cưa, nên núm là bộ quái.
+- Bộ chỉ có cung ở cấp 30 là một vách: 7-1 `[giáo, cung ×4]` cho Thường 77% mà Khó 6%. Khoảng
+  Dễ–Khó chỉ hẹp lại khi bộ trộn, nên giáo vào bộ gốc theo trọng số (7-1: 5 giáo, 4 cung).
+- `annam_lauten` không còn chép đúng `tong_sangno`: công 12 → 19. Lầu tên là núm "khó": đúng một bản
+  qua `EXTRA` ở mọi màn (hai ở 7-7), không màn nào có lầu tên trong bộ gốc. Khác §3 (lầu tên trong bộ
+  gốc từ 7-5): với công 19, các bộ khởi điểm có lầu tên trong bộ gốc (7-5, 7-6, 7-8, 7-9, 7-10; ba bản mỗi màn) cho Thường 8–27%.
+- Thứ tự ra quân của §3 giữ nguyên (giáp sĩ 7-2, trống 7-3, kỵ 7-4). Vàng, chỉ số lính ★ và anh
+  hùng không đổi. `giftLevel` 30. Sàn Phùng Hưng ở 7-1 / 7-5 / 7-10: xem balance-sim lần 10.
+
 ## 6. Giao diện: hàng tab 7 chương (FR-73)
 
 Đo trên `chapterTabRects` (`hubModel.ts`) và test `chapters.test.ts` (tiêu đề rộng nhất "Chương 6 ·

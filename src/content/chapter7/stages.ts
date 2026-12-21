@@ -32,24 +32,25 @@ const LAUTEN = "annam_lauten";
 
 /**
  * Enemy pool per stage; a repeated id is a weight. Design §3's order: spears and bows from 7-1,
- * the armoured men from 7-2, the drummers from 7-3, the riders from 7-4, the arrow tower in the
- * base pool from 7-5. The bows sit in every base pool (owner ruling: a ranged foe from 7-1).
- * As chapter 6, the melee ids make a stage easier for the bot, so most come in once through
- * EXTRA, and the arrow tower comes in early through EXTRA (chapter 6's lesson: a bow-only stage
- * on a flat curve reads Easy too high). Starting values for Task 5.
+ * the armoured men from 7-2, the drummers from 7-3, the riders from 7-4. The bows sit in every
+ * base pool (owner ruling: a ranged foe from 7-1). Tuned in Task 5 (balance-sim.md lần 10):
+ * at level 30 a pool of bows alone is a cliff (7-1 `[giao, cung x4]` reads Hard 6% at Normal
+ * 77%), and the spread from Easy to Hard narrows only with a mixed pool. So the spears come in
+ * by weight, and the arrow tower is the hard dial: exactly one copy through EXTRA on every stage
+ * (two on 7-7), never in a base pool, where its three copies sank a stage to Normal 25%.
  */
 /** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
 export const POOLS: string[][] = [
-  [GIAO, CUNG, CUNG, CUNG, CUNG],
+  [GIAO, GIAO, GIAO, GIAO, GIAO, CUNG, CUNG, CUNG, CUNG],
   [GIAO, GIAO, CUNG, CUNG, CUNG, CUNG],
-  [GIAO, CUNG, CUNG, CUNG, CUNG, TRONG],
-  [GIAO, CUNG, CUNG, CUNG, CUNG, TRONG],
-  [CUNG, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, TRONG, LAUTEN],
-  [CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, LAUTEN],
-  [CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, TRONG],
-  [CUNG, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, LAUTEN],
-  [CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, KY, TRONG, LAUTEN],
-  [CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, KY, LAUTEN],
+  [GIAO, GIAO, GIAO, GIAO, CUNG, CUNG, CUNG, CUNG, CUNG, TRONG],
+  [GIAO, GIAO, GIAO, CUNG, CUNG, CUNG, CUNG, TRONG],
+  [CUNG, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, TRONG],
+  [GIAO, GIAO, GIAO, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY],
+  [GIAO, GIAO, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, TRONG],
+  [GIAO, GIAO, GIAO, GIAO, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY],
+  [CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, KY, TRONG],
+  [GIAO, CUNG, CUNG, CUNG, CUNG, GIAPSI, KY, KY],
 ];
 
 /**
@@ -58,21 +59,21 @@ export const POOLS: string[][] = [
  */
 const LEVELS = [30, 30, 30, 30, 30, 30, 30, 30, 30, 30];
 
-/** Enemy power per stage (ADR-0018, design §5). Start for Task 5. */
+/** Enemy power per stage (ADR-0018, design §5): Task 5 kept the starting array. */
 const POWER = [1.0, 1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.11, 1.12, 1.14];
 
 /** The fine dial, after the tripled pool: one copy of each id. */
 const EXTRA: string[][] = [
-  [],
-  [GIAPSI, LAUTEN],
+  [LAUTEN],
+  [GIAPSI, LAUTEN, GIAO],
   [GIAPSI, LAUTEN],
   [GIAPSI, KY, LAUTEN],
-  [],
-  [GIAO, GIAO, TRONG],
+  [LAUTEN],
+  [LAUTEN, TRONG],
   [LAUTEN, LAUTEN],
-  [TRONG],
-  [],
-  [TRONG],
+  [LAUTEN],
+  [LAUTEN, CUNG],
+  [TRONG, LAUTEN],
 ];
 
 export const stages: StageDef[] = buildChapterStages({

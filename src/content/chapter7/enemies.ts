@@ -62,14 +62,16 @@ export const enemyUnits: UnitDef[] = [
     levelSkill: { id: "ky_xung", effect: { kind: "knockback", distance: [40, 70] } },
   },
   {
-    // as tong_sangno: an arrow tower rolled up to the line, out-ranging every player unit
+    // as tong_sangno, but hits harder (atk 12 -> 19, Task 5): an arrow tower rolled up to the
+    // line, out-ranging every player unit. One copy per stage is the chapter's hard dial; at 19
+    // it brought 7-1 from Hard 6% at Normal 77% to 29.5% at 71% with the spear-heavy pool
     id: "annam_lauten",
     side: "enemy",
     unitClass: "archer",
     cost: 40,
     cooldownMs: 0,
     ability: { kind: "splash", radius: 60 },
-    stats: { hp: 180, atk: 12, atkIntervalMs: 2400, range: 280, speed: 30, size: 1.4 },
+    stats: { hp: 180, atk: 19, atkIntervalMs: 2400, range: 280, speed: 30, size: 1.4 },
     levelSkill: { id: "lau_ten_loat", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {
