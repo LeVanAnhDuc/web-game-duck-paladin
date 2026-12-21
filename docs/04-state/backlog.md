@@ -18,9 +18,9 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 
 ## Đang làm
 
-**Chương 7 · Phùng Hưng (`docs/specs/chapter-7/`)** trên nhánh `feat/chapter-7`, worktree `.worktrees/chapter-7`: xây xong 6 task (uy lực quái ADR-0018, hiệu ứng tháo chạy, tab chương rút gọn, nội dung, cân bằng, e2e và tài liệu); chờ lượt xem giao diện, review cuối toàn nhánh, PR và gộp vào `main`. Chương 6 đã gộp (PR #16).
+**Tạm dừng sau chương 7 (yêu cầu chủ dự án):** chương 8 · Triệu Quang Phục, 9 · Nguyễn Trãi, 10 · Trần Quốc Toản chưa bắt đầu; hình Gemini cho chương 6–10 làm sau cùng.
 
-**Đã gộp vào `main`** (PR #1…#16, gồm chương 3 · Lý Bí ở PR #13, chương 4–5 ở PR #15 và chương 6 ở PR #16; không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
+**Đã gộp vào `main`** (PR #1…#17, gồm chương 3 · Lý Bí ở PR #13, chương 4–5 ở PR #15, chương 6 ở PR #16 và chương 7 ở PR #17; không còn nhánh hay worktree dở): lõi luật chơi và trận đánh chương 1 (kế hoạch 1–2), phần ngoài trận và hình/rig/cân bằng (phần lớn kế hoạch 3–4, qua các đợt `chapter-1-polish`, `settings-drops-river`, `cards-wave`, `animated-backgrounds`, `ui-popover-tiers`), chương 2, `unit-roles`, mẫu rig `rider`, `ui-restyle`. Chi tiết từng đợt ở `docs/specs/<đợt>/`.
 
 ## Việc tiếp theo
 
