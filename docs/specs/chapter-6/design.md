@@ -67,7 +67,7 @@ không theo tên người thật.
 | `tong_khien` | Khiên lớn Tống | đỡ đòn | 6-3 |
 | `tong_ky` | Kỵ binh Tống | nhanh | 6-4 |
 | `tong_thuyen` | Thuyền chiến Tống | tầm xa, chỉ ra ở màn sông | 6-2 |
-| `tong_sangno` | Sàng nỏ Tống | tầm rất xa, đánh lan | 6-6 |
+| `tong_sangno` | Sàng nỏ Tống | tầm rất xa, đánh lan | 6-2 (một bản qua `EXTRA`; trước khi cân là 6-6, xem §5) |
 | `tong_tuong` | Tướng Tống | tinh nhuệ | 6-5 |
 | `tong_chutuong` | Chủ tướng Tống | trùm | 6-10 |
 
@@ -133,6 +133,26 @@ Khởi điểm:
 - Ba quà chương (`giftLevel` chương 4, 5, 6) đo lại trên đường cấp mới.
 - Từ khoảng giữa chương 5, bot đã ở cấp 30, nên từ đó độ khó chỉ còn đến từ bộ quái, cơ chế và
   quân tầm xa. Điều này được ghi ở ADR-0017 như cái giá phải chấp nhận.
+
+**Kết quả cân (2026-12-21, `pnpm sim 200 --chapter 4|5|6`, chi tiết ở
+`docs/specs/chapter-1/balance-sim.md` lần 9):**
+
+| Chương | Cấp Thường 10 màn (chốt) |
+| --- | --- |
+| 4 | 18,19,19,20,21,22,23,24,25,25 (giữ khởi điểm) |
+| 5 | 22,22,23,**23**,25,25,26,27,27,28 (5-4 hạ từ 24 xuống 23) |
+| 6 | 25,26,26,27,28,28,29,29,30,30 (giữ khởi điểm) |
+
+- Chỉ dời cấp không đủ: núm chính là bộ quái. Khiên và kỵ trong bộ gốc làm màn **dễ** hơn với
+  bot (giáo cũng vậy ở chương 6), nên ở chương 4–6 khiên và kỵ chủ yếu vào qua `EXTRA` (một bản), bộ gốc
+  dồn quân đánh xa.
+- `tong_no` không còn giữ nguyên chỉ số `minh_hoathuong`: máu 48 → 90, công 22 → 18. Với chỉ số
+  cũ, một bộ toàn nỏ nhảy từ Thường 84% / Khó 20% sang 69% / 12% chỉ vì thêm một nỏ, không bộ nào
+  giữ được cả hai dải.
+- **Sàng nỏ ra từ 6-2** (một bản qua `EXTRA`), không phải 6-6 như §3 dự tính: không có nó, màn chỉ
+  có nỏ cho Dễ 99% khi Thường đã trong dải. Có trong bộ gốc từ 6-5 (đồng bằng, sân của Gióng).
+- Ba quà chương đo lại: Gióng ở cấp 26 khi tới 4-1, 28 khi tới 5-1, 30 khi tới 6-1, nên
+  `giftLevel` là 26 / 28 / 30.
 
 ## 6. Giao diện: hàng tab chương (FR-69)
 

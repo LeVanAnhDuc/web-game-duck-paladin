@@ -32,19 +32,24 @@ const SANGNO = "tong_sangno";
 /**
  * Enemy pool per stage; a repeated id is a weight. Design §3's order: spears and crossbows
  * from 6-1, the war boats from 6-2 on river stages only, the big shields from 6-3, the riders
- * from 6-4, the bed crossbow from 6-6 (EXTRA first, in the base pool from 6-8, as chapter 5's
- * gun). A ranged foe in every stage (owner ruling 2026-12-21). Starting pools for Task 5.
+ * from 6-4. A ranged foe in every stage (owner ruling 2026-12-21). The crossbows' share is the
+ * dial: every melee id (spear, shield, rider) makes a stage easier for the bot, so shields and
+ * riders mostly come in once through EXTRA. The bed crossbow comes in once through EXTRA from
+ * 6-2, earlier than design §3 planned: a crossbow-only stage on the compressed curve reads
+ * Easy 99% at an in-band Normal, and the bed crossbow's slow, splashing bolt is what brings
+ * Easy under 97% (design §5). In the base pool from 6-5. Tuned with `pnpm sim 200 --chapter 6`
+ * (docs/specs/chapter-1/balance-sim.md, lần 9).
  */
 const POOLS: string[][] = [
-  [GIAO, GIAO, NO, NO, NO],
-  [GIAO, NO, NO, THUYEN, THUYEN],
-  [GIAO, NO, NO, NO, KHIEN],
-  [GIAO, NO, NO, NO, KHIEN, KY],
-  [GIAO, NO, NO, NO, KHIEN, KY, KY],
-  [GIAO, NO, NO, THUYEN, THUYEN, KHIEN, KY, KY],
-  [GIAO, NO, NO, NO, KHIEN, KY, KY],
-  [NO, NO, NO, KHIEN, KY, KY, KY, SANGNO],
-  [NO, NO, NO, KHIEN, KY, KY, KY, SANGNO],
+  [GIAO, NO, NO, NO, NO],
+  [GIAO, GIAO, NO, NO, NO, NO],
+  [GIAO, GIAO, NO, NO, NO, NO, NO],
+  [GIAO, NO, NO, NO, NO],
+  [NO, NO, NO, NO, NO, NO, KHIEN, KY, SANGNO],
+  [NO, NO, NO, THUYEN, THUYEN],
+  [NO, NO, NO, NO, KHIEN, KY],
+  [NO, NO, NO, NO, NO, KHIEN, KY, SANGNO],
+  [NO, NO, NO, NO, KHIEN, KY, KY, SANGNO],
   [NO, NO, THUYEN, THUYEN, KHIEN, KY, KY, SANGNO],
 ];
 
@@ -54,8 +59,23 @@ const POOLS: string[][] = [
  */
 const LEVELS = [25, 26, 26, 27, 28, 28, 29, 29, 30, 30];
 
-/** The fine dial, after the tripled pool: the bed crossbow passes through on 6-6 and 6-7. */
-const EXTRA: string[][] = [[], [], [], [], [], [SANGNO], [SANGNO, NO], [], [], []];
+/**
+ * The fine dial, after the tripled pool: one copy of each id. The war boats of 6-2, the
+ * shields and riders of 6-3, 6-4 and 6-6, two more riders on 6-9, the bed crossbow on 6-2 to
+ * 6-4, 6-6 and 6-7.
+ */
+const EXTRA: string[][] = [
+  [],
+  [THUYEN, THUYEN, SANGNO],
+  [KHIEN, SANGNO],
+  [KHIEN, KY, SANGNO],
+  [],
+  [KHIEN, KY, SANGNO, GIAO, GIAO],
+  [SANGNO, SANGNO],
+  [],
+  [KY, KY],
+  [],
+];
 
 export const stages: StageDef[] = buildChapterStages({
   chapter: 6,

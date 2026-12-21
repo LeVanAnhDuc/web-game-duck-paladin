@@ -86,7 +86,8 @@ describe("chapter 6 content (chapter-6 design §2-§3, FR-66)", () => {
     expect(firstAt("tong_thuyen")).toBe(2);
     expect(firstAt("tong_khien")).toBe(3);
     expect(firstAt("tong_ky")).toBe(4);
-    expect(firstAt("tong_sangno")).toBe(6);
+    // moved up from 6-6 by the balance pass (design §5): it pulls Easy under 97% on 6-2
+    expect(firstAt("tong_sangno")).toBe(2);
     const pooled = new Set(ch6Stages.flatMap((s) => s.enemyPool));
     expect([...pooled].sort()).toEqual([...song].sort());
     for (const s of ch6Stages) expect(s.eliteId).toBe("tong_tuong");

@@ -71,7 +71,8 @@ const chapters: ChapterDef[] = [
   { id: 5, heroIds: heroes5.map((h) => h.id), giftHeroIds: ["quangtrung"], giftLevel: 28,
     dropIds: ["hoa_phao", "an_tet_som", "guom_thuan_thien", "co_lenh"],
   },
-  // giftLevel: placeholder at the cap, re-measure in Task 5 (pnpm sim --chapter 6)
+  // giftLevel: Giong's level in the expected profile on arrival at 6-1 (pnpm sim --chapter 6),
+  // the cap since 5-6
   { id: 6, heroIds: heroes6.map((h) => h.id), giftHeroIds: ["lythuongkiet"], giftLevel: 30,
     dropIds: ["tien_phat_che_nhan", "chien_luy_nhu_nguyet", "giap_vay", "luong_thao"],
   },

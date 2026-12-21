@@ -20,13 +20,16 @@ export const enemyUnits: UnitDef[] = [
   },
   {
     // as minh_hoathuong: luong_cung's reach in fewer, heavier bolts, the ranged threat from
-    // the first stage (owner ruling 2026-12-21)
+    // the first stage (owner ruling 2026-12-21). Sturdier and softer-hitting than it (hp 48 ->
+    // 90, atk 22 -> 18): with the fire lance's stats a crossbow pool swung from Normal 84% /
+    // Hard 20% to 69% / 12% on one more crossbow (6-1), so no mix held both bands; the tougher
+    // crossbow narrows that gap (balance-sim.md, lần 9).
     id: "tong_no",
     side: "enemy",
     unitClass: "archer",
     cost: 22,
     cooldownMs: 0,
-    stats: { hp: 48, atk: 22, atkIntervalMs: 1700, range: 170, speed: 64, size: 1 },
+    stats: { hp: 90, atk: 18, atkIntervalMs: 1700, range: 170, speed: 64, size: 1 },
     levelSkill: { id: "no_tong", effect: { kind: "volley", every: [5, 4], arrows: 3, pct: 0.5 } },
   },
   {

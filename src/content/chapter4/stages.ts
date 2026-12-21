@@ -37,20 +37,21 @@ const KHIEN = "nguyen_khien";
  * 4-1 to 4-3, the Yuan shields and iron horse joining from 4-4, the horse archers from 4-5,
  * the Yuan over half the pool from 4-8. The ranged share is the dial: melee-only pools read
  * 100% at any level up to 30, so the crossbow junk is in every stage from 4-1 (owner ruling
- * 2026-12-21). Tuned with `pnpm sim 200 --chapter 4` (docs/specs/chapter-1/balance-sim.md,
- * lần 8).
+ * 2026-12-21). From 4-4 the shields and iron horse come in through EXTRA only: on the
+ * compressed curve (ADR-0017) each copy in the base pool lifted Normal past 80%. Tuned with
+ * `pnpm sim 200 --chapter 4` (docs/specs/chapter-1/balance-sim.md, lần 8 and lần 9).
  */
 const POOLS: string[][] = [
   [THUY, TRONG, THUYEN, THUYEN],
   [THUY, TRONG, THUYEN, THUYEN, THUYEN],
   [THUY, TRONG, THUYEN, THUYEN],
-  [TRONG, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY],
-  [TRONG, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG],
-  [TRONG, THUYEN, THUYEN, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
-  [THUY, TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG],
-  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
-  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
-  [TRONG, THUYEN, THUYEN, KHIEN, THIETKY, KYCUNG, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, THUYEN],
+  [TRONG, THUYEN, THUYEN, THUYEN, KYCUNG],
+  [TRONG, THUYEN, THUYEN, THUYEN, THUYEN, THUYEN, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KYCUNG, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KYCUNG, KYCUNG, KYCUNG],
+  [TRONG, THUYEN, THUYEN, KYCUNG, KYCUNG, KYCUNG],
 ];
 
 /**
@@ -61,7 +62,18 @@ const POOLS: string[][] = [
 const LEVELS = [18, 19, 19, 20, 21, 22, 23, 24, 25, 25];
 
 /** The fine dial, as chapter 3's: extra ids after the tripled pool. */
-const EXTRA: string[][] = [[TRONG], [], [THUY, TRONG], [], [], [], [], [], [], []];
+const EXTRA: string[][] = [
+  [TRONG],
+  [],
+  [THUY, TRONG],
+  [KHIEN, KHIEN, THIETKY, THUYEN, THUYEN],
+  [KHIEN, KHIEN, THIETKY],
+  [KHIEN, THIETKY],
+  [KHIEN, THIETKY, THUY],
+  [KHIEN, KHIEN, THIETKY, THIETKY, KYCUNG],
+  [KHIEN, KHIEN, THIETKY, THIETKY, KYCUNG],
+  [KHIEN, KHIEN, THIETKY],
+];
 
 export const stages: StageDef[] = buildChapterStages({
   chapter: 4,
