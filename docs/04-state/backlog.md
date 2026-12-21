@@ -30,7 +30,7 @@ KHÔNG chứa: tính năng ngoài phạm vi (-> 01-product/overview.md §Non-Goa
 | Chơi thử Hai Bà Trưng: bot thắng 90/87,5/75% ở 2-1/2-5/2-10 sau lần 6 (Nữ binh reach 70, công 8,5; sàn 45% trong `test:balance`) | FR-34 | trung bình | 2-1 rất dễ với bà (`docs/specs/chapter-2/design.md` §3) |
 | Chơi thử vai trò và kỹ năng cấp: khiên mây không đánh có cần thêm không, hiệu ứng kỹ năng có rối khi đông lính | FR-44 · FR-45 | cao | cân bằng dò theo bot spam lính rẻ, chưa ai chơi bằng tay |
 | Tùy chỉnh phím | FR-18 | thấp | người dùng hoãn |
-| Bản đồ màn ở Hub, khung 375 px dọc: nhãn buff và tên nút chồng nhau (thấy ở cả chương 2 và 3; lỗi bố cục gọn có từ trước) | FR-15 | trung bình | chỉ lộ ra trên điện thoại dọc |
+| Bản đồ màn ở Hub, khung 375 px dọc: nhãn buff và tên nút chồng nhau (thấy ở cả chương 2 và 3; lỗi bố cục gọn có từ trước; từ chương 6 hàng tab số chương nở theo ngưỡng chạm cũng đè lên tiêu đề, cả ở 568×320 ngang) | FR-15 | trung bình | chỉ lộ ra trên điện thoại dọc |
 
 ## Nợ kỹ thuật — cố ý làm tạm
 
