@@ -53,8 +53,9 @@ const POOLS: string[][] = [
 ];
 
 /**
- * Enemy level per stage at Normal (ADR-0015): 5-1 opens one above chapter 4's middle stage
- * (4-5, level 24) and climbs to the 30 cap at 5-10; Normal never passes 30 (design §6.1).
+ * Enemy level per stage at Normal (ADR-0015, compressed by ADR-0017): 5-1 opens at chapter 4's
+ * middle (4-5/4-6, levels 21-22) and the chapter ends at 28, leaving 29-30 to chapter 6. Normal never
+ * passes 30 (design §6.1).
  */
 const LEVELS = [22, 22, 23, 24, 25, 25, 26, 27, 27, 28];
 

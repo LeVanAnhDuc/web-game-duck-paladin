@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { content } from "../../content";
 import { botCommands } from "../../sim/bot";
 import { expectedProfileAt } from "../../sim/expectedProfile";
 import { TICK_MS } from "../balance";
 import { stageAt, stageOrder } from "../campaign";
 import { makeConfig, testContent } from "../testFixtures";
-import type { SkillDef, StageDef, UnitDef } from "../types";
+import frozenContent from "./fixtures/content-cf4ea03.json";
+import type { ContentIndex, SkillDef, StageDef, UnitDef } from "../types";
 import { hitDamage } from "./combat";
 import { buildBattleConfig } from "./config";
 import { castSkill } from "./skills";
@@ -238,6 +238,13 @@ function snapshot(s: BattleState): string {
   return [s.nowMs, s.phase, s.round, s.bases.player.hp, s.bases.enemy.hp, s.energy.skill.value, ...units].join("|");
 }
 
+/**
+ * All content as of cf4ea03 (before weaken and skill stun, before ADR-0017): a JSON dump of the
+ * content index. The hash below then depends on combat code, the expected profile and the bot,
+ * never on later balance edits to stages, pools or enemy stats.
+ */
+const content = frozenContent as unknown as ContentIndex;
+
 /** Plays c5s5 at Normal with the bot, hashing the state after every tick. */
 function battleHash(heroId: string, seed: number): { hash: number; ticks: number; phase: string } {
   const order = stageOrder(content, "c5s5");
@@ -258,13 +265,12 @@ function battleHash(heroId: string, seed: number): { hash: number; ticks: number
 describe("chapters 1–5 are untouched by weaken and skill stun", () => {
   it("chapters 1–5 skills are tick-identical (c5s5, fixed seeds)", () => {
     const got = [battleHash("quangtrung", 1), battleHash("ngoquyen", 2)];
-    // recorded on cf4ea03, before weaken and skill stun existed; re-recorded for ADR-0017 (c5s5
-    // Normal level 26 -> 25: data only, no combat code touched). This also runs the expected
-    // profile and the bot: if a later change to those breaks it, prove chapters 1–5 combat is
-    // unchanged before re-recording the hashes.
+    // Recorded on cf4ea03 against the frozen content above. If this drifts, combat code, the
+    // expected profile or the bot changed chapters 1-5 behaviour: prove it is intended before
+    // re-recording. Do not re-record for a balance edit: the content here is frozen.
     expect(got, "chapters 1–5 battle drifted; re-record only after proving the change is not in c1–5 combat").toEqual([
-      { hash: 3628108423, ticks: 7660, phase: "won" },
-      { hash: 4068564203, ticks: 12149, phase: "lost" },
+      { hash: 965133363, ticks: 7707, phase: "won" },
+      { hash: 2881578411, ticks: 12028, phase: "lost" },
     ]);
   });
 });

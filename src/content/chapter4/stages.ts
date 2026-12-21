@@ -54,9 +54,9 @@ const POOLS: string[][] = [
 ];
 
 /**
- * Enemy level per stage at Normal (ADR-0015): 4-1 opens at chapter 3's middle stage (3-5,
- * level 18). The steps at 4-4 and 4-6 are where the sim asked for them: the plain (4-6) is
- * Gióng's terrain and read Easy 97-100% below level 26.
+ * Enemy level per stage at Normal (ADR-0015, compressed by ADR-0017): 4-1 opens at chapter 3's
+ * middle stage (3-5, level 18) and the chapter ends at 25 so chapter 6 fits under the cap of 30.
+ * Difficulty past the compressed curve comes from pools and EXTRA, retuned in the chapter 6 plan.
  */
 const LEVELS = [18, 19, 19, 20, 21, 22, 23, 24, 25, 25];
 
