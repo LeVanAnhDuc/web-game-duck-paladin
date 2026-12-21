@@ -24,6 +24,17 @@ export const UNIT_SKILL_FX: Record<UnitSkillKind, UnitSkillFxKind> = {
 /** Stun stars circle the head this often (one star per beat), for the stun's length. */
 export const STUN_BEAT_MS = 220;
 
+/**
+ * Most foes one stun event crowns with stars: a hero skill can stun a whole crowd, and the
+ * stars share the particle pool with every other effect.
+ */
+export const STUN_STAR_FOES = 4;
+
+/** The foes of a stun event that get stars: the first STUN_STAR_FOES of its targets. */
+export function stunStarTargets(targets: readonly number[]): readonly number[] {
+  return targets.slice(0, STUN_STAR_FOES);
+}
+
 /** The stars a stun of `ms` shows: one per STUN_BEAT_MS, at least one; reduced motion keeps a third. */
 export function stunStarCount(ms: number, reduced: boolean): number {
   return fxCount(Math.max(1, Math.round(ms / STUN_BEAT_MS)), reduced);
@@ -47,8 +58,25 @@ export class UnitSkillFx {
     private readonly reduced: boolean,
   ) {}
 
-  /** `stunMs`: how long the stun just dealt lasts (the stars circle that long). */
-  play(e: SkillEvent, side: "player" | "enemy", view: (id: number) => (FxView & { dir: 1 | -1 }) | undefined, now: number, stunMs = 1000): void {
+  /**
+   * `stunOf(id)`: how long the stun just dealt to that target lasts (the stars circle that
+   * long). A hero skill's stun may come from no unit on the field (the hero is down), so the
+   * stars need only their targets.
+   */
+  play(
+    e: SkillEvent,
+    side: "player" | "enemy",
+    view: (id: number) => (FxView & { dir: 1 | -1 }) | undefined,
+    now: number,
+    stunOf: (id: number) => number | undefined = () => undefined,
+  ): void {
+    if (UNIT_SKILL_FX[e.skill] === "stunStars") {
+      for (const id of stunStarTargets(e.targets)) {
+        const v = view(id);
+        if (v) this.stun(v, now, stunOf(id) ?? 1000);
+      }
+      return;
+    }
     const src = view(e.id);
     if (!src) return;
     const targets = e.targets.map(view).filter((v): v is FxView & { dir: 1 | -1 } => v !== undefined);
@@ -69,8 +97,7 @@ export class UnitSkillFx {
         if (targets[0]) this.knock(targets[0], src.dir, now);
         return;
       case "stunStars":
-        if (targets[0]) this.stun(targets[0], now, stunMs);
-        return;
+        return; // played above, without a source
       case "cleaveArc":
         this.cleave(src, side, now);
         return;

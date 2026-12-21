@@ -9,7 +9,7 @@ import { clampText, compactLayout, fontPx, paperPlate, textStyleFor } from "../h
 import { mapTerrainBuff } from "../terrainBuff";
 import { heroChapter } from "../../core/campaign";
 import { drawButton, drawPanelTitle } from "../launcher";
-import type { ChapterTab, StageNode } from "./hubModel";
+import { chapterTabRects, type ChapterTab, type StageNode } from "./hubModel";
 import type { HubContext } from "./panel";
 
 const { color, css, stroke, radius } = TOKENS;
@@ -233,7 +233,12 @@ export function drawStageMap(
     }
   });
 
-  const hint = nodes.some((n) => !n.unlocked) ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}` : t("ui.hub.mapHint");
+  const nextLocked = chapters.find((c) => !c.unlocked);
+  const hint = nextLocked
+    ? `${t("ui.hub.mapHint")} · ${tf("ui.chapter.locked", { n: nextLocked.id - 1, next: nextLocked.id })}`
+    : nodes.some((n) => !n.unlocked)
+      ? `${t("ui.hub.mapHint")} · ${t("ui.hub.locked")}`
+      : t("ui.hub.mapHint");
   const hintText = s.add.text(area.x + area.w / 2, area.y + area.h - 30, hint, textStyleFor(s, "body", 16, css.goLo, "500")).setOrigin(0.5);
   layer.add(clampText(hintText, area.w - 48, 1));
 }
@@ -245,19 +250,20 @@ export function drawStageMap(
 function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown: number, onChapter: (id: number) => void): void {
   if (chapters.length < 2) return;
   const { scene: s, layer, area, mt } = ctx;
-  const w = 150;
   const h = Math.max(48, mt);
-  const gap = 10;
-  const right = area.x + area.w - 24;
+  const rects = chapterTabRects(chapters.length, area.x, area.w, mt);
   chapters.forEach((ch, i) => {
-    const x = right - (chapters.length - 1 - i) * (w + gap) - w / 2;
+    const rect = rects[i];
+    if (!rect) return;
+    const { x, w } = rect;
     drawButton(s, layer, {
       x,
       y: area.y + 12 + h / 2,
       w,
       h,
       minTouch: mt,
-      label: tf("ui.chapter.tab", { n: ch.id }),
+      label: tf("ui.chapter.tabShort", { n: ch.id }),
+      hint: tf("ui.chapter.tab", { n: ch.id }),
       fontSize: 22,
       selected: ch.id === shown,
       enabled: ch.unlocked,
@@ -266,10 +272,11 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
       },
     });
     if (!ch.unlocked) {
-      const why = s.add
-        .text(x, area.y + 12 + h + 14, tf("ui.chapter.locked", { n: ch.id - 1 }), textStyleFor(s, "body", 12, css.goLo, "700"))
-        .setOrigin(0.5, 0);
-      layer.add(clampText(why, w + gap * 2, 2));
+      // the tab is already veiled by drawButton; a small padlock under it marks each locked tab.
+      // The sentence that says what opens it lives in the map footer (drawStageMap).
+      const lock = s.add.graphics().setPosition(x, area.y + 12 + h + 12).setScale(0.5);
+      padlock(lock, 0, 0);
+      layer.add(lock);
     }
   });
 }

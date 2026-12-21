@@ -3,6 +3,7 @@
 > **Ngày:** 2026-12-17
 > **Trạng thái:** accepted
 > **Liên quan:** FR-56 · FR-48 · FR-41 · ADR-0012 (thay "điều kiện xem lại") · ADR-0010 · `docs/specs/chapter-3/design.md` §2
+> **Xem thêm:** ADR-0017 thay "Điều kiện xem lại"
 
 ## 1. Bối cảnh
 

@@ -19,7 +19,8 @@ export type SkillFxKind =
   | "lightning"
   | "warDrum"
   | "inkBurst"
-  | "stakes";
+  | "stakes"
+  | "weaken";
 
 /** The dedicated effect of each chapter-1 skill. */
 const SKILL_FX: Readonly<Record<string, SkillFxKind>> = {
@@ -35,10 +36,12 @@ const SKILL_FX: Readonly<Record<string, SkillFxKind>> = {
 
 /**
  * Effect of a skill: stakes rising out of the ground for a damage skill that slows (Cọc
- * Bạch Đằng), else its own by id, else one that fits what the skill does.
+ * Bạch Đằng), a grey pall for any weaken, else its own by id, else one that fits what the
+ * skill does.
  */
 export function skillFxFor(def: SkillDef): SkillFxKind {
   if (def.effect.kind === "damage" && def.effect.slow) return "stakes";
+  if (def.effect.kind === "weaken") return "weaken";
   const own = SKILL_FX[def.id];
   if (own) return own;
   switch (def.effect.kind) {
@@ -65,7 +68,7 @@ export function skillFxFor(def: SkillDef): SkillFxKind {
 /** Where a skill hurts, in core x: the same centre and radius core's damageFoes uses. */
 export function skillArea(def: SkillDef, heroX: number): { centre: number; radius: number } | null {
   const e = def.effect;
-  if (e.kind === "damage") return { centre: heroX + e.offset, radius: e.radius };
+  if (e.kind === "damage" || e.kind === "weaken") return { centre: heroX + e.offset, radius: e.radius };
   if (e.kind === "wall") return { centre: heroX, radius: e.radius };
   if (e.kind === "trample") return { centre: heroX + e.length / 2, radius: e.length / 2 };
   return null;
@@ -108,15 +111,35 @@ export function stakeCount(radius: number, reduced: boolean): number {
 /** A slowed unit's pale water wash (MULTIPLY tint): the art stays readable, only cooler. */
 export const SLOW_TINT = 0xbcd6f2;
 
-/** `base` (a part's own colour correction, white if none) washed with SLOW_TINT, per channel. */
-export function slowTintOver(base: number | undefined): number {
+/** A weakened unit's grey (MULTIPLY tint): drained of colour, still readable (chapter-6 design §4.1). */
+export const WEAKEN_TINT = 0xaaa59c;
+
+/** `base` (white if none) multiplied by `wash`, per channel. */
+export function tintOver(base: number | undefined, wash: number): number {
   const b = base ?? 0xffffff;
   let out = 0;
   for (const shift of [16, 8, 0]) {
-    const c = Math.round((((b >> shift) & 0xff) * ((SLOW_TINT >> shift) & 0xff)) / 255);
+    const c = Math.round((((b >> shift) & 0xff) * ((wash >> shift) & 0xff)) / 255);
     out |= c << shift;
   }
   return out;
+}
+
+/** `base` (a part's own colour correction, white if none) washed with SLOW_TINT, per channel. */
+export function slowTintOver(base: number | undefined): number {
+  return tintOver(base, SLOW_TINT);
+}
+
+/**
+ * The status wash a unit's art carries, or null for none: the slow's water, the weaken's
+ * grey, or both multiplied when both run. A tint, never a motion, so reduced motion keeps it.
+ */
+export function statusWash(c: Pick<Combatant, "slowMs" | "weakenMs">): number | null {
+  const slowed = c.slowMs > 0;
+  const weakened = c.weakenMs > 0;
+  if (slowed && weakened) return tintOver(SLOW_TINT, WEAKEN_TINT);
+  if (weakened) return WEAKEN_TINT;
+  return slowed ? SLOW_TINT : null;
 }
 
 /** Screen shake limits (MASTER.md section 7). */
@@ -185,6 +208,7 @@ const DUR: Record<SkillFxKind, number> = {
   warDrum: 800,
   inkBurst: 450,
   stakes: 900,
+  weaken: 700,
 };
 
 /** The bamboo whips through its arc in this share of the effect (the damage is already dealt). */
@@ -260,6 +284,9 @@ export class SkillFx {
         break;
       case "stakes":
         this.stakeSplash(e?.cx ?? heroX, e?.r ?? 60, now);
+        break;
+      case "weaken":
+        this.weakenPall(e?.cx ?? heroX, e?.r ?? 60, now);
         break;
       case "bambooSweep":
         break; // its burst plays at the end of the swing (update)
@@ -345,7 +372,33 @@ export class SkillFx {
         const v = ctx.view(u.id);
         if (v) this.windStreaks(v, u.side === "player" ? 1 : -1, Math.min(1, u.hasteMs / 300), now, u.id);
       }
+      // reduced motion: the grey tint alone marks a weakened unit (unitView statusWash)
+      if (u.weakenMs > 0 && !this.reduced) {
+        const v = ctx.view(u.id);
+        if (v) this.weakenArrow(v, Math.min(1, u.weakenMs / 300), now, u.id);
+      }
     }
+  }
+
+  /** A small grey arrow pointing down over a weakened unit's head, bobbing gently. */
+  private weakenArrow(v: FxView, a: number, now: number, id: number): void {
+    const g = this.front;
+    const bob = 2 * Math.sin(now / 260 + id);
+    const tip = GROUND_Y - v.heightPx - 8 + bob;
+    const x = v.x;
+    g.beginPath();
+    g.moveTo(x - 3, tip - 16);
+    g.lineTo(x + 3, tip - 16);
+    g.lineTo(x + 3, tip - 8);
+    g.lineTo(x + 8, tip - 8);
+    g.lineTo(x, tip);
+    g.lineTo(x - 8, tip - 8);
+    g.lineTo(x - 3, tip - 8);
+    g.closePath();
+    g.fillStyle(WEAKEN_TINT, 0.95 * a);
+    g.fillPath();
+    g.lineStyle(stroke.small, color.ink, a);
+    g.strokePath();
   }
 
   /** Short wind lines trailing behind a hasted unit. */
@@ -548,6 +601,28 @@ export class SkillFx {
       ring.size = r * 0.6;
       ring.grow = 1.6;
       ring.color = color.chamHi;
+      ring.edge = color.ink;
+    }
+  }
+
+  /** Grey ash settling over the weakened area, and a dull ring (chapter-6 design §4.1). */
+  private weakenPall(cx: number, r: number, now: number): void {
+    const n = fxCount(8, this.reduced);
+    for (let i = 0; i < n; i++) {
+      const p = this.particles.spawn("dot", cx - r + ((i + 0.5) / n) * 2 * r, GROUND_Y - 150, now + (i * 200) / n, 600);
+      if (!p) break;
+      p.vx = (Math.random() - 0.5) * 30;
+      p.vy = 120 + Math.random() * 60;
+      p.ay = 0;
+      p.size = 3 + Math.random() * 2;
+      p.color = WEAKEN_TINT;
+      p.edge = color.ink;
+    }
+    const ring = this.particles.spawn("ring", cx, GROUND_Y, now, 480);
+    if (ring) {
+      ring.size = r * 0.6;
+      ring.grow = 1.5;
+      ring.color = WEAKEN_TINT;
       ring.edge = color.ink;
     }
   }

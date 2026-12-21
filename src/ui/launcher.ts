@@ -22,6 +22,8 @@ export interface ButtonSpec {
   fontSize?: number;
   /** Smallest hit area in game pixels, from minTouchLogical(scene). */
   minTouch?: number;
+  /** Accessible label (zone name, read by automation; no hover tooltip) when the visible label is short (a chapter tab shows "6", hints "Chương 6"). */
+  hint?: string;
   onClick: () => void;
 }
 
@@ -176,6 +178,7 @@ export function drawButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
     return;
   }
   const zone = scene.add.zone(s.x, s.y, w, h).setInteractive({ useHandCursor: true });
+  if (s.hint) zone.setName(s.hint);
   armedTap(zone, s.onClick);
   if (art) {
     zone.on("pointerdown", () => art.press(true, labels));

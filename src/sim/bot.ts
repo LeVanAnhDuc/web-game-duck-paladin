@@ -39,7 +39,7 @@ function monstersNear(s: BattleState, centre: number, radius: number): number {
 function targetsFor(s: BattleState, def: SkillDef): number {
   const e = def.effect;
   const x = s.hero.x;
-  if (e.kind === "damage") return monstersNear(s, x + e.offset, e.radius);
+  if (e.kind === "damage" || e.kind === "weaken") return monstersNear(s, x + e.offset, e.radius);
   if (e.kind === "wall") return monstersNear(s, x, e.radius);
   if (e.kind === "trample") return monstersNear(s, x + e.length / 2, e.length / 2);
   // an ambush (Lam Son tu nghia) lands ahead of the hero: count the monsters it lands among

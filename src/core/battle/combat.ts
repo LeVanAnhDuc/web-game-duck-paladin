@@ -134,11 +134,17 @@ function crowdBonus(s: BattleState, u: Combatant): number {
   return Math.min(k.max, n * k.perAlly);
 }
 
-/** Raw hit damage before the class counter: atk with aura, rally, crowd and a pending charge. */
-function hitDamage(s: BattleState, u: Combatant): number {
+/**
+ * Raw hit damage before the class counter: atk with aura, rally, crowd and a pending charge,
+ * then cut by a running weaken. Every blow a unit deals (base hits, splash, pierce, volley,
+ * cleave) is derived from this value, so a weaken reaches all of them.
+ */
+export function hitDamage(s: BattleState, u: Combatant): number {
   const rally = (u.rallyMs ?? 0) > 0 ? (u.rallyPct ?? 0) : 0;
   let dmg = u.stats.atk * (1 + u.auraAtk + rally + crowdBonus(s, u));
   if (u.chargeReady && u.ability?.kind === "charge") dmg *= 1 + u.ability.bonusPct;
+  // only while running: unweakened damage is never multiplied, so expiry restores it exactly
+  if (u.weakenMs > 0) dmg *= 1 - u.weakenPct;
   return dmg;
 }
 
@@ -271,7 +277,7 @@ function attack(s: BattleState, u: Combatant, foes: Combatant[], raw: number): v
   strike(s, u, target, raw);
 }
 /**
- * Counts down shield, haste, rally, slow, inspire, stun and lifetime timers; an expired
+ * Counts down shield, haste, rally, slow, weaken, inspire, stun and lifetime timers; an expired
  * lifetime kills the combatant.
  */
 function tickStatus(u: Combatant, dtMs: number): void {
@@ -290,6 +296,10 @@ function tickStatus(u: Combatant, dtMs: number): void {
   if (u.slowMs > 0) {
     u.slowMs = countdown(u.slowMs, dtMs);
     if (u.slowMs === 0) u.slowPct = 0;
+  }
+  if (u.weakenMs > 0) {
+    u.weakenMs = countdown(u.weakenMs, dtMs);
+    if (u.weakenMs === 0) u.weakenPct = 0;
   }
   if (u.inspireMs > 0) {
     u.inspireMs = countdown(u.inspireMs, dtMs);

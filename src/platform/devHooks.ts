@@ -72,6 +72,8 @@ export function installDevHooks(game: Phaser.Game): void {
             })
             .sort((a, c) => a.getBounds().centerY - c.getBounds().centerY)
             .map((tx) => tx.text);
+          // a zone's accessible label (ButtonSpec.hint) reads like a text inside it
+          if (o.name) inside.push(o.name);
           result.push({ texts: inside, x: rect.left + at.x * k, y: rect.top + at.y * k, w: b.width * k, h: b.height * k });
         }
       }

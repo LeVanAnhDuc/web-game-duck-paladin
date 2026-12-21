@@ -158,6 +158,9 @@ function skillValue(e: SkillEffect): { value: number; pct: boolean } {
     case "inspire":
       // power scales only the heal share, not the borrowed max hp
       return { value: e.healPct, pct: true };
+    case "weaken":
+      // only ★ skills weaken, and ★ skills are never forged (power scales nothing here)
+      return { value: e.pct, pct: true };
   }
 }
 

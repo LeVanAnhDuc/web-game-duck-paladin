@@ -105,3 +105,17 @@ describe("skillEffectText chapter 4 effects", () => {
     expect(skillEffectText(e, 1.2)).toBe("Lính thêm 20% máu tối đa trong 8 giây, hồi 18% máu");
   });
 });
+
+describe("skillEffectText chapter 6 effects", () => {
+  it("a weaken names the cut and the time, unscaled by power", () => {
+    const e = { kind: "weaken", pct: 0.3, radius: 200, offset: 160, durationMs: 5000 } as const;
+    expect(skillEffectText(e)).toBe("Quân địch trong vùng đánh yếu đi 30% trong 5 giây");
+    expect(skillEffectText(e, 1.5)).toBe("Quân địch trong vùng đánh yếu đi 30% trong 5 giây");
+  });
+
+  it("a damage with stun adds the stun and the boss's half, power scales only the damage", () => {
+    const e = { kind: "damage", amount: 100, radius: 90, offset: 120, stun: { ms: 1500 } } as const;
+    expect(skillEffectText(e)).toBe("Gây 100 sát thương vùng, làm choáng 1.5 giây (trùm 0.8 giây)");
+    expect(skillEffectText(e, 1.5)).toBe("Gây 150 sát thương vùng, làm choáng 1.5 giây (trùm 0.8 giây)");
+  });
+});

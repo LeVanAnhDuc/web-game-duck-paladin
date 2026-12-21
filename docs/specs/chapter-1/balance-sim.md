@@ -1,8 +1,8 @@
 # Chương 1 · Mô phỏng cân bằng
 
-> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–5 bao nhiêu phần trăm?
-> **Cập nhật:** 2026-12-21 · lần 8: chương 4–5 cân bằng, quân địch đánh xa (chapters-4-5 §6.5)
-> **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16, chương 4 ~4, chương 5 ~5) · `pnpm sim 50 normal` để xem nhanh
+> **Trả lời:** Với dữ liệu hiện tại, người chơi bình thường thắng từng màn chương 1–6 bao nhiêu phần trăm?
+> **Cập nhật:** 2026-12-21 · lần 9: chương 4–6 cân lại trên đường cấp dồn (chapter-6 §5, ADR-0017)
+> **Chạy lại:** `pnpm sim 200 [--chapter N]` (seed của cổng; mặc định 100 seed mỗi ô, mỗi màn chạy ở một tiến trình con; 200 seed: chương 1 ~11 phút, chương 2 ~13, chương 3 ~16, chương 4 ~4, chương 5 ~5; lần 9, ba chương 4–6 chạy song song: ~12 phút mỗi chương) · `pnpm sim 50 normal` để xem nhanh
 
 ## Bảng tỷ lệ thắng
 
@@ -75,6 +75,64 @@ Trước lần chỉnh này (profile cũ, dữ liệu cũ): Dễ 99–100%, Thư
 Ngựa sắt ở level 1 suốt chương: giá level của nó (60) không bao giờ là rẻ nhất.
 
 ## Dữ liệu đã chỉnh
+
+### Lần 9 · chương 4–6 trên đường cấp dồn (chapter-6 §5, ADR-0017, FR-67)
+
+**Vì sao cân lại.** ADR-0017 dồn cấp chương 4 về 18→25 và chương 5 về 22→28 để chương 6 có chỗ
+25→30 dưới trần 30. Với bộ quái lần 8, hai chương này quá dễ (Task 4, 200 seed: Thường 81–94%, Khó
+46–72% từ 4-4 và ở cả chương 5), và chương 6 với bộ khởi điểm cũng vậy (100 seed: Thường 96–100%
+ở 6-3…6-8, có 1 hết giờ ở 6-8). Cấp chương 6 đã chạm trần nên chỉ còn bộ quái, `EXTRA` và chỉ số.
+
+**Quân cận chiến làm màn dễ hơn.** Dò 100 seed (Thường / Khó), mỗi lần đổi một id:
+
+| Thử | Thường | Khó |
+| --- | --- | --- |
+| 6-3 cấp 26 `[giáo, nỏ ×4]` (nỏ cũ) | 58 | 7 |
+| 6-3 như trên + khiên trong bộ gốc `[giáo, nỏ ×4, khiên]` | 100 | 66 |
+| 6-1 cấp 25 `[giáo, nỏ ×3, kỵ]` | 100 | 88 |
+| 6-4 cấp 27 `[nỏ ×4]` + `EXTRA` khiên, kỵ (nỏ mới) | 79 | 45 |
+| 6-4 như trên + giáo trong bộ gốc | 97 | 72 |
+| 5-1 cấp 22 `[giáo, trống, hỏa thương ×4]` | 83 | 43 |
+| 5-1 `[giáo, trống, hỏa thương ×5]`, 200 seed | 77,5 | 33,5 |
+| 5-1 `[giáo, trống ×2, hỏa thương ×5]`, 200 seed | 95,5 | 70,5 |
+
+Vì thế từ 4-4, 5-4 và 6-3, khiên và kỵ vào chủ yếu qua `EXTRA` (một bản mỗi lần ghi), bộ gốc dồn
+quân đánh xa. Ngoại lệ: ở chương 5, giáo không làm dễ đi (5-2 `[giáo, trống, hỏa thương ×3]` 71/34
+so với `[trống, hỏa thương ×3]` 80/41), và bỏ trống thì Dễ lên 100% (5-1 `[giáo, hỏa thương ×5]`:
+100/77,5/19, 200 seed), nên trống ở lại mọi bộ chương 5.
+
+**Chỉ số `tong_no`** (máu 48 → 90, công 22 → 18, còn lại như `minh_hoathuong`). Với chỉ số cũ, tỷ
+lệ nỏ là một vách: 6-1 cấp 25 `[giáo ×2, nỏ ×3]` 98/55, `[giáo, nỏ ×3]` 84/20, `[giáo, nỏ ×4]`
+69/12. Công nỏ cũng là vách: `[giáo, nỏ ×4]` công 20 / 22 / 24 cho 87/53, 69/12, 24/5. Thử dáng nỏ
+(cùng bộ `[giáo, nỏ ×4]`): máu 70 công 20: 67/23; công 29 mỗi 2200 ms: 61/23; tầm 150: 99/59 (vách
+như lần 8); tốc 50: 50/3; **máu 90 công 18: 66/34**; máu 110 công 16: 92/49. Nỏ chắc hơn, bắn nhẹ
+hơn làm khoảng Thường–Khó hẹp lại (các số trong đoạn này: 100 seed, Thường/Khó), nên chọn máu 90 công 18.
+
+**Sàng nỏ từ 6-2.** Màn chỉ có nỏ (và giáo, thuyền, khiên) cho Dễ 99% khi Thường đã vào dải (200
+seed: 6-2 `[giáo, nỏ ×4]` + `EXTRA [thuyền ×2, nỏ]` 99/74/29; 6-3 `[nỏ ×5]` + `EXTRA [khiên, giáo ×2]`
+99,5/73,5/36,5; 6-4 `[nỏ ×5]` + `EXTRA [khiên, kỵ]` 99/73,5/28). Một sàng nỏ qua `EXTRA` kéo Dễ xuống
+(6-2 `[giáo ×2, nỏ ×4]` + `EXTRA [thuyền ×2, sàng nỏ]` 96/66/26,5; số Dễ/Thường/Khó). 6-5 (đồng bằng, cấp 28) không có
+sàng nỏ trong bộ gốc thì không xuống: `[nỏ ×4]` + `EXTRA [khiên, kỵ]` Thường/Khó 100/76; cấp 30 thì
+90/68 (100 seed). Khác thiết kế §3 (sàng nỏ từ 6-6); test `chapter6.test.ts` ghim 6-2.
+
+**Cấp:** chỉ 5-4 đổi (24 → 23). Ở 24 không bộ nào giữ được Thường ≤ 80% với Khó ≥ 25% (200 seed:
+`[giáo, trống, hỏa thương ×4]` + `EXTRA [kỵ, khiên]` 95/75/22,5; thêm giáo 92,5/82/32,5); ở 23
+`[giáo, trống, hỏa thương ×5]` + `EXTRA [kỵ, khiên, giáo]` 88,5/73,5/42. Base 23 có độ lệch Dễ/Khó ±3,
+base 24 trở lên ±4 (`round(base × 0,15)`), nên ở 24 khoảng ba độ khó rộng hơn.
+
+**Hết giờ chương 5.** Luật lần 8 giữ: khiên mây tối đa một bản trong bộ gốc. Thêm: từ 5-8 có một pháo
+thứ tư qua `EXTRA`. Vài bộ dò có 1–2 hết giờ ở seed 1…200 (`[trống, hỏa thương ×3, kỵ ×4, pháo]` +
+`EXTRA [pháo, kỵ]` ở 5-8: 2; + `EXTRA [pháo, hỏa thương]`: 1); bộ chốt có 0. Vẫn là chọn bộ, không phải
+sửa cơ chế.
+
+**Vàng:** không đổi ở cả ba chương. **`giftLevel`:** Gióng ở cấp 26 khi tới 4-1, 28 khi tới 5-1, 30
+khi tới 6-1 (cột Level dưới đây), nên quà chương 4 / 5 / 6 là 26 / 28 / 30.
+
+**Sàn** (Thường, 40 seed, bot để dành cho lính ★): Ngô Quyền 100 / 100 / 100% ở 4-1 / 4-5 / 4-10;
+Quang Trung 100 / 100 / 80% ở 5-1 / 5-5 / 5-10; Lý Thường Kiệt 100 / 100 / 100% ở 6-1 / 6-5 / 6-10.
+
+**Chương 1–3:** không đổi dữ liệu. Cổng đầy đủ `pnpm test:balance` (2026-12-21) xanh: 75 file,
+195 test, khoảng 22 phút. Sáu chương ở seed 1…200 trong dải, 0 hết giờ; năm sàn giữ được.
 
 ### Lần 8 · chương 4–5, quân địch đánh xa (chapters-4-5 §6, phán quyết owner 2026-12-21)
 
@@ -498,55 +556,82 @@ và sàn Lý Bí `chapter3-lybi-c3s{1,5,10}` (Thường ≥ 45%, 40 seed, bot đ
 
 ## Chương 4
 
-`pnpm sim 200 --chapter 4` (lần 8), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**. Ngô Quyền được
+`pnpm sim 200 --chapter 4` (lần 9, cấp dồn theo ADR-0017), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**. Ngô Quyền được
 tặng ở 4-1 với `giftLevel` 26. Cổng: `src/sim/balance/chapter4-stage-*.test.ts` và sàn Ngô Quyền
-`chapter4-ngoquyen-c4s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 100% / 100% / 100%.
+`chapter4-ngoquyen-c4s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 100% / 100% / 100% (lần 9).
 
 | Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | c4s1 | river | 18 | 26 | 92% | 70% | 39% | 0 |
 | c4s2 | plain | 19 | 27 | 97% | 78% | 41% | 0 |
 | c4s3 | village | 19 | 27 | 92% | 74% | 41% | 0 |
-| c4s4 | mountain | 24 | 27 | 92% | 72% | 39% | 0 |
-| c4s5 | river | 24 | 27 | 91% | 70% | 35% | 0 |
-| c4s6 | plain | 26 | 28 | 94% | 74% | 33% | 0 |
-| c4s7 | village | 26 | 28 | 92% | 73% | 45% | 0 |
-| c4s8 | river | 26 | 28 | 93% | 75% | 45% | 0 |
-| c4s9 | mountain | 28 | 28 | 91% | 75% | 37% | 0 |
-| c4s10 | river | 28 | 28 | 92% | 76% | 34% | 0 |
+| c4s4 | mountain | 20 | 27 | 94% | 78% | 39% | 0 |
+| c4s5 | river | 21 | 27 | 91% | 71% | 37% | 0 |
+| c4s6 | plain | 22 | 28 | 97% | 76% | 35% | 0 |
+| c4s7 | village | 23 | 28 | 91% | 76% | 33% | 0 |
+| c4s8 | river | 24 | 28 | 94% | 74% | 34% | 0 |
+| c4s9 | mountain | 25 | 28 | 96% | 72% | 36% | 0 |
+| c4s10 | river | 25 | 28 | 93% | 72% | 28% | 0 |
 
 **Bảng này chưa nói:**
 - Tỷ lệ chạy theo **tỷ lệ quân đánh xa** (thuyền nỏ, kỵ cung) trong bộ, gần như không theo cấp. Bộ
   chỉ có cận chiến là 100% ở mọi cấp (lần 8).
-- Ngô Quyền mạnh hơn Gióng nhiều (sàn 100% so với Gióng 70–76% Thường). Trần Hưng Đạo không có sàn.
-- Gióng chỉ lên 26 → 28 trong chương: profile còn ít chỗ để mạnh thêm, nên cấp quái nhảy ở 4-4 và 4-6.
-- Dễ ở 4-2 (đồng bằng, sân của Gióng) là 97%, sát mép dải.
+- Ngô Quyền mạnh hơn Gióng nhiều (lần 9: sàn 100% so với Gióng 70–78% Thường). Trần Hưng Đạo không có sàn.
+- Gióng chỉ lên 26 → 28 trong chương. Lần 8 bù bằng cấp quái (nhảy ở 4-4 và 4-6); từ lần 9 cấp chỉ còn
+  18 → 25 (ADR-0017) và phần bù nằm ở bộ quái: khiên và thiết kỵ vào qua `EXTRA`.
+- Dễ ở 4-2 và 4-6 (đồng bằng, sân của Gióng) là 97%, sát mép dải.
 
 ## Chương 5
 
-`pnpm sim 200 --chapter 5` (lần 8), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**. Quang Trung được
+`pnpm sim 200 --chapter 5` (lần 9, cấp dồn theo ADR-0017), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**. Quang Trung được
 tặng ở 5-1 với `giftLevel` 28. Cổng: `src/sim/balance/chapter5-stage-*.test.ts` và sàn Quang Trung
-`chapter5-quangtrung-c5s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 95% / 98% / 95%.
+`chapter5-quangtrung-c5s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 100% / 100% / 80% (lần 9; lần 8: 95% / 98% / 95%).
 
 | Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| c5s1 | plain | 25 | 28 | 97% | 73% | 30% | 0 |
-| c5s2 | mountain | 25 | 29 | 89% | 69% | 31% | 0 |
-| c5s3 | village | 25 | 29 | 90% | 72% | 31% | 0 |
-| c5s4 | citadel | 26 | 29 | 95% | 75% | 32% | 0 |
-| c5s5 | plain | 26 | 29 | 97% | 78% | 43% | 0 |
-| c5s6 | mountain | 27 | 30 | 95% | 73% | 44% | 0 |
-| c5s7 | village | 27 | 30 | 94% | 78% | 50% | 0 |
-| c5s8 | citadel | 28 | 30 | 91% | 78% | 49% | 0 |
-| c5s9 | mountain | 29 | 30 | 87% | 75% | 48% | 0 |
-| c5s10 | plain | 30 | 30 | 95% | 74% | 37% | 0 |
+| c5s1 | plain | 22 | 28 | 96% | 73% | 32% | 0 |
+| c5s2 | mountain | 22 | 29 | 86% | 67% | 36% | 0 |
+| c5s3 | village | 23 | 29 | 92% | 77% | 38% | 0 |
+| c5s4 | citadel | 23 | 29 | 89% | 74% | 42% | 0 |
+| c5s5 | plain | 25 | 29 | 97% | 69% | 41% | 0 |
+| c5s6 | mountain | 25 | 30 | 88% | 68% | 28% | 0 |
+| c5s7 | village | 26 | 30 | 93% | 74% | 31% | 0 |
+| c5s8 | citadel | 27 | 30 | 92% | 77% | 50% | 0 |
+| c5s9 | mountain | 27 | 30 | 90% | 77% | 48% | 0 |
+| c5s10 | plain | 28 | 30 | 91% | 69% | 41% | 0 |
 
 **Bảng này chưa nói:**
-- Profile chạm trần 30 từ 5-6, cấp Thường chạm trần 30 ở 5-10. Cân bằng chương 5 đã dùng hết dư địa
-  cấp. Chương sau phải cân bằng bằng bộ quái, hoặc hỏi owner nâng trần (ADR-0015).
+- Profile chạm trần 30 từ 5-6. Từ lần 9 cấp Thường dừng ở 28 (ADR-0017), nên chương 5 và 6 cân bằng
+  bằng bộ quái và `EXTRA`, không bằng cấp.
 - Hết giờ (pháo tầm 280 + khiên mây phản đòn) chỉ được dọn **ở seed 1…200**, bằng cách chọn bộ. Chưa
   dọn bằng cơ chế: một bộ khác có thể sinh lại hết giờ, nên đo lại khi đổi bộ quái chương 5.
-- Dễ ở 5-1 và 5-5 là 97%, Khó ở 5-7 là 50%, sát mép dải.
-- Quang Trung mạnh hơn Gióng nhiều (sàn 95–98% so với Gióng 69–78% Thường). Người chơi đem anh hùng
+- Lần 9: Dễ ở 5-5 là 97%, Khó ở 5-8 là 50%, sát mép dải.
+- Quang Trung mạnh hơn Gióng nhiều (lần 9: sàn 80–100% so với Gióng 67–77% Thường). Người chơi đem anh hùng
   được tặng sẽ thấy chương 4–5 ở Thường dễ hơn bảng này (cả Ngô Quyền, xem chương 4).
 - Lê Lợi không có sàn và không được đo.
+
+## Chương 6
+
+`pnpm sim 200 --chapter 6` (lần 9), cùng bot, cùng dải. Bot vẫn chơi **Thánh Gióng**. Lý Thường Kiệt
+được tặng ở 6-1 với `giftLevel` 30. Cổng: `src/sim/balance/chapter6-stage-*.test.ts` và sàn Lý Thường
+Kiệt `chapter6-lythuongkiet-c6s{1,5,10}` (Thường ≥ 45%, 40 seed, bot để dành cho lính ★): 100% / 100% / 100%.
+
+| Stage | Terrain | Cấp quái | Level | Easy | Normal | Hard | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c6s1 | citadel | 25 | 30 | 97% | 64% | 31% | 0 |
+| c6s2 | river | 26 | 30 | 96% | 66% | 27% | 0 |
+| c6s3 | citadel | 26 | 30 | 96% | 75% | 38% | 0 |
+| c6s4 | mountain | 27 | 30 | 95% | 75% | 30% | 0 |
+| c6s5 | plain | 28 | 30 | 96% | 80% | 43% | 0 |
+| c6s6 | river | 28 | 30 | 93% | 73% | 33% | 0 |
+| c6s7 | mountain | 29 | 30 | 86% | 65% | 40% | 0 |
+| c6s8 | plain | 29 | 30 | 97% | 75% | 43% | 0 |
+| c6s9 | citadel | 30 | 30 | 95% | 78% | 44% | 0 |
+| c6s10 | river | 30 | 30 | 92% | 73% | 31% | 0 |
+
+**Bảng này chưa nói:**
+- Gióng ở trần 30 suốt chương. Mọi khác biệt giữa các màn đến từ bộ quái: tỷ lệ nỏ, sàng nỏ, và số
+  khiên / kỵ / giáo (làm màn dễ hơn với bot, xem lần 9).
+- Dễ ở 6-1 và 6-8 là 97%, Thường ở 6-5 là 80%, Khó ở 6-2 là 27%: sát mép dải.
+- Lý Thường Kiệt mạnh hơn Gióng nhiều (sàn 100% so với Gióng 64–80% Thường). Lê Hoàn không có sàn và
+  không được đo.

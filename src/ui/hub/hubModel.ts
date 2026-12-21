@@ -252,3 +252,24 @@ export function equipInPrep(
   }
   return { ok: false, reason: r.reason, messageKey };
 }
+
+/** Chapter tab: number-only, so six fit beside the title (FR-69). */
+export const TAB_W = 56;
+export const TAB_GAP = 8;
+/** Gap between the plate's right edge and the last tab. */
+const TAB_INSET = 24;
+
+export interface TabRect {
+  /** Centre x. */
+  x: number;
+  w: number;
+}
+
+/** Right-aligned tab centres and widths for `count` tabs; a tab is never narrower than the touch floor. */
+export function chapterTabRects(count: number, areaX: number, areaW: number, mt: number): TabRect[] {
+  const w = Math.max(TAB_W, mt);
+  // widened tabs (large touch floors) tighten the gap so six still clear the chapter title
+  const gap = w > TAB_W ? 4 : TAB_GAP;
+  const right = areaX + areaW - TAB_INSET;
+  return Array.from({ length: count }, (_, i) => ({ x: right - (count - 1 - i) * (w + gap) - w / 2, w }));
+}

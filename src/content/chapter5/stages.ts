@@ -36,33 +36,50 @@ const PHAO = "thanh_phao";
  * on 5-1 to 5-3, the Qing riders and rattan shields joining from 5-4, the Qing over half the
  * pool from 5-8. The fire lances' share is the dial (owner ruling 2026-12-21); the rattan shield
  * is one copy at most, since a heavy shield weight let the gun and the reflect hold the bot's
- * melee stream off for 600 s (timeouts). Tuned with `pnpm sim 200 --chapter 5`
- * (docs/specs/chapter-1/balance-sim.md, lần 8).
+ * melee stream off for 600 s (timeouts). On the compressed curve (ADR-0017) the riders and the
+ * shield mostly come in once through EXTRA: each rider or shield copy in the base pool made a
+ * stage easier, and the drummer is kept in every pool because without it Easy read 100%. Tuned with
+ * `pnpm sim 200 --chapter 5` (docs/specs/chapter-1/balance-sim.md, lần 8 and lần 9).
  */
-const POOLS: string[][] = [
+/** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
+export const POOLS: string[][] = [
+  [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG],
   [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG],
   [GIAO, TRONG, HOATHUONG, HOATHUONG],
-  [GIAO, TRONG, HOATHUONG, HOATHUONG],
-  [TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KHIEN],
-  [TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KHIEN],
-  [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KY, KHIEN],
-  [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KY, KHIEN],
+  [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG],
+  [TRONG, HOATHUONG, HOATHUONG, HOATHUONG],
+  [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KHIEN],
+  [GIAO, GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KHIEN],
   [TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KY, KY, KY, PHAO],
   [TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KY, KY, KY, PHAO],
   [TRONG, HOATHUONG, HOATHUONG, HOATHUONG, KY, KY, KY, KHIEN, PHAO],
 ];
 
 /**
- * Enemy level per stage at Normal (ADR-0015): 5-1 opens one above chapter 4's middle stage
- * (4-5, level 24) and climbs to the 30 cap at 5-10; Normal never passes 30 (design §6.1).
+ * Enemy level per stage at Normal (ADR-0015, compressed by ADR-0017): 5-1 opens at chapter 4's
+ * middle (4-5/4-6, levels 21-22) and the chapter ends at 28, leaving 29-30 to chapter 6. Normal never
+ * passes 30 (design §6.1). 5-4 stays at 23: at 24 no pool held Normal under 80% with Hard over
+ * 25% (lần 9).
  */
-const LEVELS = [25, 25, 25, 26, 26, 27, 27, 28, 29, 30];
+const LEVELS = [22, 22, 23, 23, 25, 25, 26, 27, 27, 28];
 
 /**
  * The fine dial, after the tripled pool. The gun is the heavy dial, as chapter 3's catapult:
- * once a stage through here on 5-5 to 5-7, then in the base pool (three copies) from 5-8.
+ * once a stage through here on 5-5 to 5-7, then in the base pool (three copies) from 5-8 with
+ * one more copy here.
  */
-const EXTRA: string[][] = [[], [], [], [HOATHUONG], [PHAO], [PHAO, HOATHUONG], [PHAO, GIAO], [], [], []];
+const EXTRA: string[][] = [
+  [GIAO],
+  [],
+  [HOATHUONG],
+  [KY, KHIEN, GIAO],
+  [KY, KHIEN, PHAO],
+  [PHAO],
+  [PHAO, GIAO],
+  [PHAO, KY, KY],
+  [PHAO, KY, KY],
+  [PHAO],
+];
 
 export const stages: StageDef[] = buildChapterStages({
   chapter: 5,
