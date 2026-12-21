@@ -69,10 +69,10 @@ describe("shop heroes across chapters", () => {
 });
 
 describe("chapter tab row (FR-69)", () => {
-  it("six chapter tabs and the title fit the map row without overlap", () => {
-    // the map plate at the 1280 game width: area.x 40, area.w 1200; touch floor 48
+  it.each([48, 62, 85])("six chapter tabs and the title fit the map row without overlap at touch floor %i", (mt) => {
+    // the map plate at the 1280 game width: area.x 40, area.w 1200 (62 = phone 915x412, 85 = 667x375)
     const area = { x: 40, w: 1200 };
-    const tabs = chapterTabRects(6, area.x, area.w, 48);
+    const tabs = chapterTabRects(6, area.x, area.w, mt);
     expect(tabs).toHaveLength(6);
     // the widest title ("Chương 6 · Lý Thường Kiệt", 32 px Baloo) over-estimated at 0.65 em per char,
     // plus the ribbon tails

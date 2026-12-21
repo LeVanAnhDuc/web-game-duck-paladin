@@ -247,6 +247,7 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
   const { scene: s, layer, area, mt } = ctx;
   const h = Math.max(48, mt);
   const rects = chapterTabRects(chapters.length, area.x, area.w, mt);
+  let captioned = false;
   chapters.forEach((ch, i) => {
     const rect = rects[i];
     if (!rect) return;
@@ -267,10 +268,23 @@ function drawChapterTabs(ctx: HubContext, chapters: readonly ChapterTab[], shown
       },
     });
     if (!ch.unlocked) {
-      const why = s.add
-        .text(x, area.y + 12 + h + 14, tf("ui.chapter.locked", { n: ch.id - 1 }), textStyleFor(s, "body", 12, css.goLo, "700"))
-        .setOrigin(0.5, 0);
-      layer.add(clampText(why, w + TAB_GAP * 2, 2));
+      // the tab is already veiled by drawButton; a small padlock under it marks each locked tab
+      const lock = s.add.graphics().setPosition(x, area.y + 12 + h + 12).setScale(0.5);
+      padlock(lock, 0, 0);
+      layer.add(lock);
+      if (!captioned) {
+        captioned = true;
+        // one full caption for the first locked chapter, right-aligned to the row so a narrow tab cannot cut it
+        const last = rects[rects.length - 1];
+        const rowRight = last ? last.x + last.w / 2 : x + w / 2;
+        const why = s.add
+          .text(rowRight, area.y + 12 + h + 28, tf("ui.chapter.locked", { n: ch.id - 1 }), {
+            ...textStyleFor(s, "body", 12, css.goLo, "700"),
+            align: "right",
+          })
+          .setOrigin(1, 0);
+        layer.add(clampText(why, Math.min(300, rowRight - area.x - 28), 2));
+      }
     }
   });
 }

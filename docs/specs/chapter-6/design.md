@@ -2,7 +2,7 @@
 
 > **Liên quan:** FR-66 · FR-67 · FR-68 · FR-69 · FR-15 · FR-26 · FR-44 · FR-45 · FR-48 · FR-56 · FR-60 · FR-63 · FR-65 · ADR-0009 · ADR-0012 · ADR-0015 · ADR-0016 · ADR-0017 · NFR-PERF-05 · NFR-I18N-01
 > **Khuôn:** `docs/specs/chapters-4-5/design.md` (luật chương mới ở `docs/specs/chapters-2-5/design.md` §1)
-> **Ngày:** 2026-12-21 · **Trạng thái:** chờ owner duyệt
+> **Ngày:** 2026-12-21 · **Trạng thái:** owner đã duyệt 2026-12-21 (đã duyệt)
 
 Owner đã chốt khi mở đợt, ghi như đã quyết:
 
@@ -163,7 +163,8 @@ Claude chọn:
 - Tab chỉ ghi **số** và hẹp lại, khoảng 56 px. Sáu tab chiếm khoảng 380 px.
 - Không có cuộn ngang. ADR-0011 chỉ có cuộn dọc, viết thêm cuộn ngang là việc thừa.
 - Tên đầy đủ "Chương 6 · Lý Thường Kiệt" vẫn ở nhãn bên trái.
-- Nhãn trợ năng và gợi ý khi rê chuột của tab vẫn đọc "Chương 6".
+- Nhãn trợ năng của tab (tên vùng tương tác, cho tự động hóa) vẫn đọc "Chương 6". Không có tooltip khi rê chuột: tên đầy đủ của chương đang chọn nằm ở nhãn bên trái.
+- Tab khóa: tab mờ, có ổ khóa nhỏ bên dưới; chỉ một dòng "Thắng màn trùm chương N để mở" (của chương khóa đầu tiên) căn phải theo hàng tab.
 
 Kích thước tính theo px của khung game; canvas tự co giãn theo màn hình.
 

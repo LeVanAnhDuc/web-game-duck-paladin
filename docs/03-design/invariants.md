@@ -2,7 +2,7 @@
 
 > **Trả lời:** Sửa gì thì hệ thống sai **âm thầm** — test vẫn xanh mà kết quả vẫn sai?
 > **Trạng thái:** 🟢 đủ cho lõi luật chương 1
-> **Cập nhật:** 2026-12-18 · #8 đổi theo nền citadel (chương 3); trước đó thêm #12, #13 (unit-roles)
+> **Cập nhật:** 2026-12-21 · thêm #14 (làm yếu); 2026-12-18 · #8 đổi theo nền citadel (chương 3); trước đó thêm #12, #13 (unit-roles)
 > **Cập nhật khi:** phát hiện một bất biến mới — thường là ngay sau khi ai đó vừa phá nó
 
 <!-- CÁCH ĐIỀN
@@ -35,3 +35,4 @@ KHÔNG chứa: quy ước format/naming (-> lint config), kiến trúc (-> archi
 | 11 | Hub, trận và mô phỏng gọi màn bằng **vị trí trong chiến dịch** (`stageAt` / `stageOrder` ở `src/core/campaign.ts`, 2-1 là 11), không bằng `StageDef.index` (bắt đầu lại từ 1 mỗi chương); save gọi bằng id màn (ADR-0009) | Chọn 2-1 mà vào 1-1, mở khóa nhầm chương, hồ sơ mô phỏng của chương 2 lấy vàng của chương 1 |
 | 12 | Cấp quái của trận là **`enemyLevelFor(stage, difficulty)`** (đã cộng độ khó, ADR-0012), lưu ở `s.enemyLevel`; chỉ số quái lấy từ `enemyStats(def, cấp)` và `addCombatant(..., cấp, { level: s.enemySkillLevel, smooth: true })` — kỹ năng quái theo cấp **Thường**. Không đọc thẳng `stage.enemyLevel` | Khó/Dễ ra cùng chỉ số với Thường, bước Quân địch hiện cấp khác cấp đang đánh, kỹ năng quái mở sai màn |
 | 13 | Sát thương lên combatant đi qua **`dealDamage`** (giáp, hào quang, giơ khiên, Mình đá, rồi khiên tạm); đòn lính đánh lính đi qua `hitFoe` trong `combat.ts` để phản đòn chạy. Không trừ `hp` trực tiếp | Khiên mây và lính đá mất giảm sát thương, Khiên chông không phản; test kỹ năng vẫn xanh vì chúng gọi đúng hàm |
+| 14 | Làm yếu (weaken) **không** nhân trước vào `atk`: `(1 − weakenPct)` chỉ áp trong `hitDamage` khi `weakenMs > 0`, để hết hạn thì sát thương trở về đúng giá trị cũ | Gộp weaken vào `atk` thì hết hạn không khôi phục chính xác; sát thương lệch dần, test từng đòn vẫn xanh |

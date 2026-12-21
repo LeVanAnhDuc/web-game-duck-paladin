@@ -268,6 +268,8 @@ export interface TabRect {
 /** Right-aligned tab centres and widths for `count` tabs; a tab is never narrower than the touch floor. */
 export function chapterTabRects(count: number, areaX: number, areaW: number, mt: number): TabRect[] {
   const w = Math.max(TAB_W, mt);
+  // widened tabs (large touch floors) tighten the gap so six still clear the chapter title
+  const gap = w > TAB_W ? 4 : TAB_GAP;
   const right = areaX + areaW - TAB_INSET;
-  return Array.from({ length: count }, (_, i) => ({ x: right - (count - 1 - i) * (w + TAB_GAP) - w / 2, w }));
+  return Array.from({ length: count }, (_, i) => ({ x: right - (count - 1 - i) * (w + gap) - w / 2, w }));
 }

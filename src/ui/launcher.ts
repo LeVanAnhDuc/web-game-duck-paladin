@@ -22,7 +22,7 @@ export interface ButtonSpec {
   fontSize?: number;
   /** Smallest hit area in game pixels, from minTouchLogical(scene). */
   minTouch?: number;
-  /** Accessible label and hover hint when the visible label is short (a chapter tab shows "6", hints "Chương 6"). */
+  /** Accessible label (zone name, read by automation; no hover tooltip) when the visible label is short (a chapter tab shows "6", hints "Chương 6"). */
   hint?: string;
   onClick: () => void;
 }
