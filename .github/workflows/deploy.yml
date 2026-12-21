@@ -1,0 +1,73 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Mặc định chỉ đọc. Quyền ghi Pages + OIDC chỉ cấp cho job `deploy` — job `build`
+# chạy dependency bên thứ ba (pnpm install, test) nên không được giữ chúng.
+permissions:
+  contents: read
+
+# Mỗi lần một deploy, và không bao giờ huỷ giữa chừng: một deploy bị cắt ngang có
+# thể để site phục vụ một artifact mới upload được một nửa.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Phiên bản pnpm lấy từ `packageManager` trong package.json.
+      # Action bên thứ ba ghim theo SHA commit: tag có thể bị dời sang code khác.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # `--frozen-lockfile`: lockfile là câu trả lời, `install` trần được phép
+      # ghi lại nó giữa chừng.
+      - run: pnpm install --frozen-lockfile
+
+      # Repo chưa có workflow CI cho pull request, và một commit đẩy thẳng vào
+      # `main` cũng không đi qua PR — nên deploy tự kiểm lại trước khi build.
+      # `typecheck` gồm cả e2e/tsconfig.json, thứ `build` không kiểm.
+      - run: pnpm typecheck
+
+      # Gồm smoke cân bằng 40 seed; cổng 200 seed (`test:balance`) quá chậm để
+      # chặn mỗi lần deploy và vẫn chạy tay theo invariants.md #10.
+      - run: pnpm test
+
+      # Pages phục vụ game ở `/<tên repo>/`, không phải gốc domain. `--base` được
+      # pnpm nối vào cuối script, tức là vào `vite build`. Mọi URL asset trong
+      # code đi qua `import.meta.env.BASE_URL` (src/art/loadArt.ts, src/ui/uiArt.ts)
+      # nên chỉ cần đặt base ở đây.
+      - run: pnpm build --base=/${{ github.event.repository.name }}/
+
+      # Không có `actions/configure-pages`: output của nó (base path) chỉ dành cho
+      # trình sinh site tự đọc, còn ở đây base đã truyền thẳng bằng `--base`; bỏ
+      # nó thì job build không cần quyền Pages nào. Bật Pages với nguồn
+      # "GitHub Actions" là bước một lần, làm ngoài workflow — GITHUB_TOKEN không
+      # có quyền admin để tự bật.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
