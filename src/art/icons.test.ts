@@ -10,8 +10,8 @@ const ids = [...Object.keys(content.skills), ...Object.keys(content.items)];
 /**
  * Chapters 6 and 7's icons wait on the owner's art pass (chapter-6 design §7, chapter-7
  * design §7, backlog §Nợ kỹ thuật): until then they draw the fallback. Remove an id here when
- * its pictogram lands (the inverse test below fails until you do; backlog row "Hình giữ chỗ
- * chương 6").
+ * its pictogram lands (the inverse test below fails until you do; backlog rows "Hình giữ chỗ
+ * chương 6", "Hình giữ chỗ chương 7" and "PENDING_ART").
  */
 const PENDING_ART = new Set([
   "nam_quoc_son_ha", "phuc_kich_chi_lang", "tien_phat_che_nhan", "chien_luy_nhu_nguyet", "giap_vay", "luong_thao",

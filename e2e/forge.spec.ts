@@ -89,7 +89,7 @@ test.describe("forge and terrain buff", () => {
     await press(page, "1-1");
     await waitZone(page, "Vào trận");
     await expect
-      .poll(async () => (await texts(page)).some((s) => /\d+% máu/.test(s) || s === "Không có buff địa hình ở màn này"))
+      .poll(async () => (await texts(page)).some((s) => /\d+% máu/.test(s) || s.startsWith("Không có buff địa hình ở màn này")))
       .toBe(true);
   });
 });

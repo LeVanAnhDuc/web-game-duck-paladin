@@ -105,6 +105,22 @@ describe("rout (FR-71, design §4)", () => {
     expect(s3.bases.player.hp).toBeLessThan(baseHp);
   });
 
+  it("a routed foe does not damage the hero while fleeing, and does once the rout is over", () => {
+    const run = (rout: boolean): number => {
+      const s = setup([rout ? routBlow(2500) : skill("plain", { kind: "damage", amount: 10, radius: 100, offset: 0 })]);
+      const hero = addCombatant(s, "player", unit("militia"), { ...unit("militia").stats, hp: 5000, atk: 0, speed: 0 }, 140);
+      hero.isHero = true;
+      const foe = enemyAt(s, 150);
+      castSkill(s, 0);
+      foe.atkTimerMs = 0;
+      const hp0 = hero.hp;
+      stepN(s, T(2500) - 1);
+      return hp0 - hero.hp;
+    };
+    expect(run(false)).toBeGreaterThan(0);
+    expect(run(true)).toBe(0);
+  });
+
   it("a routed foe never passes its own base", () => {
     const s = setup([routBlow(2500)]);
     s.hero.x = 950;

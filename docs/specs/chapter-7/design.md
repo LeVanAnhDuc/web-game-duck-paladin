@@ -108,14 +108,18 @@ năng cấp `knockback` của kỵ binh, máy bắn đá. Thêm một bản đ�
 giữ ý "sức mạnh của Phùng Hưng đẩy giặc lùi" nhưng làm thành **tháo chạy**: sử chép đô hộ Cao Chính
 Bình lo sợ mà chết khi nghĩa quân vây Tống Bình; trong game, quân Đường trúng đòn quay lưng bỏ chạy
 về phía nhà mình một lúc. Đẩy lùi là dịch chuyển tức thì; tháo chạy là quân địch **tự đi lùi** bằng
-chân của nó, không đánh, và lính ta đuổi theo đánh được.
+chân của nó, không đánh. Lính ta không đuổi theo (không có luật đuổi): quân chạy đi về phía nhà
+mình tới hết thời gian rồi quay lại; lính ta chỉ đánh được kẻ còn nằm trong tầm đánh của mình.
 
 - Hiệu ứng `damage` có thêm tùy chọn `rout?: { ms }`, đứng cạnh `slow?` và `stun?`.
 - Quân địch trúng đòn và còn sống: `routMs = max(routMs, ms)` (trùm: `ms × BOSS_SKILL_ROUT_SHARE`,
   0,5, như choáng của chương 6). Dùng lại khi đang chạy thì giữ thời gian dài hơn, không cộng dồn.
 - Trong `updateField`, sau dòng choáng: quân đang tháo chạy **không đánh** (lính, anh hùng, nhà) và
   đi về phía nhà mình với tốc độ đi của nó (cộng hào quang tốc độ, trừ làm chậm, cùng `stepOf`),
-  không bao giờ quá nhà mình. Choáng thắng tháo chạy (choáng thì đứng yên).
+  không bao giờ quá nhà mình (`flee` kẹp ở x căn cứ phe nó, không kẹp ở rào chắn
+  `BARRIER_OFFSET`). Choáng thắng tháo chạy (choáng thì đứng yên).
+- Quân đang tháo chạy dừng mọi việc thường ngày, kể cả **lính chữa thương không chữa** (nhánh
+  chữa nằm sau lệnh `flee`) và hết hồi tính giờ đánh: đồng hồ đòn đứng yên tới khi hết tháo chạy.
 - Chỉ trúng quân phe địch, nên anh hùng và tường không bao giờ tháo chạy. Quân chết vì chính đòn đó
   không tháo chạy.
 - Sát thương nhận vào không đổi, vẫn qua `dealDamage` (bất biến #13). Không đụng RNG (#1), không đổi
@@ -123,7 +127,8 @@ chân của nó, không đánh, và lính ta đuổi theo đánh được.
 - Thêm `routMs` vào `Combatant` (mặc định 0, đếm lùi trong `tickStatus`); sự kiện `unitSkill` loại
   `"rout"` từ anh hùng liệt kê quân trúng, như `"stun"`.
 - Hình: quân tháo chạy quay mặt về nhà mình, có vài giọt mồ hôi nhỏ trên đầu. Bật "giảm chuyển
-  động" thì chỉ quay mặt.
+  động" thì chỉ quay mặt. Khi đang chạy không phát dáng gồng đòn/đánh (hình coi như không giao
+  chiến), và nếu chết giữa lúc chạy thì ngã theo hướng nó đang quay mặt.
 - Khởi điểm Đánh hổ vật trâu: sát thương 260, bán kính 100, trước mặt 160, tháo chạy 2,5 s, giá 45,
   hồi chiêu 14 s.
 

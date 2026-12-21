@@ -419,7 +419,8 @@ export function updateField(s: BattleState, dtMs: number): void {
     if (u.stunMs > 0) continue; // stunned: stands still, does nothing
     const bonus = u.auraSpeed + (u.hasteMs > 0 ? u.hastePct : 0);
     if (u.routMs > 0) {
-      // routed: walks home, no blow and no attack-timer countdown (a stun above wins)
+      // routed: walks home, no blow and no attack-timer countdown (a stun above wins). A routed
+      // healer heals nobody either: the heal branch below is never reached (design §4)
       flee(s, u, bonus, dtMs);
       continue;
     }

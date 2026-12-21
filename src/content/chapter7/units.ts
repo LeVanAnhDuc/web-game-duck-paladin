@@ -43,7 +43,7 @@ export const playerUnits: UnitDef[] = [
     id: "quan_hong_chau",
     side: "player",
     unitClass: "spear",
-    role: "melee",
+    role: "reach",
     cost: 15,
     cooldownMs: 1500,
     heroId: "khucthuadu",

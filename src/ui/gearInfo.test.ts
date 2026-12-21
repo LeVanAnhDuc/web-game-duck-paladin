@@ -121,6 +121,13 @@ describe("skillEffectText chapter 6 effects", () => {
 });
 
 describe("skillEffectText chapter 7 effects", () => {
+  it("a damage with both stun and rout lists both", () => {
+    const e = { kind: "damage", amount: 100, radius: 90, offset: 120, stun: { ms: 1500 }, rout: { ms: 2500 } } as const;
+    expect(skillEffectText(e)).toBe(
+      "Gây 100 sát thương vùng, làm choáng 1.5 giây (trùm 0.8 giây), quân trúng đòn tháo chạy 2.5 giây, trùm 1.3 giây",
+    );
+  });
+
   it("a damage with rout adds the rout and the boss's half, power scales only the damage", () => {
     const e = { kind: "damage", amount: 260, radius: 100, offset: 160, rout: { ms: 2500 } } as const;
     expect(skillEffectText(e)).toBe("Gây 260 sát thương vùng, quân trúng đòn tháo chạy 2.5 giây, trùm 1.3 giây");

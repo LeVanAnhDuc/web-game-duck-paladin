@@ -144,6 +144,21 @@ describe("seven or more chapter tabs (FR-73)", () => {
     for (const r of rects) expect(r.w).toBeGreaterThanOrEqual(mt);
   });
 
+  it("the short title is chosen per chapter: ui.chapterShort.N for the active chapter N", () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      const short = t(`ui.chapterShort.${n}`);
+      const full = t(`ui.chapter.${n}`);
+      const h = chapterHeaderLayout(7, area.x, area.w, 85, { full, short, widestShort });
+      // the label the map draws is this chapter's own full or short title, never another's
+      const drawn = h.title === "full" ? full : short;
+      expect(drawn).toBe(h.title === "full" ? t(`ui.chapter.${n}`) : shortTitles[n - 1]);
+      expect(chapterTitleFits(drawn, titleX, h.left), `chapter ${n}`).toBe(true);
+      // chapter 6 has the longest full title: it does not fit beside seven tabs at the 85 px floor
+      if (n === 6) expect(h.title, `chapter ${n}`).toBe("short");
+    }
+    expect(new Set(shortTitles).size).toBe(7);
+  });
+
   it("the stepper is three touch-floor boxes right-aligned like the tabs", () => {
     const s = chapterStepperRects(area.x, area.w, 85);
     expect([s.prev.w, s.label.w, s.next.w]).toEqual([85, 85, 85]);

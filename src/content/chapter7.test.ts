@@ -88,9 +88,12 @@ describe("chapter 7 content (chapter-7 design §2-§3, FR-70)", () => {
     expect(firstAt("annam_giapsi")).toBe(2);
     expect(firstAt("annam_trong")).toBe(3);
     expect(firstAt("annam_ky")).toBe(4);
-    // design §3: from 7-5, or earlier through EXTRA
-    expect(firstAt("annam_lauten")).toBeGreaterThan(0);
-    expect(firstAt("annam_lauten")).toBeLessThanOrEqual(5);
+    // Task 5: the tower lives only in EXTRA (never the base pool), one per stage, two on 7-7
+    expect(ch7Stages.some((s) => s.enemyPool.includes("annam_lauten"))).toBe(true);
+    for (const [i, s] of ch7Stages.entries()) {
+      expect(POOLS[i]!.includes("annam_lauten"), s.id).toBe(false);
+      expect(s.enemyPool.filter((id) => id === "annam_lauten").length, s.id).toBe(i === 6 ? 2 : 1);
+    }
     const pooled = new Set(ch7Stages.flatMap((s) => s.enemyPool));
     expect([...pooled].sort()).toEqual([...tang].sort());
     for (const s of ch7Stages) expect(s.eliteId).toBe("annam_tuong");
@@ -184,7 +187,7 @@ describe("chapter 7 content (chapter-7 design §2-§3, FR-70)", () => {
 
     const hc = unit("quan_hong_chau");
     expect(hc).toMatchObject({ unitClass: "spear", heroId: "khucthuadu" });
-    expect(roleOf(hc)).toBe("melee");
+    expect(roleOf(hc)).toBe("reach");
     expect(hc.levelSkill?.effect.kind).toBe("pierce");
     expect(hc.cost).toBeLessThan(unit("danbinh").cost);
     // the cheap stream must reach the enemy gate from the barrier (chapter 5's lesson)

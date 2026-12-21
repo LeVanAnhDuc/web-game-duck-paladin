@@ -180,11 +180,12 @@ export class UnitView {
     if (this.dying) return;
     this.targetX = worldX(c.x);
     if (Math.abs(worldX(dx)) > 0.01) this.coreMoved = true;
-    this.engaged = engaged;
+    this.turned = facesHome(c);
+    // a routed unit is fleeing: no wind-up or strike pose while its attack timer is frozen
+    this.engaged = engaged && !this.turned;
     this.blocking = c.blocking;
     this.atkTimerMs = c.atkTimerMs;
     this.wash = statusWash(c);
-    this.turned = facesHome(c);
     const ratio = c.maxHp > 0 ? Math.max(0, c.hp / c.maxHp) : 0;
     if (ratio !== this.lastHpRatio) {
       this.lastHpRatio = ratio;
@@ -351,6 +352,8 @@ export class UnitView {
     this.hpBar.setVisible(false);
     this.scene.tweens.killTweensOf(this.lunge);
     const rig = this.skeletal;
+    // a routed unit faces home, so its fall is mirrored: it still falls backwards from where it looks
+    const fall = this.turned ? -this.dir : this.dir;
     // reduced motion: no fall, the unit only fades out (same timing, so nothing waits longer)
     const reduced = prefersReducedMotion();
     rig?.flash(false);
@@ -372,8 +375,8 @@ export class UnitView {
       });
     } else this.scene.tweens.add({
       targets: this.rig,
-      angle: -80 * this.dir,
-      x: -18 * this.dir,
+      angle: -80 * fall,
+      x: -18 * fall,
       y: 6,
       duration: 380,
       ease: "Quad.easeIn",
