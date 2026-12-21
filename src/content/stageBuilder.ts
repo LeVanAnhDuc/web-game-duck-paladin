@@ -10,6 +10,8 @@ export interface ChapterStagesSpec {
   pools: string[][];
   extra: string[][];
   levels: number[];
+  /** Enemy power per stage (ADR-0018); omitted below the level cap, so stages carry no field. */
+  power?: number[];
   eliteId: string;
   bossId: string;
   /** Stage i: start + round(((i - 1) * span) / 9). */
@@ -52,6 +54,7 @@ export function buildChapterStages(spec: ChapterStagesSpec): StageDef[] {
       goldReward: spec.gold[i] as number,
       missions: isBoss ? 2 : 1,
       enemyLevel: spec.levels[i] as number,
+      ...(spec.power ? { enemyPower: spec.power[i] as number } : {}),
     };
   });
 }

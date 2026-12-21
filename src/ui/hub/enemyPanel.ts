@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { TOKENS } from "../../art/tokens";
 import { content } from "../../content";
 import { SKILL_LEVELS } from "../../core/balance";
+import { enemyPowerFor } from "../../core/stats";
 import type { Difficulty, StageDef } from "../../core/types";
 import { t, tf } from "../../i18n";
 import { iconImage } from "../cardPick";
@@ -60,8 +61,12 @@ export function drawEnemyStep(ctx: HubContext, stage: StageDef, difficulty: Diff
   const grid = compact ? GRID.compact : GRID.wide;
   const left = area.x + 28;
 
+  // past the level cap the stage's enemy power rides beside the level (ADR-0018)
+  const power = enemyPowerFor(stage);
+  const titleText = tf("ui.prep.enemies.title", { n: level, difficulty: t(`ui.difficulty.${difficulty}`) });
+  const powerText = power > 1 ? ` · ${tf("ui.prep.enemies.power", { pct: Math.round((power - 1) * 100) })}` : "";
   const title = s.add
-    .text(left, top, tf("ui.prep.enemies.title", { n: level, difficulty: t(`ui.difficulty.${difficulty}`) }), textStyleFor(s, "display", 22, css.ink))
+    .text(left, top, titleText + powerText, textStyleFor(s, "display", 22, css.ink))
     .setOrigin(0, 0);
   layer.add(clampText(title, area.w - 56, 1));
   const hint = s.add.text(left, title.y + title.height + 2, t("ui.prep.enemies.hint"), textStyleFor(s, "body", 14, css.goLo, "500")).setOrigin(0, 0);

@@ -634,5 +634,6 @@
   "ui.prep.enemies.elite": "Tinh nhuệ, round cuối",
   "ui.prep.enemies.boss": "Trùm, round cuối",
   "ui.prep.enemies.level": "Cấp {n}",
-  "ui.prep.enemies.noSkill": "Kỹ năng: cấp {n}"
+  "ui.prep.enemies.noSkill": "Kỹ năng: cấp {n}",
+  "ui.prep.enemies.power": "uy lực +{pct}%"
 }

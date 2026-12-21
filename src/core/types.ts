@@ -258,6 +258,12 @@ export interface StageDef {
    * it by DIFFICULTY[d].enemyLevelOffset. Absent: level 1.
    */
   enemyLevel?: number;
+  /**
+   * Past the level cap (ADR-0018): multiplies the hp and atk of every monster spawned on this
+   * stage and the enemy base hp, at every difficulty, after the level multiplier. Absent: 1.
+   * Read it through `enemyPowerFor`.
+   */
+  enemyPower?: number;
 }
 
 /**
