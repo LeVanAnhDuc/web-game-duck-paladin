@@ -25,9 +25,12 @@ type Stun = { ms: number };
  * before the blow, bosses and elites too) also walks slower: a running slow keeps the
  * stronger pct and the longer time, as haste does. With `stun`, each foe hit that survives
  * the blow stands still for `ms` (a boss for its share, BOSS_SKILL_STUN_SHARE); a running
- * stun keeps the longer time. Walls and the hero are never stunned, as in `chargeImpact`.
+ * stun keeps the longer time. Only enemy-side units are ever hit, so walls and the hero
+ * (both player-side) are never stunned. The stunned foes are announced in one `stun` event
+ * from the hero (id -1 while the hero is down), so the stun stars show.
  */
 function damageFoes(s: BattleState, centre: number, radius: number, amount: number, slow?: Slow, stun?: Stun): void {
+  const stunned: number[] = [];
   for (const u of s.units) {
     if (u.side !== "enemy" || u.hp <= 0) continue;
     if (Math.abs(u.x - centre) > radius) continue;
@@ -36,10 +39,14 @@ function damageFoes(s: BattleState, centre: number, radius: number, amount: numb
       u.slowPct = u.slowMs > 0 ? Math.max(u.slowPct, slow.pct) : slow.pct;
       u.slowMs = Math.max(u.slowMs, slow.durationMs);
     }
-    if (stun && u.hp > 0 && !u.stationary && !u.isHero) {
+    if (stun && u.hp > 0) {
       const boss = s.cfg.content.units[u.unitId]?.boss === true;
       u.stunMs = Math.max(u.stunMs, boss ? stun.ms * BOSS_SKILL_STUN_SHARE : stun.ms);
+      stunned.push(u.id);
     }
+  }
+  if (stunned.length > 0) {
+    s.events.push({ type: "unitSkill", skill: "stun", id: s.hero.combatantId ?? -1, targets: stunned });
   }
 }
 

@@ -93,7 +93,7 @@ Tên và hiệu ứng chốt trong plan.
 
 - Kỹ năng có thêm hiệu ứng `{ kind: "weaken", pct, radius, offset, durationMs }`.
 - Mọi quái trong vùng bị giảm `pct` công trong `durationMs`.
-- Nhận lại hiệu ứng khi đang bị yếu thì giữ mức giảm mạnh hơn và làm mới thời gian, không cộng dồn. Cùng luật với `slow` của chương 4.
+- Nhận lại hiệu ứng khi đang bị yếu thì giữ mức giảm mạnh hơn và thời gian dài hơn, không cộng dồn. Cùng luật với `slow` của chương 4.
 - Thêm `weakenPct`, `weakenMs` vào `Combatant`, đếm lùi trong `tickStatus`.
 - Giảm công áp lên **sát thương quái gây ra**, ở chỗ tính sát thương của người đánh, trước
   `dealDamage`. `dealDamage` vẫn lo phần giảm sát thương của người bị đánh (bất biến #13). Nhờ vậy

@@ -135,8 +135,8 @@ export class BattleFx {
   unitSkill(e: Extract<BattleEvent, { type: "unitSkill" }>, s: BattleState, now: number): void {
     const owner = s.units.find((u) => u.id === e.id);
     const side = owner?.side ?? (this.viewOf(e.id)?.dir === -1 ? "enemy" : "player");
-    const stunned = e.skill === "stun" ? s.units.find((u) => u.id === e.targets[0])?.stunMs : undefined;
-    this.unitSkills.play(e, side, (id) => this.viewOf(id), now, stunned ?? 1000);
+    const stunOf = (id: number): number | undefined => s.units.find((u) => u.id === id)?.stunMs;
+    this.unitSkills.play(e, side, (id) => this.viewOf(id), now, stunOf);
   }
 
   skillCast(def: SkillDef, heroCoreX: number, now: number, ctx: FxContext): void {

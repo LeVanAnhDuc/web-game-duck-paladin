@@ -150,7 +150,7 @@ describe("skill stun (FR-68, design §4.2)", () => {
   const blow = (ms: number, amount = 10): SkillDef =>
     skill("blow", { kind: "damage", amount, radius: 100, offset: 100, stun: { ms } });
 
-  it("skill stun stops a foe's attack for ms; a boss for ms/2; the hero and walls never", () => {
+  it("skill stun stops a foe's attack for ms; a boss for ms/2; only enemy-side units", () => {
     const s = setup([blow(2000)]);
     const foe = enemyAt(s, 150);
     const boss = enemyAt(s, 200, "anBoss");
@@ -173,18 +173,39 @@ describe("skill stun (FR-68, design §4.2)", () => {
     expect(foe.stunMs).toBe(0);
     expect(ally.hp).toBeLessThan(hp0);
 
-    // the hero standing in the blow and a wall are never stunned
+    // the hero and walls are player-side: the side filter keeps every player unit out of the
+    // blow, so a stun can only ever land on enemy-side units
     const s2 = setup([
       blow(2000),
       skill("wall", { kind: "wall", hp: 500, damage: 0, radius: 0, durationMs: 5000 }),
     ]);
+    s2.hero.x = 150;
     castSkill(s2, 1);
-    const wall = s2.units.find((u) => u.stationary) as Combatant;
+    s2.hero.x = 100;
     const hero = addCombatant(s2, "player", unit("militia"), { ...unit("militia").stats }, 150);
     hero.isHero = true;
+    allyAt(s2, 200);
+    enemyAt(s2, 250);
     castSkill(s2, 0);
-    expect(wall.stunMs).toBe(0);
-    expect(hero.stunMs).toBe(0);
+    const inArea = s2.units.filter((u) => Math.abs(u.x - 200) <= 100);
+    expect(inArea.some((u) => u.stationary)).toBe(true);
+    for (const u of inArea) expect(u.stunMs > 0, `${u.side} ${u.unitId}`).toBe(u.side === "enemy");
+  });
+
+  it("a skill stun announces one stun event from the hero listing every stunned foe", () => {
+    const s = setup([blow(1000)]);
+    const a = enemyAt(s, 150);
+    const b = enemyAt(s, 250, "anBoss");
+    enemyAt(s, 400);
+    allyAt(s, 150);
+    castSkill(s, 0);
+    const stuns = s.events.filter((e) => e.type === "unitSkill" && e.skill === "stun");
+    expect(stuns).toEqual([{ type: "unitSkill", skill: "stun", id: -1, targets: [a.id, b.id] }]);
+    // no foe stunned, no event
+    const s2 = setup([skill("plain", { kind: "damage", amount: 10, radius: 100, offset: 100 })]);
+    enemyAt(s2, 150);
+    castSkill(s2, 0);
+    expect(s2.events.some((e) => e.type === "unitSkill")).toBe(false);
   });
 
   it("a longer running stun is kept; a foe killed by the blow is not stunned", () => {
@@ -237,8 +258,10 @@ function battleHash(heroId: string, seed: number): { hash: number; ticks: number
 describe("chapters 1–5 are untouched by weaken and skill stun", () => {
   it("chapters 1–5 skills are tick-identical (c5s5, fixed seeds)", () => {
     const got = [battleHash("quangtrung", 1), battleHash("ngoquyen", 2)];
-    // recorded on cf4ea03, before weaken and skill stun existed
-    expect(got).toEqual([
+    // recorded on cf4ea03, before weaken and skill stun existed. This also runs the expected
+    // profile and the bot: if a later change to those breaks it, prove chapters 1–5 combat is
+    // unchanged before re-recording the hashes.
+    expect(got, "chapters 1–5 battle drifted; re-record only after proving the change is not in c1–5 combat").toEqual([
       { hash: 965133363, ticks: 7707, phase: "won" },
       { hash: 2881578411, ticks: 12028, phase: "lost" },
     ]);
