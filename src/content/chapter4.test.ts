@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import vi from "../i18n/vi.json";
 import { content } from "./index";
+import { POOLS } from "./chapter4/stages";
 import { ART_MANIFEST, RIG_MANIFEST } from "../art/manifest";
 import { artRequestFor } from "../art/loadArt";
 import { hasIcon } from "../art/icons";
@@ -55,8 +56,8 @@ describe("chapter 4 content (chapters-4-5 design §4, FR-61)", () => {
       for (const id of s.enemyPool) expect(southernHan, `${s.id} ${id}`).toContain(id);
     }
     // a ranged threat from the first stage: the war junk's crossbows (owner ruling 2026-12-21)
-    for (const s of ch4Stages) {
-      expect(s.enemyPool.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
+    for (const [i, s] of ch4Stages.entries()) {
+      expect(POOLS[i]!.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
     }
     expect(ch4Stages[0]!.enemyPool).toContain("namhan_thuyen");
     for (const s of ch4Stages.slice(3)) {

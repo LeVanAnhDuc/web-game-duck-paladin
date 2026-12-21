@@ -68,7 +68,7 @@ không theo tên người thật.
 | `tong_ky` | Kỵ binh Tống | nhanh | 6-4 |
 | `tong_thuyen` | Thuyền chiến Tống | tầm xa, chỉ ra ở màn sông | 6-2 |
 | `tong_sangno` | Sàng nỏ Tống | tầm rất xa, đánh lan | 6-2 (một bản qua `EXTRA`; trước khi cân là 6-6, xem §5) |
-| `tong_tuong` | Tướng Tống | tinh nhuệ | 6-5 |
+| `tong_tuong` | Tướng Tống | tinh nhuệ | mọi màn, là tinh nhuệ vòng cuối (mỗi chương một `eliteId`, như chương 4–5) |
 | `tong_chutuong` | Chủ tướng Tống | trùm | 6-10 |
 
 **Thứ tự địa hình 10 màn:**
@@ -147,7 +147,7 @@ Khởi điểm:
   bot (giáo cũng vậy ở chương 6), nên ở chương 4–6 khiên và kỵ chủ yếu vào qua `EXTRA` (một bản), bộ gốc
   dồn quân đánh xa.
 - `tong_no` không còn giữ nguyên chỉ số `minh_hoathuong`: máu 48 → 90, công 22 → 18. Với chỉ số
-  cũ, một bộ toàn nỏ nhảy từ Thường 84% / Khó 20% sang 69% / 12% chỉ vì thêm một nỏ, không bộ nào
+  cũ, một bộ toàn nỏ nhảy từ Thường 84% / Khó 20% sang 69% / 12% chỉ vì thêm một nỏ (số đo 100 seed), không bộ nào
   giữ được cả hai dải.
 - **Sàng nỏ ra từ 6-2** (một bản qua `EXTRA`), không phải 6-6 như §3 dự tính: không có nó, màn chỉ
   có nỏ cho Dễ 99% khi Thường đã trong dải. Có trong bộ gốc từ 6-5 (đồng bằng, sân của Gióng).

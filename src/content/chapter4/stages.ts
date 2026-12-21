@@ -41,7 +41,8 @@ const KHIEN = "nguyen_khien";
  * compressed curve (ADR-0017) each copy in the base pool lifted Normal past 80%. Tuned with
  * `pnpm sim 200 --chapter 4` (docs/specs/chapter-1/balance-sim.md, lần 8 and lần 9).
  */
-const POOLS: string[][] = [
+/** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
+export const POOLS: string[][] = [
   [THUY, TRONG, THUYEN, THUYEN],
   [THUY, TRONG, THUYEN, THUYEN, THUYEN],
   [THUY, TRONG, THUYEN, THUYEN],

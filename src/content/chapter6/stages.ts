@@ -40,7 +40,8 @@ const SANGNO = "tong_sangno";
  * Easy under 97% (design §5). In the base pool from 6-5. Tuned with `pnpm sim 200 --chapter 6`
  * (docs/specs/chapter-1/balance-sim.md, lần 9).
  */
-const POOLS: string[][] = [
+/** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
+export const POOLS: string[][] = [
   [GIAO, NO, NO, NO, NO],
   [GIAO, GIAO, NO, NO, NO, NO],
   [GIAO, GIAO, NO, NO, NO, NO, NO],
@@ -61,8 +62,8 @@ const LEVELS = [25, 26, 26, 27, 28, 28, 29, 29, 30, 30];
 
 /**
  * The fine dial, after the tripled pool: one copy of each id. The war boats of 6-2, the
- * shields and riders of 6-3, 6-4 and 6-6, two more riders on 6-9, the bed crossbow on 6-2 to
- * 6-4, 6-6 and 6-7.
+ * shield of 6-3, the shields and riders of 6-4 and 6-6 (with two spears on 6-6), two more
+ * riders on 6-9, the bed crossbow on 6-2 to 6-4, 6-6 and 6-7.
  */
 const EXTRA: string[][] = [
   [],

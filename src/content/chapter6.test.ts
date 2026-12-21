@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import vi from "../i18n/vi.json";
 import { content } from "./index";
+import { POOLS } from "./chapter6/stages";
 import { chapterUnlocked, heroAvailable, heroChapter } from "../core/campaign";
 import { roleOf } from "../core/levelSkills";
 import { BARRIER_OFFSET, LEVEL } from "../core/balance";
@@ -70,8 +71,8 @@ describe("chapter 6 content (chapter-6 design §2-§3, FR-66)", () => {
   });
 
   it("fields the Song in the design's order, a ranged foe on every stage, the war boats on the river only", () => {
-    for (const s of ch6Stages) {
-      expect(s.enemyPool.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
+    for (const [i, s] of ch6Stages.entries()) {
+      expect(POOLS[i]!.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
     }
     for (const s of ch6Stages) {
       expect(s.enemyPool.includes("tong_thuyen"), s.id).toBe(s.terrain === "river");

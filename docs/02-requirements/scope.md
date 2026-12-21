@@ -1,8 +1,8 @@
 # Danh mục chức năng
 
 > **Trả lời:** Hệ thống có những chức năng nào, mỗi cái đang ở trạng thái gì?
-> **Trạng thái:** 🟡 một phần — chương 1 đến chương 5 xong
-> **Cập nhật:** 2026-12-21 · FR-61…FR-65 → xong (chương 4–5); 2026-12-18 · thêm FR-61…FR-65 (chương 4–5, `docs/specs/chapters-4-5/design.md`)
+> **Trạng thái:** 🟡 một phần — chương 1 đến chương 6 xong
+> **Cập nhật:** 2026-12-21 · FR-66…FR-69 → xong (chương 6, `docs/specs/chapter-6/`); FR-61…FR-65 → xong (chương 4–5); 2026-12-18 · thêm FR-61…FR-65 (chương 4–5, `docs/specs/chapters-4-5/design.md`)
 > **Cập nhật khi:** brainstorm ra chức năng mới (cấp FR mới) · một FR chuyển trạng thái
 
 <!-- CÁCH ĐIỀN
@@ -75,7 +75,7 @@ KHÔNG chứa: cách hiện thực, ngưỡng phi chức năng (-> nfr.md), lý 
 | FR-63 | Bốn hiệu ứng kỹ năng mới: làm chậm quái trúng đòn; thêm máu tối đa tạm và hồi theo phần trăm cho lính; hồi chiêu triệu lính chạy nhanh trong một lúc; gọi lính tạm phía trước anh hùng | US-02 | xong |
 | FR-64 | Nền xa Sông bằng ảnh AI (nhìn dọc dòng sông), mây và cò có hoạt ảnh | US-02 | xong |
 | FR-65 | Hàng biểu tượng "Có thể rơi" ở màn chuẩn bị gọn khi bảng rơi dài: biểu tượng món của chương đang chọn, phần còn lại gộp thành "+N" | US-02 | xong |
-| FR-66 | Nội dung chương 6: 10 màn (thành lũy, sông, núi, đồng bằng), quân Tống 6 loại + tướng Tống + trùm chủ tướng Tống; Lý Thường Kiệt (tặng) và Lê Hoàn (mua), 4 lính ★, 2 kỹ năng ★ (Nam quốc sơn hà, Phục kích Chi Lăng), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | đang làm |
-| FR-67 | Giữ trần cấp 30 khi thêm chương: dồn cấp quái Thường chương 4–5 xuống và cân lại (ADR-0017) | US-02 | đang làm |
-| FR-68 | Hai hiệu ứng kỹ năng mới: làm yếu (quái trong vùng giảm công một lúc) và choáng từ kỹ năng gây sát thương (trùm choáng nửa thời gian) | US-02 | đang làm |
-| FR-69 | Tab chương trên bản đồ chỉ ghi số để vừa sáu chương; nhãn trợ năng vẫn đọc "Chương N" | US-02 | đang làm |
+| FR-66 | Nội dung chương 6: 10 màn (thành lũy, sông, núi, đồng bằng), quân Tống 6 loại + tướng Tống + trùm chủ tướng Tống; Lý Thường Kiệt (tặng) và Lê Hoàn (mua), 4 lính ★, 2 kỹ năng ★ (Nam quốc sơn hà, Phục kích Chi Lăng), 2 kỹ năng chung, 2 vật phẩm, 4 thẻ | US-02 | xong |
+| FR-67 | Giữ trần cấp 30 khi thêm chương: dồn cấp quái Thường chương 4–5 xuống và cân lại (ADR-0017) | US-02 | xong |
+| FR-68 | Hai hiệu ứng kỹ năng mới: làm yếu (quái trong vùng giảm công một lúc) và choáng từ kỹ năng gây sát thương (trùm choáng nửa thời gian) | US-02 | xong |
+| FR-69 | Tab chương trên bản đồ chỉ ghi số để vừa sáu chương; nhãn trợ năng vẫn đọc "Chương N" | US-02 | xong |

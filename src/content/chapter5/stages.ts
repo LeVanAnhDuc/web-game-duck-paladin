@@ -41,7 +41,8 @@ const PHAO = "thanh_phao";
  * stage easier, and the drummer is kept in every pool because without it Easy read 100%. Tuned with
  * `pnpm sim 200 --chapter 5` (docs/specs/chapter-1/balance-sim.md, lần 8 and lần 9).
  */
-const POOLS: string[][] = [
+/** The base pool of each stage, before the builder triples it and appends `EXTRA`. */
+export const POOLS: string[][] = [
   [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG, HOATHUONG],
   [GIAO, TRONG, HOATHUONG, HOATHUONG, HOATHUONG],
   [GIAO, TRONG, HOATHUONG, HOATHUONG],

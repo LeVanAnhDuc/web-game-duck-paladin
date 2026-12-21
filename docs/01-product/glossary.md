@@ -2,7 +2,7 @@
 
 > **Trả lời:** Khái niệm này gọi là gì trong code, và hiện ra sao trên UI?
 > **Trạng thái:** 🟡 một phần
-> **Cập nhật:** 2026-12-21 · thêm 4 thuật ngữ chương 4–5 (làm chậm, hịch, thần tốc, phục binh); số thẻ và dải màn theo chương 1–5
+> **Cập nhật:** 2026-12-21 · thêm làm yếu và choáng do kỹ năng (chương 6), dải màn đến 6-10; thêm 4 thuật ngữ chương 4–5 (làm chậm, hịch, thần tốc, phục binh); số thẻ và dải màn theo chương 1–5
 > **Cập nhật khi:** xuất hiện một khái niệm nghiệp vụ mới trong code hoặc UI
 
 <!-- CÁCH ĐIỀN
@@ -58,11 +58,13 @@ KHÔNG chứa: giải thích nghiệp vụ dài (-> overview.md).
 | Ngọc trai | Trang bị tăng hồi năng lượng kỹ năng | `ngoc_trai` | Ngọc trai | |
 | Giặc Ân khiên | Quái khiên trâu máu | `an_khien` | Giặc Ân khiên | |
 | Trống trận | Kỹ năng chung, tăng tốc độ quân ta | `trong_tran` | Trống trận | |
-| Thẻ | Thẻ nâng cấp nhặt trong trận, id dạng `card_*` (48 thẻ qua chương 1–5) | `CardDef` | Thẻ | Card |
-| Màn | Một màn chơi, id `c<chương>s<số>` từ `c1s1` đến `c5s10` (50 màn) | `StageDef` | Màn 1-1 … Màn 5-10 | Stage |
+| Thẻ | Thẻ nâng cấp nhặt trong trận, id dạng `card_*` (48 thẻ qua chương 1–5, chương 6 thêm 4 thẻ) | `CardDef` | Thẻ | Card |
+| Màn | Một màn chơi, id `c<chương>s<số>` từ `c1s1` đến `c6s10` (60 màn) | `StageDef` | Màn 1-1 … Màn 6-10 | Stage |
 | Làm chậm | Hiệu ứng kỹ năng sát thương: quái trúng đòn đi chậm đi một phần trong một lúc (Cọc Bạch Đằng) | `slow` (`SkillEffect.damage.slow`, `Unit.slowPct`/`slowMs`) | Làm chậm | |
 | Hịch | Hiệu ứng kỹ năng: lính thêm máu tối đa tạm thời và hồi máu theo phần trăm (Hịch tướng sĩ) | `inspire` (`SkillEffect` kind, `Unit.inspireMs`) | Hịch tướng sĩ | |
 | Thần tốc | Hiệu ứng kỹ năng: hồi chiêu triệu lính chạy nhanh hơn và lính mới ra cũng chạy nhanh trong một lúc | `rush` (`BattleState.rush`, `summonCdPct`) | Thần tốc | |
 | Phục binh | Lệch vị trí gọi lính tạm so với anh hùng, để lính hiện ra phía trước (Lam Sơn tụ nghĩa) | `summon.offset` (`SkillEffect.summon.offset`) | Lam Sơn tụ nghĩa | |
+| Làm yếu | Hiệu ứng kỹ năng: quái trong vùng giảm công trong một lúc, sát thương nhận vào không đổi (Nam quốc sơn hà) | `weaken` (`SkillEffect` kind) | Nam quốc sơn hà | |
+| Choáng do kỹ năng | Hiệu ứng kỹ năng sát thương: mọi quái trúng đòn bị choáng một lúc, trùm chỉ choáng nửa thời gian (Phục kích Chi Lăng) | `damage.stun` (`SkillEffect.damage.stun`) | Phục kích Chi Lăng | |
 
 **Tên bị cấm:** <!-- TODO: những từ đồng nghĩa đã loại, để không ai dùng lại. Ví dụ: dùng `Task`, không dùng `Todo`/`Item`/`Job`. -->

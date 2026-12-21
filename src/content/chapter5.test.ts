@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import vi from "../i18n/vi.json";
 import { content } from "./index";
+import { POOLS } from "./chapter5/stages";
 import { ART_MANIFEST, RIG_MANIFEST } from "../art/manifest";
 import { artRequestFor } from "../art/loadArt";
 import { hasIcon } from "../art/icons";
@@ -58,8 +59,8 @@ describe("chapter 5 content (chapters-4-5 design §5, FR-62)", () => {
       expect(s.enemyPool.some((id) => qing.includes(id)), s.id).toBe(true);
     }
     // a ranged threat from the first stage (owner ruling 2026-12-21): melee-only pools read ~100%
-    for (const s of ch5Stages) {
-      expect(s.enemyPool.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
+    for (const [i, s] of ch5Stages.entries()) {
+      expect(POOLS[i]!.some((id) => roleOf(unit(id)) === "ranged"), s.id).toBe(true);
     }
     // the riders and rattan shields first, the guns from 5-5
     expect(ch5Stages[3]!.enemyPool).toContain("thanh_ky");
